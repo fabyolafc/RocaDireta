@@ -9,7 +9,9 @@ export const compatibilidadeSchema = z.object({
   quantidadeOferta: z.number().positive().max(1000000),
   quantidadeDemanda: z.number().positive().max(1000000),
 
-  distanciaKm: z.number().min(0).max(1000),
+  // Opcional: sem localização confiável, a distância não é informada e o
+  // critério de proximidade não pontua (CLAUDE.md §10).
+  distanciaKm: z.number().min(0).max(1000).optional(),
 
   precoOferta: z.number().positive().max(100000),
   precoMaximo: z.number().positive().max(100000),
@@ -33,7 +35,9 @@ export function calcularCompatibilidade(entrada) {
     normalizarProduto(dados.produtoOferta) ===
     normalizarProduto(dados.produtoDemanda);
 
-  const distanciaCompativel = dados.distanciaKm <= 30;
+  const distanciaInformada = dados.distanciaKm !== undefined;
+  const distanciaCompativel =
+    distanciaInformada && dados.distanciaKm <= 30;
 
   const quantidadeScore = Math.min(
     (dados.quantidadeOferta / dados.quantidadeDemanda) * 100,
@@ -67,7 +71,11 @@ export function calcularCompatibilidade(entrada) {
     motivos.push("Produto diferente do solicitado.");
   }
 
-  if (!distanciaCompativel) {
+  if (!distanciaInformada) {
+    motivos.push(
+      "Distância não informada: não foi possível confirmar a proximidade."
+    );
+  } else if (!distanciaCompativel) {
     motivos.push("Distância superior a 30 km.");
   }
 
@@ -82,6 +90,7 @@ export function calcularCompatibilidade(entrada) {
   return {
     pontuacao: Number(pontuacao.toFixed(2)),
     elegivel,
+    distanciaConfirmada: distanciaInformada,
     criterios,
     observacao: motivos.length
       ? motivos.join(" ")

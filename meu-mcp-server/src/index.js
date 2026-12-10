@@ -19,6 +19,8 @@ server.registerTool(
     description:
       "Compara uma oferta de produtor com uma demanda de comprador " +
       "do RoçaDireta. Avalia produto, distância, quantidade e preço. " +
+      "A distância é opcional: sem ela, a proximidade não pontua e a " +
+      "oferta não é considerada elegível. " +
       "Não cria pedidos nem modifica informações do marketplace.",
     inputSchema: compatibilidadeSchema.shape,
   },

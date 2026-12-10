@@ -78,3 +78,22 @@ test("deve rejeitar propriedades adicionais", () => {
     })
   );
 });
+
+test("não deve pontuar proximidade quando a distância não é informada", () => {
+  const { distanciaKm, ...semDistancia } = dadosValidos;
+
+  const resultado = calcularCompatibilidade(semDistancia);
+
+  assert.equal(resultado.criterios.distancia, 0);
+  assert.equal(resultado.pontuacao, 70);
+  assert.equal(resultado.distanciaConfirmada, false);
+  assert.equal(resultado.elegivel, false);
+  assert.match(resultado.observacao, /Distância não informada/);
+});
+
+test("deve confirmar a distância quando ela é informada", () => {
+  const resultado = calcularCompatibilidade(dadosValidos);
+
+  assert.equal(resultado.distanciaConfirmada, true);
+  assert.equal(resultado.criterios.distancia, 30);
+});
