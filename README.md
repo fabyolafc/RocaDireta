@@ -389,6 +389,22 @@ O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
 frontend, os testes do servidor MCP e, num job separado, os evals do
 assistente com o modelo real (exige o segredo `AI_API_KEY`).
 
+## Processo de desenvolvimento e agentes
+
+- **`AGENTS.md`**: instruções para qualquer agente de código (estrutura,
+  comandos, convenções, regras e fluxo). O `CLAUDE.md` importa esse arquivo com
+  `@AGENTS.md` e acrescenta o contexto completo do produto.
+- **`.agents/`**: fonte de verdade das skills e dos subagentes. Hoje há o
+  subagente `revisor`, que revisa PRs só com leitura, e a skill
+  `revisao-regras-negocio`, com o checklist de dinheiro, matching, autorização,
+  dados pessoais e testes. `npm run agents:sync` copia os dois para `.claude/`,
+  onde o Claude Code os encontra.
+- **Hooks (Husky)**, instalados por `npm install`:
+  - `pre-commit` roda `npm run verify` (lint do frontend e typecheck de API e web, cerca de 30 s);
+  - `commit-msg` exige Conventional Commits (`tipo(escopo): descrição`), validado por `scripts/check-commit-msg.mjs`.
+- **ADRs** em `docs/adr/`. A primeira registra o loop manual do agente e o
+  matching determinístico.
+
 ## Lint e verificação de tipos
 
 ```bash

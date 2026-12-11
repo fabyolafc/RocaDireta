@@ -1,0 +1,4 @@
+# Sensores rápidos antes de cada commit: lint do frontend e typecheck de API e web.
+# Testes e build ficam no CI. Para pular em emergência: git commit --no-verify
+# (o CI roda as mesmas verificações de qualquer forma).
+npm run verify

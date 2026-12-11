@@ -1,5 +1,11 @@
 # CLAUDE.md — RoçaDireta
 
+@AGENTS.md
+
+> As instruções comuns a qualquer agente (estrutura, comandos, convenções e
+> fluxo de trabalho) estão no `AGENTS.md`, importado acima. Este arquivo traz o
+> contexto completo do produto para o Claude Code.
+
 > Documento mestre de contexto e regras de desenvolvimento para Claude Code.
 > Projeto: **RoçaDireta — Do produtor para quem compra.**
 > Tipo: marketplace rural B2C/B2B, mobile-first, com oferta, demanda reversa, pedidos, chat e assistência por IA.

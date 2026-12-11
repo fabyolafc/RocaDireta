@@ -20,9 +20,15 @@
     "db:studio": "prisma studio",
     "agents:sync": "node .agents/sync.mjs",
     "test:api": "npm run test -w api",
-    "evals:api": "npm run evals -w apps/api"
+    "evals:api": "npm run evals -w apps/api",
+    "typecheck:web": "npm run typecheck -w web",
+    "typecheck": "npm run typecheck:api && npm run typecheck:web",
+    "lint": "npm run lint:web",
+    "verify": "npm run lint && npm run typecheck",
+    "prepare": "husky"
   },
   "devDependencies": {
+    "husky": "^9.1.7",
     "prisma": "^7.10.0"
   },
   "dependencies": {
