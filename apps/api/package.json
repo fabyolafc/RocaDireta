@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "evals": "tsx evals/run.ts"
+    "evals": "tsx evals/run.ts",
+    "e2e:server": "tsx test/e2eServer.ts"
   },
   "keywords": [],
   "author": "",

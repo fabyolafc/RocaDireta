@@ -379,6 +379,7 @@ existir. O modelo pode ser trocado pela variável `AI_MODEL` do repositório.
 
 ```bash
 npm run test:api        # vitest + supertest (não acessa o banco: repositórios em memória)
+npm run test:e2e        # Playwright no Chrome: interface + API reais, dados em memória
 npm run typecheck:api
 npm run lint:web
 npm run build:api && npm run build:web
@@ -387,7 +388,19 @@ npm run build:api && npm run build:web
 O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
 `main`: valida o schema Prisma, typecheck, testes e build da API, lint e build do
 frontend, os testes do servidor MCP e, num job separado, os evals do
-assistente com o modelo real (exige o segredo `AI_API_KEY`).
+assistente com o modelo real (exige o segredo `AI_API_KEY`) e os testes e2e.
+
+### Especificações e testes ponta a ponta
+
+Os critérios de aceite estão em [`specs/`](specs/README.md), escritos em EARS
+com cenários BDD, cada um com um ID (`AUT-01`, `OFR-04`…). Os testes em
+`e2e/` citam esses IDs no título e rodam num navegador real (o Google Chrome
+instalado) contra o frontend e a API de verdade. A API sobe com repositórios em
+memória e um LLM roteirizado (`apps/api/test/e2eServer.ts`), então o e2e não
+usa o banco, a rede nem a chave da IA, e roda em portas próprias (3334 e 5175)
+sem atrapalhar o ambiente de desenvolvimento. Regras que não aparecem na tela
+(409, 404 para recurso alheio, `MAX_ITER`) são verificadas pelos testes da API,
+citados em cada spec.
 
 ## Dados de demonstração
 

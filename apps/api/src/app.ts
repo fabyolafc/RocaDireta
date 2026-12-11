@@ -33,6 +33,8 @@ export interface AppDeps {
   /** LLM do assistente. Ausente/null: assistente desligado (503), resto da API normal. */
   llm?: LlmClient | null
   aiLogger?: AgentLogger
+  /** Só o servidor de testes e2e muda: ele cria muitas contas do mesmo IP. */
+  authRateLimit?: number
 }
 
 /**
@@ -48,6 +50,7 @@ export function createApp({
   today = todayIso,
   llm = null,
   aiLogger,
+  authRateLimit,
 }: AppDeps): Express {
   const app = express()
   const authService = createAuthService(users, tokens)
@@ -72,7 +75,7 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }))
 
   app.use(healthRouter)
-  app.use('/auth', createAuthRouter(authService))
+  app.use('/auth', createAuthRouter(authService, authRateLimit))
   app.use('/users', createUsersRouter(authService, tokens))
   app.use('/categories', createCategoriesRouter(productService))
   app.use('/products', createProductsRouter(productService, tokens))

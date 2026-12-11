@@ -1,0 +1,69 @@
+/**
+ * API para os testes e2e (Playwright): o app real (rotas, serviços, regras),
+ * mas com repositórios em memória e um LLM roteirizado. Assim o e2e roda no CI
+ * sem banco, sem rede e sem gastar tokens. Os dados começam vazios a cada
+ * subida; cada teste cria o que precisa.
+ *
+ *   npm run e2e:server -w api   (porta 3334, front em :5175)
+ */
+import type { LlmClient } from '../src/ai/llm.js'
+import { createApp } from '../src/app.js'
+import { todayIso } from '../src/utils/date.js'
+import { createTokenService } from '../src/utils/token.js'
+import { CATEGORIES, TEST_SECRET, createInMemoryProductRepository, createInMemoryUserRepository } from './helpers.js'
+import { createInMemoryDemandRepository } from './inMemoryDemands.js'
+import { finalTurn, toolTurn } from './scriptedLlm.js'
+
+const PORT = Number(process.env.E2E_API_PORT ?? 3334)
+const WEB_ORIGIN = process.env.E2E_WEB_ORIGIN ?? 'http://localhost:5175'
+
+/**
+ * LLM falso e determinístico: no 1º turno pede buscar_produtos; no 2º
+ * recomenda até 3 produtos que a ferramenta devolveu. Exercita o loop real,
+ * a ferramenta real e a validação da resposta, só sem o modelo.
+ */
+const fakeLlm: LlmClient = async (request) => {
+  const last = request.messages[request.messages.length - 1]
+  const toolResult =
+    last && typeof last.content !== 'string'
+      ? last.content?.find((block) => block.type === 'tool_result')
+      : undefined
+  if (!toolResult || toolResult.type !== 'tool_result') {
+    return toolTurn({ name: 'buscar_produtos', input: {} })
+  }
+  const data: unknown = JSON.parse(String(toolResult.content))
+  const produtos: unknown[] =
+    typeof data === 'object' && data !== null && 'produtos' in data && Array.isArray(data.produtos)
+      ? data.produtos
+      : []
+  const itens = produtos.slice(0, 3).flatMap((p) =>
+    typeof p === 'object' && p !== null && 'id' in p && typeof p.id === 'string'
+      ? [{ tipo: 'PRODUTO', id: p.id, motivo: 'Disponível agora no catálogo.' }]
+      : [],
+  )
+  return finalTurn({
+    resposta: itens.length > 0 ? `Encontrei ${itens.length} produto(s) à venda.` : 'Não encontrei produtos à venda agora.',
+    itens,
+    foraDoEscopo: false,
+  })
+}
+
+const users = createInMemoryUserRepository()
+const products = createInMemoryProductRepository(users)
+const demands = createInMemoryDemandRepository({ users, products, categories: Object.values(CATEGORIES) })
+
+const app = createApp({
+  webOrigin: WEB_ORIGIN,
+  users,
+  products,
+  demands,
+  tokens: createTokenService(TEST_SECRET, '1h'),
+  today: todayIso,
+  llm: fakeLlm,
+  aiLogger: () => undefined,
+  authRateLimit: 10_000,
+})
+
+app.listen(PORT, () => {
+  console.log(`API de e2e (memória, LLM roteirizado) na porta ${PORT}, aceitando ${WEB_ORIGIN}`)
+})

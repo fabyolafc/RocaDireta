@@ -4,14 +4,17 @@ import { rateLimit } from 'express-rate-limit'
 import { loginSchema, registerSchema } from '../schemas/auth.js'
 import type { AuthService } from '../services/authService.js'
 
-export function createAuthRouter(auth: AuthService): Router {
+/** Tentativas de cadastro/login por IP a cada 15 minutos. */
+export const AUTH_RATE_LIMIT = 20
+
+export function createAuthRouter(auth: AuthService, limit: number = AUTH_RATE_LIMIT): Router {
   const router = Router()
 
   // Limita tentativas de cadastro/login por IP para dificultar força bruta.
   router.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: 20,
+      limit,
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       handler: (_req, res) => {

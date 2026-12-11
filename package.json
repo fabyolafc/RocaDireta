@@ -22,13 +22,16 @@
     "test:api": "npm run test -w api",
     "evals:api": "npm run evals -w apps/api",
     "typecheck:web": "npm run typecheck -w web",
-    "typecheck": "npm run typecheck:api && npm run typecheck:web",
+    "typecheck": "npm run typecheck:api && npm run typecheck:web && npm run typecheck:e2e",
     "lint": "npm run lint:web",
     "verify": "npm run lint && npm run typecheck",
     "prepare": "husky",
-    "seed:demo": "node scripts/seed-demo.mjs"
+    "seed:demo": "node scripts/seed-demo.mjs",
+    "test:e2e": "playwright test",
+    "typecheck:e2e": "npm exec -w api -- tsc -p ../../e2e/tsconfig.json"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "husky": "^9.1.7",
     "prisma": "^7.10.0"
   },

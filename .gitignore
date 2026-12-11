@@ -6,6 +6,7 @@ meu-mcp-server/node_modules/
 # Build
 dist/
 dist-ssr/
+dist-e2e/
 build/
 *.tsbuildinfo
 
@@ -40,3 +41,7 @@ Thumbs.db
 
 # Testes e cobertura
 coverage/
+
+# Playwright
+test-results/
+playwright-report/
