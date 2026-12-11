@@ -1,14 +1,8 @@
-# RoçaDireta
+# RoçaDireta — documentação técnica
 
-> Do produtor para quem compra.
-
-Marketplace rural que conecta produtores a consumidores, restaurantes, mercados e
-pequenos comércios, combinando oferta publicada pelo produtor e demanda publicada
-pelo comprador, com negociação, pedidos, chat e assistência por IA.
-
-Etapas concluídas: **1 — Fundação**, **2 — Banco de dados**, **3 — Autenticação** e
-**5/6 — Produtos, categorias e busca pública** e **7/8 — Demandas e ofertas** e **12 — Assistente de IA**. (A Etapa 4, edição de perfil, foi
-adiada para depois da entrega de 17/12.) Catálogo, demandas, ofertas e o agente de IA são as próximas etapas — veja `CLAUDE.md`.
+> Referência para quem desenvolve: rotas da API, regras de negócio, banco,
+> assistente de IA, testes e processo. A apresentação do projeto está no
+> [README](../README.md).
 
 ## Stack
 
@@ -201,6 +195,16 @@ migration corretiva.
 - **Limitação:** sessões (JWT) já abertas continuam válidas até expirar depois
   de uma troca de senha, porque a API não guarda sessões.
 - **Ainda não implementado:** troca de e-mail.
+
+## Deploy
+
+- **API:** Render (Web Service, Node 22), Root Directory vazio (monorepo).
+  Build: `npm ci --include=dev && npx prisma generate && npx prisma migrate deploy && npm run build:api`;
+  start: `npm run start -w api`; health check em `/health`. Em produção use
+  `TRUST_PROXY=1` e `WEB_ORIGIN` com a URL exata do site.
+- **Site:** Vercel, Root Directory `apps/web`, install
+  `npm install --prefix ../.. --include=dev`, variável `VITE_API_URL` com a URL
+  da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`.
 
 ## Produtos e categorias (Etapas 5 e 6)
 
@@ -574,7 +578,7 @@ assistente com o modelo real (exige o segredo `AI_API_KEY`) e os testes e2e.
 
 ### Especificações e testes ponta a ponta
 
-Os critérios de aceite estão em [`specs/`](specs/README.md), escritos em EARS
+Os critérios de aceite estão em [`specs/`](../specs/README.md), escritos em EARS
 com cenários BDD, cada um com um ID (`AUT-01`, `OFR-04`…). Os testes em
 `e2e/` citam esses IDs no título e rodam num navegador real (o Google Chrome
 instalado) contra o frontend e a API de verdade. A API sobe com repositórios em
