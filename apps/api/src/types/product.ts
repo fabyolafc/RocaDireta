@@ -1,0 +1,51 @@
+// Tipos de domínio de produtos e categorias. Valores decimais trafegam como
+// string ("12.50") para nunca passarem por ponto flutuante.
+
+export const UNITS = ['KG', 'G', 'UNIT', 'DOZEN', 'BUNCH', 'BOX', 'SACK', 'LITER'] as const
+export type Unit = (typeof UNITS)[number]
+
+export const PRODUCT_STATUSES = ['ACTIVE', 'INACTIVE'] as const
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
+
+export interface Category {
+  id: string
+  name: string
+  slug: string
+  icon: string | null
+}
+
+/** Dados públicos mínimos do produtor exibidos junto ao produto. */
+export interface ProductProducer {
+  id: string
+  farmName: string | null
+  city: string
+  state: string
+}
+
+export interface Product {
+  id: string
+  name: string
+  description: string | null
+  category: Pick<Category, 'id' | 'name' | 'slug'>
+  /** Estoque atual, decimal com até 3 casas. */
+  quantity: string
+  unit: Unit
+  /** Preço por unidade em BRL, sempre com 2 casas. */
+  price: string
+  /** Data ISO (AAAA-MM-DD) a partir da qual o produto está disponível. */
+  availableDate: string
+  deliveryAvailable: boolean
+  pickupAvailable: boolean
+  status: ProductStatus
+  producer: ProductProducer
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface Page<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+}

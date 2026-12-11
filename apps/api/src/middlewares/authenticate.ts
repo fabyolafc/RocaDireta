@@ -23,6 +23,21 @@ export function authenticate(tokens: TokenService): RequestHandler {
   }
 }
 
+/**
+ * Para rotas públicas que mostram algo a mais ao usuário logado.
+ * Token ausente ou inválido não bloqueia: a requisição segue como anônima.
+ */
+export function optionalAuthenticate(tokens: TokenService): RequestHandler {
+  return async (req: Request, _res: Response, next: NextFunction) => {
+    const match = req.headers.authorization?.match(/^Bearer ([A-Za-z0-9._-]+)$/)
+    if (match?.[1]) {
+      const payload = await tokens.verify(match[1])
+      if (payload) req.auth = payload
+    }
+    next()
+  }
+}
+
 /** Exige que o usuário autenticado tenha um dos papéis. Use depois de authenticate. */
 export function requireRole(...roles: Role[]): RequestHandler {
   return (req: Request, _res: Response, next: NextFunction) => {

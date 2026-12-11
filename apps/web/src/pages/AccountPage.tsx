@@ -1,3 +1,5 @@
+import { Link } from 'react-router'
+
 import { Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { ROLE_LABELS } from '../types/auth'
@@ -38,11 +40,12 @@ export function AccountPage() {
           ))}
         </dl>
       </Card>
-      <p className="mt-6 text-sm text-stone-500">
-        {user.role === 'PRODUCER'
-          ? 'Em breve: publicar produtos e responder demandas de compradores.'
-          : 'Em breve: buscar produtos locais e publicar o que você precisa comprar.'}
-      </p>
+      <Link
+        to={user.role === 'PRODUCER' ? '/meus-produtos' : '/produtos'}
+        className="mt-6 inline-block rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"
+      >
+        {user.role === 'PRODUCER' ? 'Gerenciar meus produtos' : 'Ver produtos do campo'}
+      </Link>
     </div>
   )
 }

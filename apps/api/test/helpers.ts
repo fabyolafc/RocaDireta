@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
 import { createApp } from '../src/app.js'
+import type { ProductRepository, ProductWriteData } from '../src/repositories/productRepository.js'
 import {
   EMAIL_IN_USE_MESSAGE,
   type CreateUserData,
   type UserRepository,
 } from '../src/repositories/userRepository.js'
 import type { PublicUser, UserWithPassword } from '../src/types/auth.js'
+import type { Category, Page, Product } from '../src/types/product.js'
 import { conflict } from '../src/utils/errors.js'
 import { createTokenService } from '../src/utils/token.js'
 
@@ -45,11 +47,132 @@ export function createInMemoryUserRepository(): UserRepository & { all(): UserWi
   }
 }
 
+export const CATEGORIES = {
+  vegetables: { id: '11111111-1111-4111-8111-111111111111', name: 'Hortaliças', slug: 'hortalicas', icon: null, active: true },
+  fruits: { id: '22222222-2222-4222-8222-222222222222', name: 'Frutas', slug: 'frutas', icon: null, active: true },
+  retired: { id: '33333333-3333-4333-8333-333333333333', name: 'Antiga', slug: 'antiga', icon: null, active: false },
+} as const
+
+/**
+ * Repositório de produtos em memória. A busca reproduz só o essencial; as
+ * regras exatas da query Prisma são testadas em buildPublicSearchWhere.
+ */
+export function createInMemoryProductRepository(
+  users: ReturnType<typeof createInMemoryUserRepository>,
+): ProductRepository & { all(): Product[] } {
+  const products = new Map<string, Product>()
+  const categories = Object.values(CATEGORIES)
+
+  const category = (id: string) => categories.find((c) => c.id === id)
+
+  function page<T>(items: T[], p: number, size: number): Page<T> {
+    return {
+      items: items.slice((p - 1) * size, p * size),
+      page: p,
+      pageSize: size,
+      total: items.length,
+      totalPages: Math.ceil(items.length / size),
+    }
+  }
+
+  function build(id: string, producerId: string, data: ProductWriteData, createdAt: Date): Product {
+    const producer = users.all().find((u) => u.id === producerId)
+    const cat = category(data.categoryId)
+    if (!producer || !cat) throw new Error('produtor ou categoria inexistente no teste')
+    return {
+      id,
+      name: data.name,
+      description: data.description,
+      category: { id: cat.id, name: cat.name, slug: cat.slug },
+      quantity: data.quantity,
+      unit: data.unit,
+      price: Number(data.price).toFixed(2),
+      availableDate: data.availableDate,
+      deliveryAvailable: data.deliveryAvailable,
+      pickupAvailable: data.pickupAvailable,
+      status: data.status,
+      producer: {
+        id: producer.id,
+        farmName: producer.producerProfile?.farmName ?? null,
+        city: producer.city,
+        state: producer.state,
+      },
+      createdAt,
+      updatedAt: new Date(),
+    }
+  }
+
+  const toWrite = (p: Product): ProductWriteData => ({
+    name: p.name,
+    description: p.description,
+    categoryId: p.category.id,
+    quantity: p.quantity,
+    unit: p.unit,
+    price: p.price,
+    availableDate: p.availableDate,
+    deliveryAvailable: p.deliveryAvailable,
+    pickupAvailable: p.pickupAvailable,
+    status: p.status,
+  })
+
+  return {
+    all: () => [...products.values()],
+
+    async listActiveCategories(): Promise<Category[]> {
+      return categories.filter((c) => c.active).map(({ active: _a, ...c }) => c)
+    },
+
+    async findActiveCategory(id) {
+      const c = category(id)
+      if (!c || !c.active) return null
+      const { active: _a, ...rest } = c
+      return rest
+    },
+
+    async findById(id) {
+      return products.get(id) ?? null
+    },
+
+    async create(producerId, data) {
+      const product = build(randomUUID(), producerId, data, new Date())
+      products.set(product.id, product)
+      return product
+    },
+
+    async update(id, data) {
+      const current = products.get(id)
+      if (!current) throw new Error('produto inexistente no teste')
+      const updated = build(id, current.producer.id, { ...toWrite(current), ...data }, current.createdAt)
+      products.set(id, updated)
+      return updated
+    },
+
+    async searchPublic(filters) {
+      const q = filters.q?.toLowerCase()
+      const items = [...products.values()].filter(
+        (p) =>
+          p.status === 'ACTIVE' &&
+          Number(p.quantity) > 0 &&
+          category(p.category.id)?.active &&
+          (!q || p.name.toLowerCase().includes(q)) &&
+          (!filters.categoryId || p.category.id === filters.categoryId) &&
+          (!filters.state || p.producer.state === filters.state),
+      )
+      return page(items, filters.page, filters.pageSize)
+    },
+
+    async listByProducer(producerId, p, size) {
+      return page([...products.values()].filter((x) => x.producer.id === producerId), p, size)
+    },
+  }
+}
+
 export function buildTestApp() {
   const users = createInMemoryUserRepository()
+  const products = createInMemoryProductRepository(users)
   const tokens = createTokenService(TEST_SECRET, '15m')
-  const app = createApp({ webOrigin: 'http://localhost:5173', users, tokens })
-  return { app, users, tokens }
+  const app = createApp({ webOrigin: 'http://localhost:5173', users, products, tokens })
+  return { app, users, products, tokens }
 }
 
 export const validBuyer = {

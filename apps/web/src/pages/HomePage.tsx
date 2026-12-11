@@ -12,6 +12,9 @@ export function HomePage() {
         Do produtor para quem compra. Produtores anunciam o que colheram; restaurantes, mercados
         e consumidores publicam o que precisam.
       </p>
+      <Link to="/produtos" className="font-semibold text-green-800 underline">
+        Ver produtos disponíveis
+      </Link>
       {status === 'authenticated' ? (
         <Link
           to="/minha-conta"

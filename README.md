@@ -6,8 +6,9 @@ Marketplace rural que conecta produtores a consumidores, restaurantes, mercados 
 pequenos comércios, combinando oferta publicada pelo produtor e demanda publicada
 pelo comprador, com negociação, pedidos, chat e assistência por IA.
 
-Etapas concluídas: **1 — Fundação**, **2 — Banco de dados** e **3 — Autenticação**
-(cadastro, login, JWT, controle por papel e telas de conta). Catálogo, demandas, ofertas e o agente de IA são as próximas etapas — veja `CLAUDE.md`.
+Etapas concluídas: **1 — Fundação**, **2 — Banco de dados**, **3 — Autenticação** e
+**5/6 — Produtos, categorias e busca pública**. (A Etapa 4, edição de perfil, foi
+adiada para depois da entrega de 17/12.) Catálogo, demandas, ofertas e o agente de IA são as próximas etapas — veja `CLAUDE.md`.
 
 ## Stack
 
@@ -170,6 +171,44 @@ migration corretiva.
 - **Ainda não implementado:** recuperação de senha (exige envio de e-mail, sem
   SMTP configurado) e edição de perfil (Etapa 4).
 
+## Produtos e categorias (Etapas 5 e 6)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/categories` | público | Categorias ativas. |
+| GET | `/products` | público | Catálogo paginado com filtros. |
+| GET | `/products/:id` | público* | Detalhe. *Produto inativo: só o dono vê. |
+| GET | `/products/mine` | produtor | Produtos do próprio produtor, inclusive inativos. |
+| POST | `/products` | produtor | Publica produto (o dono vem do token). |
+| PATCH | `/products/:id` | dono | Edita campos, inclusive `status` (ACTIVE/INACTIVE). |
+| DELETE | `/products/:id` | dono | **Desativa** (não apaga) para preservar o histórico. |
+
+**Filtros de `GET /products`** (lista fechada; qualquer outro valor → 400):
+`q` (nome ou descrição), `categoryId`, `state` e `city` (do produtor),
+`delivery=true`, `pickup=true`, `maxPrice`, `sort` (`recent` | `price_asc` |
+`price_desc`), `page` e `pageSize` (máx. 50). Resposta:
+`{ items, page, pageSize, total, totalPages }`.
+
+Regras:
+- O catálogo público mostra **só** produtos `ACTIVE`, com estoque maior que zero e
+  de categoria ativa. Essas condições ficam fixas na query
+  (`buildPublicSearchWhere`) e não podem ser removidas por filtro.
+- Para quem não é dono, editar ou desativar um produto responde **404** (e não 403),
+  para não confirmar que o ID existe. IDs que não são UUID respondem 400.
+- O produtor exposto no produto tem só `id`, nome da propriedade, cidade e UF —
+  nunca e-mail ou telefone.
+- Preço e quantidade trafegam como **string decimal** (`"3.50"`, `"12.5"`); a API
+  aceita vírgula na entrada. Preço com até 2 casas, quantidade com até 3.
+- Estoque zero na edição é permitido: o produto continua ativo, mas some do
+  catálogo até ser reabastecido.
+- A data de disponibilidade padrão é "hoje" no fuso de Brasília.
+- **Imagens ainda não são suportadas:** não há serviço de armazenamento
+  configurado. O model `ProductImage` já existe para quando houver.
+
+**Frontend:** `/produtos` (catálogo com busca, filtros na URL e paginação),
+`/produtos/:id`, `/meus-produtos` (ativar/desativar), `/meus-produtos/novo` e
+`/meus-produtos/:id/editar`.
+
 ## Testes e CI
 
 ```bash
@@ -192,8 +231,7 @@ npm run typecheck:api   # tsc --noEmit no backend
 
 ## Limitações conhecidas desta etapa
 
-- Ainda não há catálogo de produtos, demandas, ofertas ou IA (próximas etapas do
-  MVP). Pedidos, chat, avaliações e administração ficam para depois do Demo Day.
+- Ainda não há demandas, ofertas ou IA (próximas etapas do MVP). Pedidos, chat, avaliações e administração ficam para depois do Demo Day.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
 - O endpoint `/health` é uma verificação simples de disponibilidade do

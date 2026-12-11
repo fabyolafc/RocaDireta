@@ -1,5 +1,6 @@
 import { createApp } from './app.js'
 import { createPrismaClient } from './lib/prisma.js'
+import { createPrismaProductRepository } from './repositories/productRepository.js'
 import { createPrismaUserRepository } from './repositories/userRepository.js'
 import { env } from './utils/env.js'
 import { createTokenService } from './utils/token.js'
@@ -9,6 +10,7 @@ const prisma = createPrismaClient(env.DATABASE_URL)
 const app = createApp({
   webOrigin: env.WEB_ORIGIN,
   users: createPrismaUserRepository(prisma),
+  products: createPrismaProductRepository(prisma),
   tokens: createTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN),
 })
 

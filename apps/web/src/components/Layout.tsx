@@ -17,9 +17,17 @@ export function Layout() {
           <Link to="/" className="text-lg font-bold text-green-900">
             RoçaDireta
           </Link>
-          <nav aria-label="Principal" className="flex items-center gap-1">
+          <nav aria-label="Principal" className="flex flex-wrap items-center justify-end gap-1">
+            <NavLink to="/produtos" className={navLinkClass}>
+              Produtos
+            </NavLink>
             {status === 'authenticated' && user ? (
               <>
+                {user.role === 'PRODUCER' && (
+                  <NavLink to="/meus-produtos" className={navLinkClass}>
+                    Meus produtos
+                  </NavLink>
+                )}
                 <NavLink to="/minha-conta" className={navLinkClass}>
                   Minha conta
                 </NavLink>

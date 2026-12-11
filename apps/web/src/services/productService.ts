@@ -1,0 +1,34 @@
+import type {
+  Category,
+  Page,
+  Product,
+  ProductPayload,
+  ProductSearchParams,
+  ProductStatus,
+} from '../types/product'
+import { httpClient } from './httpClient'
+
+function toQuery(params: Record<string, string | number | boolean | undefined>): string {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') search.set(key, String(value))
+  }
+  const text = search.toString()
+  return text ? `?${text}` : ''
+}
+
+export const productService = {
+  categories: () => httpClient.get<{ items: Category[] }>('/categories'),
+
+  search: (params: ProductSearchParams) =>
+    httpClient.get<Page<Product>>(`/products${toQuery({ ...params })}`),
+
+  get: (id: string) => httpClient.get<{ product: Product }>(`/products/${encodeURIComponent(id)}`),
+
+  mine: (page = 1) => httpClient.get<Page<Product>>(`/products/mine${toQuery({ page, pageSize: 50 })}`),
+
+  create: (payload: ProductPayload) => httpClient.post<{ product: Product }>('/products', payload),
+
+  update: (id: string, payload: Partial<ProductPayload> & { status?: ProductStatus }) =>
+    httpClient.patch<{ product: Product }>(`/products/${encodeURIComponent(id)}`, payload),
+}
