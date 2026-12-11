@@ -58,6 +58,12 @@ export interface AppDeps {
   aiLogger?: AgentLogger
   /** Só o servidor de testes e2e muda: ele cria muitas contas do mesmo IP. */
   authRateLimit?: number
+  /**
+   * Quantos proxies confiáveis ficam na frente da API (Render: 1). Sem isso,
+   * atrás de um proxy todo mundo teria o IP dele, e o limite por IP do
+   * /auth valeria para todos os usuários juntos. 0 = não confia em nenhum.
+   */
+  trustProxy?: number
 }
 
 /**
@@ -81,8 +87,10 @@ export function createApp({
   llm = null,
   aiLogger,
   authRateLimit,
+  trustProxy = 0,
 }: AppDeps): Express {
   const app = express()
+  if (trustProxy > 0) app.set('trust proxy', trustProxy)
   const authService = createAuthService(users, tokens)
   const passwordService = createPasswordService({ users, passwords, mailer, webOrigin, runInBackground, now })
   const productService = createProductService(products)

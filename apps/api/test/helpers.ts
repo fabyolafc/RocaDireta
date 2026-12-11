@@ -277,7 +277,13 @@ export function createInMemoryProductRepository(
 export const TEST_TODAY = '2026-12-11'
 
 export function buildTestApp(
-  options: { today?: () => string; llm?: LlmClient | null; mailer?: Mailer | null; now?: () => Date } = {},
+  options: {
+    today?: () => string
+    llm?: LlmClient | null
+    mailer?: Mailer | null
+    now?: () => Date
+    trustProxy?: number
+  } = {},
 ) {
   const users = createInMemoryUserRepository()
   const products = createInMemoryProductRepository(users)
@@ -309,6 +315,7 @@ export function buildTestApp(
     today: options.today ?? (() => TEST_TODAY),
     llm: options.llm ?? null,
     aiLogger: () => undefined,
+    trustProxy: options.trustProxy,
   })
   return { app, users, products, demands, orders, messages, conversations, tokens, passwords, mailer, background }
 }

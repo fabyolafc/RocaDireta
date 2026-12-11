@@ -157,6 +157,20 @@ describe('POST /auth/login', () => {
     expect(res.status).toBe(429)
     expect(res.body.error.code).toBe('RATE_LIMITED')
   })
+
+  it('atrás de proxy confiável, o limite é por IP do cliente, não do proxy', async () => {
+    const { app } = buildTestApp({ trustProxy: 1 })
+    const attempt = (ip: string) =>
+      request(app)
+        .post('/auth/login')
+        .set('X-Forwarded-For', ip)
+        .send({ email: 'x@exemplo.test', password: 'qualquer' })
+
+    for (let i = 0; i < 20; i++) await attempt('203.0.113.10')
+    expect((await attempt('203.0.113.10')).status).toBe(429)
+    // Outro cliente atrás do mesmo proxy não é bloqueado.
+    expect((await attempt('198.51.100.7')).status).toBe(401)
+  })
 })
 
 describe('GET /users/me', () => {

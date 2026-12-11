@@ -23,6 +23,8 @@ const optionalText = z.preprocess(
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
+  // Proxies na frente da API (Render, Railway etc.: 1). Ver AppDeps.trustProxy.
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'deve ter pelo menos 32 caracteres'),

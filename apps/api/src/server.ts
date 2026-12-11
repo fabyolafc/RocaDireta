@@ -51,6 +51,7 @@ const app = createApp({
   passwords: createPrismaPasswordRepository(prisma),
   mailer,
   llm,
+  trustProxy: env.TRUST_PROXY,
 })
 
 const server = app.listen(env.PORT, () => {
