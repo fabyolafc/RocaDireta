@@ -81,7 +81,12 @@ describe('PATCH /users/me (editar os próprios dados)', () => {
     const { producer, patch } = await setup()
 
     const res = await patch(producer, {
-      producerProfile: { farmName: 'Sítio Novo Horizonte', description: 'Hortaliças sem veneno.', productionType: '' },
+      producerProfile: {
+        farmName: 'Sítio Novo Horizonte',
+        description: 'Hortaliças sem veneno.',
+        productionType: '',
+        slogan: '  Do nosso quintal para a sua mesa  ',
+      },
     })
 
     expect(res.status).toBe(200)
@@ -89,6 +94,7 @@ describe('PATCH /users/me (editar os próprios dados)', () => {
       farmName: 'Sítio Novo Horizonte',
       description: 'Hortaliças sem veneno.',
       productionType: null,
+      slogan: 'Do nosso quintal para a sua mesa',
     })
   })
 

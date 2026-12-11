@@ -1,5 +1,5 @@
 import type { AuthResponse, RegisterPayload, UpdateMePayload, User } from '../types/auth'
-import { httpClient } from './httpClient'
+import { apiUrl, httpClient } from './httpClient'
 
 export const authService = {
   register: (payload: RegisterPayload) => httpClient.post<AuthResponse>('/auth/register', payload),
@@ -12,4 +12,9 @@ export const authService = {
     httpClient.post<{ message: string }>('/auth/reset-password', { token, password }),
   changePassword: (currentPassword: string, newPassword: string) =>
     httpClient.patch<null>('/users/me/password', { currentPassword, newPassword }),
+  /** `token`: só no envio logo após o cadastro, antes do login. */
+  setAvatar: (file: Blob, token?: string) =>
+    httpClient.upload<{ user: User }>('/users/me/avatar', file, { method: 'PUT', token }),
+  removeAvatar: () => httpClient.delete<{ user: User }>('/users/me/avatar'),
+  avatarUrl: (avatarId: string) => apiUrl(`/avatars/${encodeURIComponent(avatarId)}`),
 }

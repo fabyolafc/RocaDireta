@@ -53,11 +53,11 @@ export function apiUrl(path: string): string {
 /** Corpo JSON ou um arquivo enviado como está (com o Content-Type do próprio arquivo). */
 type RequestBody = { json: unknown } | { file: Blob }
 
-async function request<T>(method: string, path: string, body?: RequestBody): Promise<T> {
+async function request<T>(method: string, path: string, body?: RequestBody, token = authToken): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body && 'json' in body) headers['Content-Type'] = 'application/json'
   if (body && 'file' in body) headers['Content-Type'] = body.file.type
-  if (authToken) headers.Authorization = `Bearer ${authToken}`
+  if (token) headers.Authorization = `Bearer ${token}`
 
   let response: Response
   try {
@@ -73,7 +73,7 @@ async function request<T>(method: string, path: string, body?: RequestBody): Pro
   const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
 
   if (!response.ok) {
-    if (response.status === 401 && authToken) onUnauthorized?.()
+    if (response.status === 401 && token && token === authToken) onUnauthorized?.()
     if (isErrorBody(data)) {
       throw new ApiError(
         response.status,
@@ -92,6 +92,11 @@ export const httpClient = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, { json: body }),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { json: body }),
-  upload: <T>(path: string, file: Blob) => request<T>('POST', path, { file }),
+  /**
+   * Envia um arquivo como corpo. `token` serve para um envio logo depois do
+   * cadastro, antes de a pessoa entrar (a sessão do app ainda não existe).
+   */
+  upload: <T>(path: string, file: Blob, options: { method?: 'POST' | 'PUT'; token?: string } = {}) =>
+    request<T>(options.method ?? 'POST', path, { file }, options.token ?? authToken),
   delete: <T>(path: string) => request<T>('DELETE', path),
 }

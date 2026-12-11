@@ -6,6 +6,7 @@ import { conversationService } from '../services/conversationService'
 import { ApiError } from '../services/httpClient'
 import type { Product } from '../types/product'
 import { Alert, Button, Card } from './ui'
+import { UserAvatar } from './UserAvatar'
 
 const sinceFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Sao_Paulo' })
 
@@ -35,17 +36,13 @@ export function ProducerCard({ product }: { product: Product }) {
     <Card>
       <h2 id="sobre-produtor" className="text-lg font-semibold text-stone-900">Sobre o produtor</h2>
       <div className="mt-3 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-green-100 text-lg font-bold text-green-900"
-        >
-          {producer.firstName.charAt(0).toUpperCase()}
-        </span>
+        <UserAvatar avatarId={producer.avatarId} name={producer.firstName} className="size-14 text-xl" />
         <div className="min-w-0">
           <p className="font-semibold text-stone-900">
             {producer.firstName}
             {producer.farmName && <span className="font-normal text-stone-600"> · {producer.farmName}</span>}
           </p>
+          {producer.slogan && <p className="text-sm italic text-green-800">“{producer.slogan}”</p>}
           <p className="text-sm text-stone-600">
             {producer.city}–{producer.state} · no RoçaDireta desde {sinceFormat.format(new Date(producer.memberSince))}
           </p>

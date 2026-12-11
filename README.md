@@ -149,10 +149,13 @@ migration corretiva.
 | POST | `/auth/register` | público | Cria conta `PRODUCER` ou `BUYER` (produtor envia `producerProfile.farmName`). Devolve `{ token, user }`. |
 | POST | `/auth/login` | público | Devolve `{ token, user }`. |
 | GET | `/users/me` | autenticado | Dados do próprio usuário. |
-| PATCH | `/users/me` | autenticado | Edita nome, telefone (vazio apaga), cidade/UF e, para produtor, `producerProfile` (propriedade, tipo de produção, apresentação). E-mail, senha e papel não mudam aqui (400). |
+| PATCH | `/users/me` | autenticado | Edita nome, telefone (vazio apaga), cidade/UF e, para produtor, `producerProfile` (propriedade, tipo de produção, apresentação, slogan de até 80 caracteres). E-mail, senha e papel não mudam aqui (400). |
 | POST | `/auth/forgot-password` | público | `{ email }`. Sempre 202 com a mesma mensagem; se a conta existir, envia o link por e-mail. 503 `MAIL_NOT_CONFIGURED` sem envio configurado. |
 | POST | `/auth/reset-password` | público | `{ token, password }`. Troca a senha; 400 `INVALID_RESET_TOKEN` se o link for inválido, usado ou vencido. |
 | PATCH | `/users/me/password` | autenticado | `{ currentPassword, newPassword }`. 204; senha atual errada → 400 no campo `currentPassword`. 10 tentativas por usuário a cada 15 min. |
+| PUT | `/users/me/avatar` | autenticado | Foto de perfil: o corpo é o arquivo (`image/*`, até 2 MB). Tipo conferido pelo conteúdo, metadados (GPS) removidos; cada envio gera um id novo. Devolve `{ user }` com `avatarId`. |
+| DELETE | `/users/me/avatar` | autenticado | Remove a foto de perfil. |
+| GET | `/avatars/:id` | público | Arquivo da foto de perfil, com cache imutável. |
 | GET | `/locations/states/:uf/cities` | público | Cidades da UF (lista do IBGE guardada em `apps/api/src/data/brazilianCities.ts`), com cache de 1 dia. |
 
 - **Senha:** hash com `scrypt` (`node:crypto`), salt aleatório por usuário; o hash

@@ -1,13 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
+import { AvatarPicker } from '../components/AvatarPicker'
 import { TextField } from '../components/FormField'
 import { LocationFields } from '../components/LocationFields'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
-import { ROLE_LABELS, type UpdateMePayload, type User } from '../types/auth'
+import { MAX_SLOGAN_LENGTH, ROLE_LABELS, type UpdateMePayload, type User } from '../types/auth'
 
 interface FormState {
   name: string
@@ -17,6 +18,7 @@ interface FormState {
   farmName: string
   productionType: string
   description: string
+  slogan: string
 }
 
 const fromUser = (user: User): FormState => ({
@@ -27,6 +29,7 @@ const fromUser = (user: User): FormState => ({
   farmName: user.producerProfile?.farmName ?? '',
   productionType: user.producerProfile?.productionType ?? '',
   description: user.producerProfile?.description ?? '',
+  slogan: user.producerProfile?.slogan ?? '',
 })
 
 function validate(form: FormState, isProducer: boolean): Record<string, string> {
@@ -68,6 +71,7 @@ function ProfileForm({ user, onDone }: { user: User; onDone: (message: string | 
               farmName: form.farmName.trim(),
               productionType: form.productionType.trim(),
               description: form.description.trim(),
+              slogan: form.slogan.trim(),
             },
           }
         : {}),
@@ -132,6 +136,15 @@ function ProfileForm({ user, onDone }: { user: User; onDone: (message: string | 
             onChange={(e) => set('productionType')(e.target.value)}
             error={fieldErrors['producerProfile.productionType']}
           />
+          <TextField
+            label="Slogan (opcional)"
+            placeholder="Ex.: Do nosso quintal para a sua mesa"
+            maxLength={MAX_SLOGAN_LENGTH}
+            hint={`Uma frase curta, até ${MAX_SLOGAN_LENGTH} caracteres. Aparece junto ao nome da propriedade.`}
+            value={form.slogan}
+            onChange={(e) => set('slogan')(e.target.value)}
+            error={fieldErrors['producerProfile.slogan']}
+          />
           <div className="flex flex-col gap-1">
             <label htmlFor="about-farm" className="text-sm font-semibold text-stone-800">
               Sobre a propriedade (opcional)
@@ -163,6 +176,44 @@ function ProfileForm({ user, onDone }: { user: User; onDone: (message: string | 
         </Button>
       </div>
     </form>
+  )
+}
+
+/** Foto de perfil: envia e remove na hora, sem passar por "Editar dados". */
+function AvatarCard({ user }: { user: User }) {
+  const { updateUser } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function run(action: () => Promise<{ user: User }>) {
+    setError(null)
+    setBusy(true)
+    try {
+      updateUser((await action()).user)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível salvar a foto. Tente novamente.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card>
+      <h2 className="mb-4 text-lg font-semibold text-stone-900">Foto de perfil</h2>
+      <AvatarPicker
+        name={user.name}
+        previewUrl={user.avatarId ? authService.avatarUrl(user.avatarId) : null}
+        onSelect={(blob) => run(() => authService.setAvatar(blob))}
+        onRemove={() => run(() => authService.removeAvatar())}
+        busy={busy}
+        error={error}
+        hint={
+          user.role === 'PRODUCER'
+            ? 'Sua foto ou a logo da propriedade. Aparece para os compradores nos seus produtos.'
+            : 'JPEG, PNG ou WebP. Aparece no menu e nas suas conversas.'
+        }
+      />
+    </Card>
   )
 }
 
@@ -311,6 +362,9 @@ export function AccountPage() {
     if (user.producerProfile.productionType) {
       rows.splice(3, 0, ['Tipo de produção', user.producerProfile.productionType])
     }
+    if (user.producerProfile.slogan) {
+      rows.splice(3, 0, ['Slogan', user.producerProfile.slogan])
+    }
     if (user.producerProfile.description) {
       rows.push(['Sobre a propriedade', user.producerProfile.description])
     }
@@ -359,7 +413,8 @@ export function AccountPage() {
         )}
       </Card>
       {!editing && (
-        <div className="mt-4">
+        <div className="mt-4 flex flex-col gap-4">
+          <AvatarCard user={user} />
           <ChangePasswordCard />
         </div>
       )}

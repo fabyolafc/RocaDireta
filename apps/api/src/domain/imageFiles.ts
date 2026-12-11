@@ -9,6 +9,12 @@ export type ImageType = (typeof IMAGE_TYPES)[number]
 /** Bytes de imagem guardados (sempre em um ArrayBuffer próprio). */
 export type ImageBytes = Uint8Array<ArrayBuffer>
 
+/** Imagem pronta para guardar: tipo conferido pelo conteúdo e sem metadados. */
+export interface StoredImage {
+  mimeType: ImageType
+  data: ImageBytes
+}
+
 export function isImageType(value: string): value is ImageType {
   return (IMAGE_TYPES as readonly string[]).includes(value)
 }

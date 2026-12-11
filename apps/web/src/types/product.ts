@@ -39,6 +39,10 @@ export interface Product {
     productionType: string | null
     /** Apresentação da propriedade escrita pelo produtor. */
     about: string | null
+    /** Frase curta do produtor. */
+    slogan: string | null
+    /** Foto de perfil; null sem foto. */
+    avatarId: string | null
     memberSince: string
     city: string
     state: string

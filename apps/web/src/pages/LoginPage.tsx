@@ -8,20 +8,26 @@ import { useAuth } from '../contexts/authContext'
 import { ApiError } from '../services/httpClient'
 
 /** Estado vindo da rota protegida (from) ou do cadastro recém-feito (registeredEmail). */
-function readLoginState(state: unknown): { from?: string; registeredEmail?: string; passwordReset?: boolean } {
+function readLoginState(state: unknown): {
+  from?: string
+  registeredEmail?: string
+  passwordReset?: boolean
+  avatarFailed?: boolean
+} {
   if (typeof state !== 'object' || state === null) return {}
   const passwordReset = 'passwordReset' in state && state.passwordReset === true
+  const avatarFailed = 'avatarFailed' in state && state.avatarFailed === true
   const from = 'from' in state && typeof state.from === 'string' && state.from.startsWith('/') ? state.from : undefined
   const registeredEmail =
     'registeredEmail' in state && typeof state.registeredEmail === 'string' ? state.registeredEmail : undefined
-  return { from, registeredEmail, passwordReset }
+  return { from, registeredEmail, passwordReset, avatarFailed }
 }
 
 export function LoginPage() {
   const { status, login, sessionExpired } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const { from, registeredEmail, passwordReset } = readLoginState(location.state)
+  const { from, registeredEmail, passwordReset, avatarFailed } = readLoginState(location.state)
   // Depois de entrar: volta para a página protegida que a pessoa tentou abrir, ou vai para o início.
   const destination = from ?? '/'
 
@@ -56,6 +62,9 @@ export function LoginPage() {
             <Alert tone="success">Conta criada! Agora entre com seu e-mail e senha.</Alert>
           )}
           {passwordReset && !error && <Alert tone="success">Senha alterada! Entre com a senha nova.</Alert>}
+          {avatarFailed && !error && (
+            <Alert tone="error">A foto de perfil não foi enviada. Depois de entrar, adicione em "Minha conta".</Alert>
+          )}
           {sessionExpired && !error && <Alert tone="info">Sua sessão expirou. Entre novamente.</Alert>}
           {error && <Alert tone="error">{error}</Alert>}
 

@@ -24,6 +24,10 @@ export interface ProductProducer {
   productionType: string | null
   /** Apresentação da propriedade, escrita pelo produtor. */
   about: string | null
+  /** Frase curta do produtor, exibida junto ao nome da propriedade. */
+  slogan: string | null
+  /** Foto de perfil (GET /avatars/:id); null sem foto. */
+  avatarId: string | null
   city: string
   state: string
   /** Quando o produtor entrou no RoçaDireta. */

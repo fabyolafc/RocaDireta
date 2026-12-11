@@ -51,6 +51,7 @@ export const producerProfileSchema = z
       .max(120, 'Nome da propriedade longo demais.'),
     description: z.string().trim().max(2000, 'Descrição longa demais.').optional(),
     productionType: z.string().trim().max(120, 'Tipo de produção longo demais.').optional(),
+    slogan: z.string().trim().max(80, 'Slogan longo demais (até 80 caracteres).').optional(),
   })
   .strict()
 
@@ -142,6 +143,12 @@ export const updateMeSchema = z
           .optional(),
         description: optionalText(2000, 'Descrição').optional(),
         productionType: optionalText(120, 'Tipo de produção').optional(),
+        slogan: z
+          .string()
+          .trim()
+          .max(80, 'Slogan longo demais (até 80 caracteres).')
+          .transform((value) => value || null)
+          .optional(),
       })
       .strict()
       .optional(),

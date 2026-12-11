@@ -2,10 +2,12 @@ import type { UserRepository } from '../repositories/userRepository.js'
 import { EMAIL_IN_USE_MESSAGE } from '../repositories/userRepository.js'
 import { findCity, type BrazilianState } from '../domain/cities.js'
 import { BRAZILIAN_STATES, type LoginInput, type RegisterInput, type UpdateMeInput } from '../schemas/auth.js'
+import type { StoredImage } from '../domain/imageFiles.js'
 import type { PublicUser } from '../types/auth.js'
 import { AppError, conflict, notFound, unauthenticated } from '../utils/errors.js'
 import { getDummyHash, hashPassword, verifyPassword } from '../utils/password.js'
 import type { TokenService } from '../utils/token.js'
+import { prepareImage } from './imageUpload.js'
 
 export interface AuthResult {
   token: string
@@ -49,6 +51,7 @@ export function createAuthService(users: UserRepository, tokens: TokenService) {
                 farmName: input.producerProfile.farmName,
                 description: input.producerProfile.description ?? null,
                 productionType: input.producerProfile.productionType ?? null,
+                slogan: input.producerProfile.slogan || null,
               }
             : null,
       })
@@ -88,6 +91,28 @@ export function createAuthService(users: UserRepository, tokens: TokenService) {
 
       const { city: _c, state: _s, ...rest } = input
       return users.update(userId, { ...rest, ...location })
+    },
+
+    /** Foto de perfil nova: tipo conferido pelo conteúdo e sem metadados (GPS). */
+    async setAvatar(userId: string, file: Uint8Array): Promise<PublicUser> {
+      const image = prepareImage(file)
+      if (!(await users.findById(userId))) throw notFound('Usuário não encontrado.')
+      return users.setAvatar(userId, image)
+    },
+
+    async removeAvatar(userId: string): Promise<PublicUser> {
+      if (!(await users.findById(userId))) throw notFound('Usuário não encontrado.')
+      return users.removeAvatar(userId)
+    },
+
+    /**
+     * Arquivo da foto. Pública como as fotos de produto: o id é um UUID
+     * aleatório que só aparece junto do perfil (a tag <img> não envia o token).
+     */
+    async getAvatar(avatarId: string): Promise<StoredImage> {
+      const avatar = await users.findAvatar(avatarId)
+      if (!avatar) throw notFound('Foto não encontrada.')
+      return avatar
     },
 
     async getMe(userId: string): Promise<PublicUser> {

@@ -32,13 +32,40 @@ export const TEST_SECRET = 'test-secret-with-at-least-32-characters!!'
 export function createInMemoryUserRepository(): UserRepository & {
   all(): UserWithPassword[]
   setPasswordHash(id: string, passwordHash: string): void
+  avatars(): Map<string, StoredImage & { userId: string }>
 } {
   const users = new Map<string, UserWithPassword>()
+  const avatars = new Map<string, StoredImage & { userId: string }>()
+
+  function setAvatarId(id: string, avatarId: string | null): PublicUser {
+    const user = users.get(id)
+    if (!user) throw new Error('usuário inexistente no teste')
+    for (const [key, avatar] of avatars) if (avatar.userId === id && key !== avatarId) avatars.delete(key)
+    const updated = { ...user, avatarId }
+    users.set(id, updated)
+    return toPublic(updated)
+  }
 
   const toPublic = ({ passwordHash: _omit, ...user }: UserWithPassword): PublicUser => user
 
   return {
     all: () => [...users.values()],
+    avatars: () => avatars,
+
+    async setAvatar(userId, image) {
+      const avatarId = randomUUID()
+      avatars.set(avatarId, { ...image, userId })
+      return setAvatarId(userId, avatarId)
+    },
+
+    async removeAvatar(userId) {
+      return setAvatarId(userId, null)
+    },
+
+    async findAvatar(avatarId) {
+      const avatar = avatars.get(avatarId)
+      return avatar ? { mimeType: avatar.mimeType, data: avatar.data } : null
+    },
 
     setPasswordHash(id, passwordHash) {
       const user = users.get(id)
@@ -75,6 +102,7 @@ export function createInMemoryUserRepository(): UserRepository & {
       const user: UserWithPassword = {
         ...data,
         id: randomUUID(),
+        avatarId: null,
         createdAt: new Date(),
       }
       users.set(user.id, user)
@@ -114,6 +142,8 @@ export function createInMemoryProductRepository(
       farmName: producer.producerProfile?.farmName ?? null,
       productionType: producer.producerProfile?.productionType ?? null,
       about: producer.producerProfile?.description ?? null,
+      slogan: producer.producerProfile?.slogan ?? null,
+      avatarId: producer.avatarId,
       city: producer.city,
       state: producer.state,
       memberSince: producer.createdAt,

@@ -1,7 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 
 import type { ProductSearchInput } from '../schemas/product.js'
-import { isImageType, MAX_IMAGES_PER_PRODUCT, type ImageBytes, type ImageType } from '../domain/imageFiles.js'
+import { isImageType, MAX_IMAGES_PER_PRODUCT, type StoredImage } from '../domain/imageFiles.js'
 import type { Category, Page, Product, ProductImageRef, ProductStatus, Unit } from '../types/product.js'
 import { dbDateToIso, isoDateToDb } from '../utils/date.js'
 
@@ -37,10 +37,7 @@ export interface ProductRepository {
   findImage(imageId: string): Promise<StoredImage | null>
 }
 
-export interface StoredImage {
-  mimeType: ImageType
-  data: ImageBytes
-}
+export type { StoredImage } from '../domain/imageFiles.js'
 
 // ---------------------------------------------------------------------------
 // Regras da busca pública (função pura, testada sem banco).
@@ -103,7 +100,8 @@ const productInclude = {
       city: true,
       state: true,
       createdAt: true,
-      producerProfile: { select: { farmName: true, description: true, productionType: true } },
+      producerProfile: { select: { farmName: true, description: true, productionType: true, slogan: true } },
+      avatar: { select: { id: true } },
     },
   },
 } satisfies Prisma.ProductInclude
@@ -135,6 +133,8 @@ function toProduct(row: ProductRow): Product {
       farmName: row.producer.producerProfile?.farmName ?? null,
       productionType: row.producer.producerProfile?.productionType ?? null,
       about: row.producer.producerProfile?.description ?? null,
+      slogan: row.producer.producerProfile?.slogan ?? null,
+      avatarId: row.producer.avatar?.id ?? null,
       city: row.producer.city,
       state: row.producer.state,
       memberSince: row.producer.createdAt,

@@ -8,6 +8,8 @@ export interface ProducerProfileData {
   farmName: string
   description: string | null
   productionType: string | null
+  /** Frase curta do produtor ou da empresa, exibida junto ao nome da propriedade. */
+  slogan: string | null
 }
 
 /** Usuário como a API o expõe ao próprio dono: nunca inclui o hash da senha. */
@@ -20,6 +22,8 @@ export interface PublicUser {
   city: string
   state: string
   producerProfile: ProducerProfileData | null
+  /** Foto de perfil, servida em GET /avatars/:id; null sem foto. */
+  avatarId: string | null
   createdAt: Date
 }
 

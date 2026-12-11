@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/authContext'
 import { useUnreadMessages, type UnreadCounts } from '../hooks/useUnreadMessages'
 import type { User } from '../types/auth'
 import { Logo, LogoMark } from './Logo'
+import { UserAvatar } from './UserAvatar'
 
 interface NavItem {
   to: string
@@ -59,17 +60,6 @@ const ROLE_LABELS: Record<User['role'], string> = {
   PRODUCER: 'Produtor',
   BUYER: 'Comprador',
   ADMIN: 'Administrador',
-}
-
-function Avatar({ name }: { name: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-green-700 to-emerald-500 text-sm font-bold text-white"
-    >
-      {name.trim().charAt(0).toUpperCase() || '?'}
-    </span>
-  )
 }
 
 /** Redes da desenvolvedora, exibidas no rodapé. */
@@ -192,7 +182,7 @@ export function Layout() {
                     }`
                   }
                 >
-                  <Avatar name={signedIn.name} />
+                  <UserAvatar avatarId={signedIn.avatarId} name={signedIn.name} />
                   Minha conta
                 </NavLink>
                 <button
@@ -245,7 +235,7 @@ export function Layout() {
           >
             {signedIn && (
               <div className="mb-3 flex items-center gap-3 rounded-2xl bg-cream p-3">
-                <Avatar name={signedIn.name} />
+                <UserAvatar avatarId={signedIn.avatarId} name={signedIn.name} />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold text-stone-900">{signedIn.name}</span>
                   <span className="text-sm text-stone-500">{ROLE_LABELS[signedIn.role]}</span>

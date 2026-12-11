@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 
 import { TextField } from '../components/FormField'
 import { AuthShell } from '../components/AuthShell'
+import { AvatarPicker } from '../components/AvatarPicker'
 import { LocationFields } from '../components/LocationFields'
 import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
-import type { RegisterPayload } from '../types/auth'
+import { MAX_SLOGAN_LENGTH, type RegisterPayload } from '../types/auth'
 
 type AccountType = RegisterPayload['role']
 
@@ -21,6 +22,7 @@ interface FormState {
   state: string
   farmName: string
   productionType: string
+  slogan: string
 }
 
 const initialForm: FormState = {
@@ -32,6 +34,7 @@ const initialForm: FormState = {
   state: '',
   farmName: '',
   productionType: '',
+  slogan: '',
 }
 
 // Validação no cliente só para dar retorno rápido; a API valida tudo de novo.
@@ -57,6 +60,12 @@ export function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
+
+  // Libera a prévia da memória ao trocar de foto ou sair da tela.
+  useEffect(() => () => {
+    if (photo) URL.revokeObjectURL(photo.url)
+  }, [photo])
 
   if (status === 'authenticated') return <Navigate to="/minha-conta" replace />
 
@@ -84,6 +93,7 @@ export function RegisterPage() {
           ? {
               farmName: form.farmName.trim(),
               productionType: form.productionType.trim() || undefined,
+              slogan: form.slogan.trim() || undefined,
             }
           : undefined,
     }
@@ -91,8 +101,18 @@ export function RegisterPage() {
     setSubmitting(true)
     try {
       // Cria a conta sem entrar: a pessoa confirma o acesso na tela de login.
-      await authService.register(payload)
-      navigate('/entrar', { replace: true, state: { registeredEmail: payload.email } })
+      const { token } = await authService.register(payload)
+      // A foto vai depois da conta criada, com o token do cadastro. Se falhar,
+      // a conta continua valendo e a pessoa é avisada no login.
+      let avatarFailed = false
+      if (photo) {
+        try {
+          await authService.setAvatar(photo.blob, token)
+        } catch {
+          avatarFailed = true
+        }
+      }
+      navigate('/entrar', { replace: true, state: { registeredEmail: payload.email, avatarFailed } })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -143,6 +163,19 @@ export function RegisterPage() {
             </div>
           </fieldset>
 
+          <AvatarPicker
+            name={form.name}
+            previewUrl={photo?.url ?? null}
+            onSelect={(blob) => setPhoto({ blob, url: URL.createObjectURL(blob) })}
+            onRemove={() => setPhoto(null)}
+            busy={submitting}
+            hint={
+              role === 'PRODUCER'
+                ? 'Opcional. Sua foto ou a logo da propriedade aparece para os compradores.'
+                : 'Opcional. JPEG, PNG ou WebP.'
+            }
+          />
+
           <TextField
             label={role === 'BUYER' ? 'Seu nome ou nome do estabelecimento' : 'Seu nome'}
             autoComplete="name"
@@ -166,6 +199,15 @@ export function RegisterPage() {
                 value={form.productionType}
                 onChange={(e) => update('productionType')(e.target.value)}
                 error={fieldErrors['producerProfile.productionType']}
+              />
+              <TextField
+                label="Slogan (opcional)"
+                placeholder="Ex.: Do nosso quintal para a sua mesa"
+                maxLength={MAX_SLOGAN_LENGTH}
+                hint={`Uma frase curta, até ${MAX_SLOGAN_LENGTH} caracteres. Aparece junto ao nome da propriedade.`}
+                value={form.slogan}
+                onChange={(e) => update('slogan')(e.target.value)}
+                error={fieldErrors['producerProfile.slogan']}
               />
             </>
           )}

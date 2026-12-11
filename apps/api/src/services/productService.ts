@@ -1,10 +1,5 @@
 import { withCatchAllLast } from '../domain/categories.js'
-import {
-  detectImageType,
-  InvalidImageError,
-  MAX_IMAGES_PER_PRODUCT,
-  stripImageMetadata,
-} from '../domain/imageFiles.js'
+import { MAX_IMAGES_PER_PRODUCT } from '../domain/imageFiles.js'
 import type { ProductRepository, ProductWriteData, StoredImage } from '../repositories/productRepository.js'
 import type {
   CreateProductInput,
@@ -15,13 +10,10 @@ import type { AuthContext } from '../types/auth.js'
 import type { Product } from '../types/product.js'
 import { todayIso } from '../utils/date.js'
 import { AppError, conflict, notFound } from '../utils/errors.js'
+import { prepareImage } from './imageUpload.js'
 
 const PRODUCT_NOT_FOUND = 'Produto não encontrado.'
 const IMAGE_NOT_FOUND = 'Foto não encontrada.'
-
-function invalidImage(message: string): AppError {
-  return new AppError(400, 'VALIDATION_ERROR', message, [{ path: 'image', message }])
-}
 
 function invalidCategory(): AppError {
   return new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [
@@ -105,16 +97,7 @@ export function createProductService(products: ProductRepository) {
      */
     async addImage(auth: AuthContext, productId: string, file: Uint8Array): Promise<Product> {
       await findOwned(auth, productId)
-      const mimeType = detectImageType(file)
-      if (!mimeType) throw invalidImage('Envie uma foto em JPEG, PNG ou WebP.')
-      let data: StoredImage['data']
-      try {
-        data = stripImageMetadata(file, mimeType)
-      } catch (err) {
-        if (err instanceof InvalidImageError) throw invalidImage(err.message)
-        throw err
-      }
-      const added = await products.addImage(productId, { mimeType, data })
+      const added = await products.addImage(productId, prepareImage(file))
       if (added === 'LIMIT') {
         throw conflict(`Cada produto pode ter até ${MAX_IMAGES_PER_PRODUCT} fotos. Remova uma para enviar outra.`)
       }

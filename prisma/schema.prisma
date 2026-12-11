@@ -108,6 +108,7 @@ model User {
   conversationsAsBuyer    Conversation[]       @relation("ConversationBuyer")
   conversationsAsProducer Conversation[]       @relation("ConversationProducer")
   passwordResetTokens     PasswordResetToken[]
+  avatar                  UserAvatar?
 
   @@index([role])
   @@index([state, city])
@@ -134,8 +135,23 @@ model ProducerProfile {
   farmName       String   @db.VarChar(120)
   description    String?  @db.VarChar(2000)
   productionType String?  @db.VarChar(120) // ex.: orgânico, convencional, agroecológico
+  slogan         String?  @db.VarChar(80) // frase curta exibida junto ao nome da propriedade
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Foto de perfil: uma por usuário, sem metadados (EXIF/GPS removidos na API).
+// Cada envio cria um id novo, então o arquivo servido por GET /avatars/:id
+// nunca muda e pode ficar em cache.
+model UserAvatar {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  mimeType  String   @db.VarChar(20)
+  data      Bytes
+  sizeBytes Int
+  createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

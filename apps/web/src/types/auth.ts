@@ -9,10 +9,14 @@ export interface User {
   city: string
   state: string
   createdAt: string
+  /** Foto de perfil (GET /avatars/:id); null sem foto. */
+  avatarId: string | null
   producerProfile: {
     farmName: string
     description: string | null
     productionType: string | null
+    /** Frase curta exibida junto ao nome da propriedade. */
+    slogan: string | null
   } | null
 }
 
@@ -32,8 +36,12 @@ export interface RegisterPayload {
   producerProfile?: {
     farmName: string
     productionType?: string
+    slogan?: string
   }
 }
+
+/** Limite do slogan do produtor (o mesmo da API). */
+export const MAX_SLOGAN_LENGTH = 80
 
 export const ROLE_LABELS: Record<Role, string> = {
   PRODUCER: 'Produtor',
@@ -53,5 +61,5 @@ export interface UpdateMePayload {
   phone?: string
   city?: string
   state?: string
-  producerProfile?: { farmName?: string; description?: string; productionType?: string }
+  producerProfile?: { farmName?: string; description?: string; productionType?: string; slogan?: string }
 }
