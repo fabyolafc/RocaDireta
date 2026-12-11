@@ -1,3 +1,4 @@
+import { withCatchAllLast } from '../domain/categories.js'
 import {
   detectImageType,
   InvalidImageError,
@@ -41,7 +42,7 @@ export function createProductService(products: ProductRepository) {
   }
 
   return {
-    listCategories: () => products.listActiveCategories(),
+    listCategories: async () => withCatchAllLast(await products.listActiveCategories()),
 
     search: (filters: ProductSearchInput) => products.searchPublic(filters),
 

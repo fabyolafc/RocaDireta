@@ -76,6 +76,9 @@ export const CATEGORIES = {
   vegetables: { id: '11111111-1111-4111-8111-111111111111', name: 'Hortaliças', slug: 'hortalicas', icon: null, active: true },
   fruits: { id: '22222222-2222-4222-8222-222222222222', name: 'Frutas', slug: 'frutas', icon: null, active: true },
   retired: { id: '33333333-3333-4333-8333-333333333333', name: 'Antiga', slug: 'antiga', icon: null, active: false },
+  // "Ovos" vem depois de "Outros" na ordem alfabética: prova que "Outros" vai para o fim.
+  other: { id: '44444444-4444-4444-8444-444444444444', name: 'Outros', slug: 'outros', icon: 'puzzle', active: true },
+  eggs: { id: '55555555-5555-4555-8555-555555555555', name: 'Ovos', slug: 'ovos', icon: null, active: true },
 } as const
 
 /**
@@ -158,7 +161,11 @@ export function createInMemoryProductRepository(
     all: () => [...products.values()].map(withImages),
 
     async listActiveCategories(): Promise<Category[]> {
-      return categories.filter((c) => c.active).map(({ active: _a, ...c }) => c)
+      // Mesma ordem do Prisma (orderBy name).
+      return categories
+        .filter((c) => c.active)
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .map(({ active: _a, ...c }) => c)
     },
 
     async findActiveCategory(id) {

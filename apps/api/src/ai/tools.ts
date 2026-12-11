@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 
+import { categoryIdForMatching } from '../domain/categories.js'
 import { scoreMatch } from '../domain/matching.js'
 import { BRAZILIAN_STATES } from '../schemas/common.js'
 import { demandSearchSchema } from '../schemas/demand.js'
@@ -239,7 +240,8 @@ export const calcularCompatibilidade: AgentTool = {
       },
       {
         productName: demand.productName,
-        categoryId: demand.category?.id ?? null,
+        // "Outros" não conta como mesma categoria (domain/categories.ts).
+        categoryId: categoryIdForMatching(demand.category),
         quantity: demand.quantity,
         unit: demand.unit,
         maxPrice: demand.maxPrice,

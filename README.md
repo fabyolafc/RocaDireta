@@ -96,7 +96,7 @@ Coloque a connection string em `DATABASE_URL` no `.env` da raiz — nunca no
 |---|---|
 | `User` | Conta com papel `PRODUCER`, `BUYER` ou `ADMIN`; e-mail único e normalizado. |
 | `ProducerProfile` | Dados da propriedade (1:1 com o usuário produtor). |
-| `Category` | Categorias de produtos (9 iniciais, inseridas pela migration). |
+| `Category` | Categorias de produtos (9 iniciais + "Outros", inseridas por migrations). |
 | `Product` / `ProductImage` | Oferta publicada pelo produtor. |
 | `Demand` | Necessidade publicada pelo comprador. |
 | `DemandInterest` | Oferta de um produtor para uma demanda (máx. 1 por produtor/demanda). |
@@ -190,6 +190,13 @@ migration corretiva.
 | POST | `/products` | produtor | Publica produto (o dono vem do token). |
 | PATCH | `/products/:id` | dono | Edita campos, inclusive `status` (ACTIVE/INACTIVE). |
 | DELETE | `/products/:id` | dono | **Desativa** (não apaga) para preservar o histórico. |
+
+**Categorias são fixas e curadas pela plataforma**: o produtor escolhe uma da
+lista, não cria novas. Isso evita duplicatas ("Hortaliças", "Verduras",
+"hortaliça") que quebrariam filtros e matching, e dispensa moderação de nomes.
+O que não se encaixa vai para **"Outros"** (migration `20261211210000_category_outros`),
+que aparece sempre por último na lista e **não conta como "mesma categoria" no
+matching** (`domain/categories.ts`). Nova categoria entra por migration nova.
 
 **Filtros de `GET /products`** (lista fechada; qualquer outro valor → 400):
 `q` (nome ou descrição), `categoryId`, `state` e `city` (do produtor),
@@ -469,7 +476,7 @@ recarrega variáveis de ambiente.
 
 | Critério | Pontos | Regra |
 |---|---:|---|
-| Produto | 40 / 15 / 0 | nome normalizado igual (ou variedade: "tomate italiano" atende "tomate") / mesma categoria / outro |
+| Produto | 40 / 15 / 0 | nome normalizado igual (ou variedade: "tomate italiano" atende "tomate") / mesma categoria, exceto "Outros" / outro |
 | Proximidade | 30 / 15 / 0 | mesma cidade e UF / mesma UF / outra UF — pela localização declarada, **sem calcular distância** |
 | Quantidade | 0–20 | 20 × min(estoque ÷ pedido, 1), só com a mesma unidade |
 | Preço | 10 / 0 | preço ≤ máximo; **sem máximo informado não pontua** |

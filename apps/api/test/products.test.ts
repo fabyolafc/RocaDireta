@@ -45,6 +45,16 @@ describe('GET /categories', () => {
     expect(slugs).toContain('hortalicas')
     expect(slugs).not.toContain('antiga')
   })
+
+  it('mostra "Outros" por último, mesmo vindo antes de "Ovos" na ordem alfabética', async () => {
+    const { app } = buildTestApp()
+
+    const res = await request(app).get('/categories')
+
+    const slugs: string[] = res.body.items.map((c: { slug: string }) => c.slug)
+    expect(slugs.at(-1)).toBe('outros')
+    expect(slugs.indexOf('ovos')).toBeLessThan(slugs.indexOf('outros'))
+  })
 })
 
 describe('POST /products', () => {

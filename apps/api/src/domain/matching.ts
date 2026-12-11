@@ -8,7 +8,7 @@ import { compareDecimal } from './demandRules.js'
  * | Critério    | Pontos | Regra |
  * |-------------|-------:|-------|
  * | produto     | 40     | nome normalizado igual, ou o nome do produto começa com o nome pedido seguido de espaço ("tomate italiano" atende "tomate") |
- * |             | 15     | nomes diferentes, mas mesma categoria |
+ * |             | 15     | nomes diferentes, mas mesma categoria (exceto "Outros", que chega aqui como null) |
  * | proximidade | 30     | mesma cidade e UF declaradas |
  * |             | 15     | mesma UF, cidade diferente |
  * | quantidade  | 0–20   | 20 × min(estoque / pedido, 1), só com a mesma unidade |
