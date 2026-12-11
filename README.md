@@ -150,6 +150,9 @@ migration corretiva.
 | POST | `/auth/login` | público | Devolve `{ token, user }`. |
 | GET | `/users/me` | autenticado | Dados do próprio usuário. |
 | PATCH | `/users/me` | autenticado | Edita nome, telefone (vazio apaga), cidade/UF e, para produtor, `producerProfile` (propriedade, tipo de produção, apresentação). E-mail, senha e papel não mudam aqui (400). |
+| POST | `/auth/forgot-password` | público | `{ email }`. Sempre 202 com a mesma mensagem; se a conta existir, envia o link por e-mail. 503 `MAIL_NOT_CONFIGURED` sem envio configurado. |
+| POST | `/auth/reset-password` | público | `{ token, password }`. Troca a senha; 400 `INVALID_RESET_TOKEN` se o link for inválido, usado ou vencido. |
+| PATCH | `/users/me/password` | autenticado | `{ currentPassword, newPassword }`. 204; senha atual errada → 400 no campo `currentPassword`. 10 tentativas por usuário a cada 15 min. |
 | GET | `/locations/states/:uf/cities` | público | Cidades da UF (lista do IBGE guardada em `apps/api/src/data/brazilianCities.ts`), com cache de 1 dia. |
 
 - **Senha:** hash com `scrypt` (`node:crypto`), salt aleatório por usuário; o hash
@@ -166,7 +169,8 @@ migration corretiva.
 - **Rate limit:** 20 requisições a `/auth/*` por IP a cada 15 minutos (429 depois).
 - **Erros:** formato único `{ error: { code, message, details? } }` com códigos
   `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (403),
-  `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
+  `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500);
+  na recuperação de senha, `INVALID_RESET_TOKEN` (400) e `MAIL_NOT_CONFIGURED` (503).
 - **Cidade:** cadastro e edição só aceitam uma cidade da UF escolhida; a API
   grava o nome oficial (`sao paulo` → `São Paulo`). A interface mostra um select
   de cidades que depende da UF.
@@ -176,8 +180,24 @@ migration corretiva.
 - **Frontend:** telas `/cadastro`, `/entrar` e `/minha-conta` (protegida, com
   "Editar dados"). O token fica no `localStorage`; esconder rotas no front é só
   conveniência — a autorização real é feita pela API.
-- **Ainda não implementado:** recuperação de senha (exige envio de e-mail, sem
-  SMTP configurado) e troca de e-mail/senha.
+- **Recuperação de senha** (`services/passwordService.ts`, critérios em
+  `specs/senha.md`):
+  - o link (`/redefinir-senha#token=...`) vale **30 minutos**, é de **uso único**
+    e pedir outro invalida o anterior; no máximo **1 e-mail por minuto** por conta;
+  - o banco guarda só o **SHA-256** do token (tabela `PasswordResetToken`);
+  - o token vai no **fragmento** (`#`), que não chega a servidores nem vai no
+    Referer, e a página o tira da barra de endereço ao abrir;
+  - a resposta é a mesma exista ou não a conta, e o envio acontece em segundo
+    plano, para o tempo de resposta também não revelar;
+  - a troca usa um update condicional numa transação: dois envios do mesmo link
+    não trocam a senha duas vezes.
+- **E-mail:** SMTP via `nodemailer` (Gmail com senha de app funciona). Sem SMTP,
+  em desenvolvimento o e-mail é impresso no terminal da API.
+- **Troca de senha logado:** em "Minha conta", com a senha atual; invalida
+  links de redefinição pendentes.
+- **Limitação:** sessões (JWT) já abertas continuam válidas até expirar depois
+  de uma troca de senha, porque a API não guarda sessões.
+- **Ainda não implementado:** troca de e-mail.
 
 ## Produtos e categorias (Etapas 5 e 6)
 

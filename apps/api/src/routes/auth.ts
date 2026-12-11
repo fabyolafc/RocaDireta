@@ -1,13 +1,14 @@
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 
-import { loginSchema, registerSchema } from '../schemas/auth.js'
+import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from '../schemas/auth.js'
 import type { AuthService } from '../services/authService.js'
+import type { PasswordService } from '../services/passwordService.js'
 
-/** Tentativas de cadastro/login por IP a cada 15 minutos. */
+/** Tentativas de cadastro/login/recuperação por IP a cada 15 minutos. */
 export const AUTH_RATE_LIMIT = 20
 
-export function createAuthRouter(auth: AuthService, limit: number = AUTH_RATE_LIMIT): Router {
+export function createAuthRouter(auth: AuthService, passwords: PasswordService, limit: number = AUTH_RATE_LIMIT): Router {
   const router = Router()
 
   // Limita tentativas de cadastro/login por IP para dificultar força bruta.
@@ -38,6 +39,21 @@ export function createAuthRouter(auth: AuthService, limit: number = AUTH_RATE_LI
     const input = loginSchema.parse(req.body)
     const result = await auth.login(input)
     res.status(200).json(result)
+  })
+
+  // Mesma resposta exista ou não a conta: não revela e-mails cadastrados.
+  router.post('/forgot-password', async (req, res) => {
+    const { email } = forgotPasswordSchema.parse(req.body)
+    await passwords.requestReset(email)
+    res.status(202).json({
+      message: 'Se houver uma conta com este e-mail, enviaremos um link para criar uma senha nova.',
+    })
+  })
+
+  router.post('/reset-password', async (req, res) => {
+    const { token, password } = resetPasswordSchema.parse(req.body)
+    await passwords.resetPassword(token, password)
+    res.status(200).json({ message: 'Senha alterada. Entre com a senha nova.' })
   })
 
   return router

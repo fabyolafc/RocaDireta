@@ -13,6 +13,8 @@ import type { DemandRepository } from './repositories/demandRepository.js'
 import type { MessageRepository } from './repositories/messageRepository.js'
 import type { OrderRepository } from './repositories/orderRepository.js'
 import type { ProductRepository } from './repositories/productRepository.js'
+import type { Mailer } from './mail/mailer.js'
+import type { PasswordRepository } from './repositories/passwordRepository.js'
 import type { UserRepository } from './repositories/userRepository.js'
 import { createAssistantRouter } from './routes/assistant.js'
 import { createAuthRouter } from './routes/auth.js'
@@ -28,6 +30,7 @@ import { createConversationService } from './services/conversationService.js'
 import { createDemandService } from './services/demandService.js'
 import { createMessageService } from './services/messageService.js'
 import { createOrderService } from './services/orderService.js'
+import { createPasswordService, type PasswordServiceDeps } from './services/passwordService.js'
 import { createProductService } from './services/productService.js'
 import { todayIso } from './utils/date.js'
 import type { TokenService } from './utils/token.js'
@@ -41,6 +44,13 @@ export interface AppDeps {
   messages: MessageRepository
   conversations: ConversationRepository
   tokens: TokenService
+  passwords: PasswordRepository
+  /** Envio de e-mail (redefinição de senha). null: recuperação indisponível (503). */
+  mailer: Mailer | null
+  /** Só os testes mudam: para esperar o envio feito em segundo plano. */
+  runInBackground?: PasswordServiceDeps['runInBackground']
+  /** Relógio (instante) para validade dos links de redefinição; injetável nos testes. */
+  now?: () => Date
   /** Relógio injetável (AAAA-MM-DD em Brasília) para testes de prazo. */
   today?: () => string
   /** LLM do assistente. Ausente/null: assistente desligado (503), resto da API normal. */
@@ -63,6 +73,10 @@ export function createApp({
   messages,
   conversations,
   tokens,
+  passwords,
+  mailer,
+  runInBackground,
+  now,
   today = todayIso,
   llm = null,
   aiLogger,
@@ -70,6 +84,7 @@ export function createApp({
 }: AppDeps): Express {
   const app = express()
   const authService = createAuthService(users, tokens)
+  const passwordService = createPasswordService({ users, passwords, mailer, webOrigin, runInBackground, now })
   const productService = createProductService(products)
   const demandService = createDemandService(demands, products, today)
   const orderService = createOrderService(orders, products, demands, messages)
@@ -96,8 +111,8 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }))
 
   app.use(healthRouter)
-  app.use('/auth', createAuthRouter(authService, authRateLimit))
-  app.use('/users', createUsersRouter(authService, tokens))
+  app.use('/auth', createAuthRouter(authService, passwordService, authRateLimit))
+  app.use('/users', createUsersRouter(authService, passwordService, tokens))
   app.use('/locations', createLocationsRouter())
   app.use('/categories', createCategoriesRouter(productService))
   app.use('/products', createProductsRouter(productService, tokens))

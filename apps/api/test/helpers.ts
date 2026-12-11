@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { LlmClient } from '../src/ai/llm.js'
 import { createApp } from '../src/app.js'
+import type { Mailer } from '../src/mail/mailer.js'
 import { MAX_IMAGES_PER_PRODUCT } from '../src/domain/imageFiles.js'
 import { cityKey } from '../src/domain/cities.js'
 import {
@@ -23,17 +24,27 @@ import { createInMemoryDemandRepository } from './inMemoryDemands.js'
 import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
+import { createBackgroundQueue, createInMemoryPasswordRepository, createMemoryMailer } from './inMemoryPasswords.js'
 
 export const TEST_SECRET = 'test-secret-with-at-least-32-characters!!'
 
 /** Repositório em memória com o mesmo contrato do repositório Prisma. */
-export function createInMemoryUserRepository(): UserRepository & { all(): UserWithPassword[] } {
+export function createInMemoryUserRepository(): UserRepository & {
+  all(): UserWithPassword[]
+  setPasswordHash(id: string, passwordHash: string): void
+} {
   const users = new Map<string, UserWithPassword>()
 
   const toPublic = ({ passwordHash: _omit, ...user }: UserWithPassword): PublicUser => user
 
   return {
     all: () => [...users.values()],
+
+    setPasswordHash(id, passwordHash) {
+      const user = users.get(id)
+      if (!user) throw new Error('usuário inexistente no teste')
+      users.set(id, { ...user, passwordHash })
+    },
 
     async findByEmail(email) {
       return [...users.values()].find((u) => u.email === email) ?? null
@@ -235,7 +246,9 @@ export function createInMemoryProductRepository(
 /** Data fixa "de hoje" nos testes, para que prazos não dependam do relógio real. */
 export const TEST_TODAY = '2026-12-11'
 
-export function buildTestApp(options: { today?: () => string; llm?: LlmClient | null } = {}) {
+export function buildTestApp(
+  options: { today?: () => string; llm?: LlmClient | null; mailer?: Mailer | null; now?: () => Date } = {},
+) {
   const users = createInMemoryUserRepository()
   const products = createInMemoryProductRepository(users)
   const demands = createInMemoryDemandRepository({
@@ -247,6 +260,9 @@ export function buildTestApp(options: { today?: () => string; llm?: LlmClient | 
   const conversations = createInMemoryConversationRepository({ users, products, messages: () => messages })
   const messages = createInMemoryMessageRepository({ orders, conversations })
   const tokens = createTokenService(TEST_SECRET, '15m')
+  const passwords = createInMemoryPasswordRepository(users)
+  const mailer = options.mailer === undefined ? createMemoryMailer() : options.mailer
+  const background = createBackgroundQueue()
   const app = createApp({
     webOrigin: 'http://localhost:5173',
     users,
@@ -256,11 +272,15 @@ export function buildTestApp(options: { today?: () => string; llm?: LlmClient | 
     messages,
     conversations,
     tokens,
+    passwords,
+    mailer,
+    runInBackground: background.run,
+    now: options.now,
     today: options.today ?? (() => TEST_TODAY),
     llm: options.llm ?? null,
     aiLogger: () => undefined,
   })
-  return { app, users, products, demands, orders, messages, conversations, tokens }
+  return { app, users, products, demands, orders, messages, conversations, tokens, passwords, mailer, background }
 }
 
 export const validBuyer = {

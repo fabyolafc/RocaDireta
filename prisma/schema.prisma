@@ -101,15 +101,31 @@ model User {
   products                Product[]
   demands                 Demand[]
   interests               DemandInterest[]
-  ordersAsBuyer           Order[]          @relation("OrderBuyer")
-  ordersAsProducer        Order[]          @relation("OrderProducer")
+  ordersAsBuyer           Order[]              @relation("OrderBuyer")
+  ordersAsProducer        Order[]              @relation("OrderProducer")
   orderEvents             OrderEvent[]
   messages                Message[]
-  conversationsAsBuyer    Conversation[]   @relation("ConversationBuyer")
-  conversationsAsProducer Conversation[]   @relation("ConversationProducer")
+  conversationsAsBuyer    Conversation[]       @relation("ConversationBuyer")
+  conversationsAsProducer Conversation[]       @relation("ConversationProducer")
+  passwordResetTokens     PasswordResetToken[]
 
   @@index([role])
   @@index([state, city])
+}
+
+/// Pedido de redefinição de senha. Guarda só o SHA-256 do token (o token em
+/// si vai apenas no link do e-mail). Vale 30 minutos e é de uso único.
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model ProducerProfile {

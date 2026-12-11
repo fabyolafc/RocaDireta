@@ -54,6 +54,12 @@ export const producerProfileSchema = z
   })
   .strict()
 
+/** Regra única de senha nova: cadastro, redefinição e troca. */
+export const newPasswordField = z
+  .string({ error: 'Informe a senha.' })
+  .min(8, 'A senha deve ter pelo menos 8 caracteres.')
+  .max(128, 'A senha deve ter no máximo 128 caracteres.')
+
 export const registerSchema = z
   .object({
     name: z
@@ -62,10 +68,7 @@ export const registerSchema = z
       .min(2, 'Nome muito curto.')
       .max(120, 'Nome longo demais.'),
     email,
-    password: z
-      .string({ error: 'Informe a senha.' })
-      .min(8, 'A senha deve ter pelo menos 8 caracteres.')
-      .max(128, 'A senha deve ter no máximo 128 caracteres.'),
+    password: newPasswordField,
     phone: z
       .string()
       .trim()
@@ -147,3 +150,20 @@ export const updateMeSchema = z
   .refine((data) => Object.values(data).some((value) => value !== undefined), 'Nada para alterar.')
 
 export type UpdateMeInput = z.infer<typeof updateMeSchema>
+
+export const forgotPasswordSchema = z.object({ email }).strict()
+
+export const resetPasswordSchema = z
+  .object({
+    // 32 bytes em base64url. Formato errado = link inválido, sem consultar o banco.
+    token: z.string({ error: 'Link inválido.' }).regex(/^[A-Za-z0-9_-]{43}$/, 'Link inválido.'),
+    password: newPasswordField,
+  })
+  .strict()
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string({ error: 'Informe a senha atual.' }).min(1, 'Informe a senha atual.').max(128),
+    newPassword: newPasswordField,
+  })
+  .strict()

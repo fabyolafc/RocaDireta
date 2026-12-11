@@ -166,6 +166,130 @@ function ProfileForm({ user, onDone }: { user: User; onDone: (message: string | 
   )
 }
 
+/** Troca de senha de quem está logado: exige a senha atual. */
+function ChangePasswordCard() {
+  const [open, setOpen] = useState(false)
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+
+  function reset() {
+    setCurrent('')
+    setNext('')
+    setConfirm('')
+    setFieldErrors({})
+    setError(null)
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const errors: Record<string, string> = {}
+    if (!current) errors.currentPassword = 'Informe a senha atual.'
+    if (next.length < 8) errors.newPassword = 'A senha deve ter pelo menos 8 caracteres.'
+    if (confirm !== next) errors.confirm = 'As senhas não são iguais.'
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    setError(null)
+    setSubmitting(true)
+    try {
+      await authService.changePassword(current, next)
+      reset()
+      setOpen(false)
+      setDone(true)
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setFieldErrors(err.fieldErrors())
+        if (err.details.length === 0) setError(err.message)
+      } else setError('Não foi possível alterar a senha. Tente novamente.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-stone-900">Senha</h2>
+          <p className="text-sm text-stone-600">Troque sua senha quando quiser. Você vai precisar da senha atual.</p>
+        </div>
+        {!open && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setDone(false)
+              setOpen(true)
+            }}
+          >
+            Alterar senha
+          </Button>
+        )}
+      </div>
+      {done && (
+        <div className="mt-4">
+          <Alert tone="success">Senha alterada com sucesso.</Alert>
+        </div>
+      )}
+      {open && (
+        <form onSubmit={handleSubmit} noValidate className="mt-5 flex flex-col gap-4">
+          {error && <Alert tone="error">{error}</Alert>}
+          <TextField
+            label="Senha atual"
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            error={fieldErrors.currentPassword}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+          <TextField
+            label="Nova senha"
+            type="password"
+            autoComplete="new-password"
+            hint="Pelo menos 8 caracteres."
+            value={next}
+            error={fieldErrors.newPassword}
+            onChange={(e) => setNext(e.target.value)}
+          />
+          <TextField
+            label="Confirme a nova senha"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            error={fieldErrors.confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" loading={submitting}>
+              Salvar nova senha
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                reset()
+                setOpen(false)
+              }}
+            >
+              Cancelar
+            </Button>
+          </div>
+          <p className="text-sm text-stone-600">
+            Esqueceu a senha atual?{' '}
+            <Link to="/esqueci-senha" className="font-semibold text-green-800 underline">
+              Receber link por e-mail
+            </Link>
+          </p>
+        </form>
+      )}
+    </Card>
+  )
+}
+
 export function AccountPage() {
   const { user } = useAuth()
   const [editing, setEditing] = useState(false)
@@ -234,6 +358,11 @@ export function AccountPage() {
           </dl>
         )}
       </Card>
+      {!editing && (
+        <div className="mt-4">
+          <ChangePasswordCard />
+        </div>
+      )}
       {!editing && (
         <div className="mt-6 flex flex-wrap gap-2">
           {(user.role === 'PRODUCER'

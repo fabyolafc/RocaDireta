@@ -8,6 +8,7 @@ import { CatalogPage } from './pages/CatalogPage'
 import { DemandDetailPage } from './pages/DemandDetailPage'
 import { DemandFormPage } from './pages/DemandFormPage'
 import { DemandsPage } from './pages/DemandsPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MyDemandsPage } from './pages/MyDemandsPage'
@@ -20,6 +21,7 @@ import { OrdersPage } from './pages/OrdersPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { ProductFormPage } from './pages/ProductFormPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 
 function NotFoundPage() {
   return (
@@ -39,6 +41,8 @@ function App() {
         <Route index element={<HomePage />} />
         <Route path="entrar" element={<LoginPage />} />
         <Route path="cadastro" element={<RegisterPage />} />
+        <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="redefinir-senha" element={<ResetPasswordPage />} />
         <Route path="produtos" element={<CatalogPage />} />
         <Route path="produtos/:id" element={<ProductDetailPage />} />
         <Route element={<ProtectedRoute />}>

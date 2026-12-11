@@ -39,6 +39,23 @@ const envSchema = z.object({
   AI_API_KEY: optionalText,
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
   AI_EFFORT: optionalText.pipe(z.enum(['low', 'medium', 'high']).default('low')),
+
+  // E-mail (redefinição de senha) é opcional. Sem SMTP, em desenvolvimento o
+  // link aparece no terminal; em produção a recuperação responde 503.
+  SMTP_HOST: optionalText,
+  SMTP_PORT: z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    z.coerce.number().int().min(1).max(65535).default(465),
+  ),
+  SMTP_USER: optionalText,
+  SMTP_PASSWORD: optionalText,
+  MAIL_FROM: optionalText,
+}).superRefine((data, ctx) => {
+  // Com SMTP_HOST, o resto do SMTP é obrigatório (falha cedo e com nome claro).
+  if (!data.SMTP_HOST) return
+  for (const key of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'] as const) {
+    if (!data[key]) ctx.addIssue({ code: 'custom', path: [key], message: 'obrigatória quando SMTP_HOST está definida' })
+  }
 })
 
 const parsed = envSchema.safeParse(process.env)

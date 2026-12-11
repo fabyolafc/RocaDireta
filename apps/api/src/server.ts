@@ -1,10 +1,12 @@
 import { AI_DISABLED_MESSAGE, createLlmFromConfig } from './ai/provider.js'
 import { createApp } from './app.js'
+import { createConsoleMailer, createSmtpMailer, type Mailer } from './mail/mailer.js'
 import { createPrismaClient } from './lib/prisma.js'
 import { createPrismaDemandRepository } from './repositories/demandRepository.js'
 import { createPrismaConversationRepository } from './repositories/conversationRepository.js'
 import { createPrismaMessageRepository } from './repositories/messageRepository.js'
 import { createPrismaOrderRepository } from './repositories/orderRepository.js'
+import { createPrismaPasswordRepository } from './repositories/passwordRepository.js'
 import { createPrismaProductRepository } from './repositories/productRepository.js'
 import { createPrismaUserRepository } from './repositories/userRepository.js'
 import { env } from './utils/env.js'
@@ -21,6 +23,22 @@ const llm = createLlmFromConfig({
   effort: env.AI_EFFORT,
 })
 
+// E-mail: SMTP se configurado; sem SMTP, só em desenvolvimento o e-mail vai
+// para o terminal. Em produção sem SMTP, a recuperação de senha responde 503.
+function createMailer(): Mailer | null {
+  if (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.MAIL_FROM) {
+    return createSmtpMailer({
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      user: env.SMTP_USER,
+      password: env.SMTP_PASSWORD,
+      from: env.MAIL_FROM,
+    })
+  }
+  return env.NODE_ENV === 'development' ? createConsoleMailer() : null
+}
+const mailer = createMailer()
+
 const app = createApp({
   webOrigin: env.WEB_ORIGIN,
   users: createPrismaUserRepository(prisma),
@@ -30,6 +48,8 @@ const app = createApp({
   messages: createPrismaMessageRepository(prisma),
   conversations: createPrismaConversationRepository(prisma),
   tokens: createTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN),
+  passwords: createPrismaPasswordRepository(prisma),
+  mailer,
   llm,
 })
 
@@ -41,6 +61,14 @@ const server = app.listen(env.PORT, () => {
     llm
       ? `Assistente de IA ativo (${env.AI_PROVIDER}, modelo ${env.AI_MODEL}).`
       : AI_DISABLED_MESSAGE,
+  )
+  // eslint-disable-next-line no-console
+  console.log(
+    env.SMTP_HOST
+      ? `E-mail via SMTP (${env.SMTP_HOST}).`
+      : mailer
+        ? 'E-mail não configurado: links de redefinição de senha aparecem neste terminal (só em desenvolvimento).'
+        : 'E-mail não configurado: recuperação de senha indisponível.',
   )
 })
 

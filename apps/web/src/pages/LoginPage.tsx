@@ -8,19 +8,20 @@ import { useAuth } from '../contexts/authContext'
 import { ApiError } from '../services/httpClient'
 
 /** Estado vindo da rota protegida (from) ou do cadastro recém-feito (registeredEmail). */
-function readLoginState(state: unknown): { from?: string; registeredEmail?: string } {
+function readLoginState(state: unknown): { from?: string; registeredEmail?: string; passwordReset?: boolean } {
   if (typeof state !== 'object' || state === null) return {}
+  const passwordReset = 'passwordReset' in state && state.passwordReset === true
   const from = 'from' in state && typeof state.from === 'string' && state.from.startsWith('/') ? state.from : undefined
   const registeredEmail =
     'registeredEmail' in state && typeof state.registeredEmail === 'string' ? state.registeredEmail : undefined
-  return { from, registeredEmail }
+  return { from, registeredEmail, passwordReset }
 }
 
 export function LoginPage() {
   const { status, login, sessionExpired } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const { from, registeredEmail } = readLoginState(location.state)
+  const { from, registeredEmail, passwordReset } = readLoginState(location.state)
   // Depois de entrar: volta para a página protegida que a pessoa tentou abrir, ou vai para o início.
   const destination = from ?? '/'
 
@@ -54,6 +55,7 @@ export function LoginPage() {
           {registeredEmail && !error && (
             <Alert tone="success">Conta criada! Agora entre com seu e-mail e senha.</Alert>
           )}
+          {passwordReset && !error && <Alert tone="success">Senha alterada! Entre com a senha nova.</Alert>}
           {sessionExpired && !error && <Alert tone="info">Sua sessão expirou. Entre novamente.</Alert>}
           {error && <Alert tone="error">{error}</Alert>}
 
@@ -74,6 +76,9 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <Link to="/esqueci-senha" className="-mt-2 self-end text-sm font-semibold text-green-800 hover:underline">
+            Esqueci minha senha
+          </Link>
 
           <Button type="submit" loading={submitting}>
             Entrar

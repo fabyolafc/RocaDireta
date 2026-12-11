@@ -6,6 +6,8 @@
  *
  *   npm run e2e:server -w api   (porta 3334, front em :5175)
  */
+import express from 'express'
+
 import type { LlmClient } from '../src/ai/llm.js'
 import { createApp } from '../src/app.js'
 import { todayIso } from '../src/utils/date.js'
@@ -15,6 +17,7 @@ import { createInMemoryDemandRepository } from './inMemoryDemands.js'
 import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
+import { createInMemoryPasswordRepository, createMemoryMailer } from './inMemoryPasswords.js'
 import { finalTurn, toolTurn } from './scriptedLlm.js'
 
 const PORT = Number(process.env.E2E_API_PORT ?? 3334)
@@ -58,6 +61,9 @@ const orders = createInMemoryOrderRepository({ users, products, demands })
 const conversations = createInMemoryConversationRepository({ users, products, messages: () => messages })
 const messages = createInMemoryMessageRepository({ orders, conversations })
 
+// E-mails ficam em memória; o e2e lê o link de redefinição pela rota de teste abaixo.
+const mailer = createMemoryMailer()
+
 const app = createApp({
   webOrigin: WEB_ORIGIN,
   users,
@@ -67,12 +73,25 @@ const app = createApp({
   messages,
   conversations,
   tokens: createTokenService(TEST_SECRET, '1h'),
+  passwords: createInMemoryPasswordRepository(users),
+  mailer,
   today: todayIso,
   llm: fakeLlm,
   aiLogger: () => undefined,
   authRateLimit: 10_000,
 })
 
-app.listen(PORT, () => {
+// Rota só deste servidor de testes (nunca existe na API real): último e-mail
+// enviado para um endereço, para o e2e seguir o link de redefinição.
+const server = express()
+server.get('/__test__/last-email', (req, res) => {
+  const to = String(req.query.to ?? '')
+  const message = mailer.sent.filter((m) => m.to === to).at(-1)
+  if (message) res.json({ text: message.text })
+  else res.status(404).json({ error: 'nenhum e-mail' })
+})
+server.use(app)
+
+server.listen(PORT, () => {
   console.log(`API de e2e (memória, LLM roteirizado) na porta ${PORT}, aceitando ${WEB_ORIGIN}`)
 })

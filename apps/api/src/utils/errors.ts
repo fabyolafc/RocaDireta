@@ -8,6 +8,8 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'AI_NOT_CONFIGURED'
   | 'AI_UNAVAILABLE'
+  | 'MAIL_NOT_CONFIGURED'
+  | 'INVALID_RESET_TOKEN'
 
 export interface ErrorDetail {
   path: string
