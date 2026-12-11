@@ -78,6 +78,10 @@ npm run db:validate / npm run db:generate
   O hook `commit-msg` rejeita mensagens fora do padrão.
 - O hook `pre-commit` (Husky) roda `npm run verify`. O CI roda lint, tipos,
   testes, build e os evals do assistente.
-- Antes do merge, peça a revisão do subagente `revisor`, que usa a skill
-  `revisao-regras-negocio` (ambos em `.agents/`).
+- Em cada PR, o workflow **Revisão** (`.github/workflows/review.yml`) roda o
+  subagente `revisor` com a skill `revisao-regras-negocio` (ambos em `.agents/`)
+  e comenta os achados na PR. Responda pelo número do achado; ao corrigir, cite
+  `(review #N)` no commit, com N = número da PR. Localmente, o mesmo revisor roda
+  no Claude Code.
+- O CI também roda o **gitleaks** em todo PR e push na `main`.
 - Mudou prompt, ferramenta ou modelo do assistente? Rode `npm run evals:api`.

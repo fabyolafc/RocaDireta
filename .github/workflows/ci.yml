@@ -51,6 +51,20 @@ jobs:
       - name: Build do frontend
         run: npm run build:web
 
+  segredos:
+    name: Scan de segredos (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Histórico completo: o gitleaks confere os commits, não só a árvore atual.
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   evals:
     name: Evals do assistente de IA (modelo real)
     runs-on: ubuntu-latest
