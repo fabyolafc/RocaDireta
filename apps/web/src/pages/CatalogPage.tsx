@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { SelectField, TextField } from '../components/FormField'
 import { LocationFields } from '../components/LocationFields'
 import { ProductCard } from '../components/ProductCard'
-import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
+import { EmptyView, ErrorView, ProductGridSkeleton } from '../components/StateViews'
 import { Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { productService } from '../services/productService'
 import { isProductSort, type ProductSort } from '../types/product'
+import { categoryEmoji } from '../utils/category'
 
 const SORT_LABELS: Record<ProductSort, string> = {
   recent: 'Mais recentes',
@@ -77,13 +78,28 @@ export function CatalogPage() {
     setFilter('q', query.trim())
   }
 
+  function clearFilters() {
+    const next = new URLSearchParams()
+    if (filters.sort !== 'recent') next.set('sort', filters.sort)
+    setQuery('')
+    setParams(next)
+  }
+
   const hasFilters = Boolean(filters.q || filters.categoryId || filters.state || filters.city || filters.delivery)
+  const hasChipFilters = Boolean(filters.categoryId || filters.state || filters.delivery)
+  const categoryName =
+    categories.state.status === 'success'
+      ? categories.state.data.items.find((c) => c.id === filters.categoryId)?.name
+      : undefined
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Produtos do campo</h1>
-        <p className="mt-1 text-stone-600">Direto de quem produz, com preço, quantidade e forma de entrega.</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-green-900 to-emerald-700 px-6 py-8 text-white sm:px-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 text-[8rem] leading-none opacity-15">
+          🧺
+        </div>
+        <h1 className="relative text-3xl font-extrabold sm:text-4xl">Produtos do campo</h1>
+        <p className="relative mt-1 text-green-50/90">Direto de quem produz, com preço, quantidade e forma de entrega.</p>
       </div>
 
       <form onSubmit={handleSearch} role="search" className="flex gap-2">
@@ -101,20 +117,29 @@ export function CatalogPage() {
         </Button>
       </form>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.6fr_1fr_auto]">
-        <SelectField
-          label="Categoria"
-          value={filters.categoryId}
-          onChange={(e) => setFilter('categoryId', e.target.value)}
+      {categories.state.status === 'success' && (
+        <div
+          role="group"
+          aria-label="Filtrar por categoria"
+          className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6"
         >
-          <option value="">Todas</option>
-          {categories.state.status === 'success' &&
-            categories.state.data.items.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-        </SelectField>
+          <CategoryChip active={!filters.categoryId} emoji="🧺" onClick={() => setFilter('categoryId', '')}>
+            Todas
+          </CategoryChip>
+          {categories.state.data.items.map((c) => (
+            <CategoryChip
+              key={c.id}
+              active={filters.categoryId === c.id}
+              emoji={categoryEmoji(c.icon)}
+              onClick={() => setFilter('categoryId', c.id)}
+            >
+              {c.name}
+            </CategoryChip>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_auto]">
         <LocationFields
           optional
           value={{ state: filters.state, city: filters.city }}
@@ -138,7 +163,31 @@ export function CatalogPage() {
         </label>
       </div>
 
-      {state.status === 'loading' && <LoadingView label="Buscando produtos…" />}
+      {/* A busca por texto já aparece no campo; aqui só os demais filtros. */}
+      {hasChipFilters && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-stone-600">Filtros:</span>
+          {filters.categoryId && (
+            <ActiveFilter label={categoryName ?? 'Categoria'} onRemove={() => setFilter('categoryId', '')} />
+          )}
+          {filters.state && (
+            <ActiveFilter
+              label={filters.city ? `${filters.city}–${filters.state}` : filters.state}
+              onRemove={() => setLocation({ state: '', city: '' })}
+            />
+          )}
+          {filters.delivery && <ActiveFilter label="Com entrega" onRemove={() => setFilter('delivery', '')} />}
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="rounded-full px-3 py-1.5 font-semibold text-green-800 hover:bg-green-50"
+          >
+            Limpar tudo
+          </button>
+        </div>
+      )}
+
+      {state.status === 'loading' && <ProductGridSkeleton label="Buscando produtos…" />}
       {state.status === 'error' && <ErrorView message={state.error.message} onRetry={reload} />}
       {state.status === 'success' && state.data.items.length === 0 && (
         <EmptyView title="Nenhum produto encontrado.">
@@ -181,5 +230,57 @@ export function CatalogPage() {
         </>
       )}
     </div>
+  )
+}
+
+/** Cartão de categoria no mesmo estilo da página inicial; o ativo fica verde. */
+function CategoryChip({
+  active,
+  emoji,
+  onClick,
+  children,
+}: {
+  active: boolean
+  emoji: string
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`group flex shrink-0 items-center gap-2 rounded-xl border p-2 pr-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 sm:pr-2 ${
+        active
+          ? 'border-green-800 bg-green-800 text-white'
+          : 'border-stone-200/80 bg-white text-stone-800 hover:border-green-700/40'
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg transition group-hover:scale-110 ${
+          active ? 'bg-white/15' : 'bg-green-50'
+        }`}
+      >
+        {emoji}
+      </span>
+      <span className="whitespace-nowrap text-xs font-semibold leading-tight sm:whitespace-normal">{children}</span>
+    </button>
+  )
+}
+
+function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-green-100 py-1 pl-3 pr-1 font-medium text-green-900">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={`Remover filtro ${label}`}
+        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-green-200"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </span>
   )
 }

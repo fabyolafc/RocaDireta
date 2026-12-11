@@ -33,7 +33,7 @@ test('PED-01 a PED-04: comprador pede pelo catálogo, produtor aceita, prepara e
   // PED-02: produtor aceita; estoque baixa; contato liberado.
   const producerPage = await browser.newPage()
   await login(producerPage, producer.email)
-  await producerPage.getByRole('link', { name: 'Pedidos' }).click()
+  await producerPage.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Pedidos' }).click()
   await producerPage.getByText(name).click()
   await expect(producerPage.getByText('Restaurante Pedinte').first()).toBeVisible()
   await producerPage.getByLabel('Recado junto com a mudança (opcional)').fill('Separo amanhã cedo.')

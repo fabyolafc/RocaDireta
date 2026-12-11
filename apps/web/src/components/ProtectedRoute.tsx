@@ -20,7 +20,7 @@ export function ProtectedRoute({ roles }: { roles?: Role[] }) {
   }
 
   if (status !== 'authenticated' || !user) {
-    return <Navigate to="/entrar" replace state={{ from: location.pathname }} />
+    return <Navigate to="/entrar" replace state={{ from: location.pathname + location.search }} />
   }
 
   if (roles && !roles.includes(user.role)) {

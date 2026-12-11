@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../contexts/authContext'
 import { useUnreadMessages, type UnreadCounts } from '../hooks/useUnreadMessages'
 import type { User } from '../types/auth'
-import { Logo } from './Logo'
+import { Logo, LogoMark } from './Logo'
 
 interface NavItem {
   to: string
@@ -14,7 +14,10 @@ interface NavItem {
 
 /** Links do menu conforme o papel; o servidor continua checando cada acesso. */
 function navItems(user: User | null, unread: UnreadCounts): NavItem[] {
-  const items: NavItem[] = [{ to: '/produtos', label: 'Produtos' }]
+  const items: NavItem[] = [
+    { to: '/', label: 'Início' },
+    { to: '/produtos', label: 'Produtos' },
+  ]
   if (!user) return items
   items.push(
     { to: '/pedidos', label: 'Pedidos', badge: unread.orders },
@@ -28,7 +31,7 @@ function navItems(user: User | null, unread: UnreadCounts): NavItem[] {
     )
   }
   if (user.role === 'BUYER') items.push({ to: '/minhas-demandas', label: 'Minhas demandas' })
-  items.push({ to: '/assistente', label: 'Assistente' })
+  // O assistente fica no botão flutuante (AssistantFab), não no menu.
   return items
 }
 
@@ -43,14 +46,83 @@ function Badge({ count }: { count: number }) {
 }
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3 py-2 text-sm font-medium transition-colors ${
-    isActive ? 'bg-green-800 text-white' : 'text-stone-700 hover:bg-green-50 hover:text-green-900'
+  `relative flex items-center rounded-full px-3.5 py-2 text-sm font-medium transition ${
+    isActive ? 'bg-white text-green-900 shadow-sm ring-1 ring-stone-200' : 'text-stone-600 hover:bg-white/70 hover:text-green-900'
   }`
 
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center rounded-xl px-4 py-3 text-base font-medium ${
-    isActive ? 'bg-green-800 text-white' : 'text-stone-800 hover:bg-green-50'
+  `flex items-center rounded-2xl px-4 py-3 text-base font-medium transition ${
+    isActive ? 'bg-green-800 text-white shadow-sm' : 'text-stone-800 hover:bg-green-50'
   }`
+
+const ROLE_LABELS: Record<User['role'], string> = {
+  PRODUCER: 'Produtor',
+  BUYER: 'Comprador',
+  ADMIN: 'Administrador',
+}
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-green-700 to-emerald-500 text-sm font-bold text-white"
+    >
+      {name.trim().charAt(0).toUpperCase() || '?'}
+    </span>
+  )
+}
+
+/** Redes da desenvolvedora, exibidas no rodapé. */
+const DEVELOPER_LINKS = [
+  {
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/in/fabyola-campos',
+    icon: (
+      <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+    ),
+  },
+  {
+    label: 'GitHub',
+    href: 'https://github.com/fabyolafc',
+    icon: (
+      <path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57v-2.04c-3.34.73-4.04-1.6-4.04-1.6-.55-1.4-1.34-1.77-1.34-1.77-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.66 1.66.25 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.8 5.63-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .3z" />
+    ),
+  },
+  {
+    label: 'Portfólio',
+    href: 'https://fabyola.netlify.app/',
+    icon: (
+      <path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm7.93 7h-3.04a18.8 18.8 0 0 0-1.5-4.22A10.03 10.03 0 0 1 19.93 7zM12 2.04c.9 1.27 1.62 2.94 2.07 4.96H9.93C10.38 4.98 11.1 3.3 12 2.04zM2.26 14a10.1 10.1 0 0 1 0-4h3.4a20.6 20.6 0 0 0 0 4h-3.4zm.81 3h3.04c.35 1.56.86 3 1.5 4.22A10.03 10.03 0 0 1 3.07 17zm3.04-10H3.07a10.03 10.03 0 0 1 4.54-4.22C6.97 4 6.46 5.44 6.11 7zM12 21.96c-.9-1.27-1.62-2.94-2.07-4.96h4.14c-.45 2.02-1.17 3.69-2.07 4.96zM14.4 14H9.6a18.4 18.4 0 0 1 0-4h4.8a18.4 18.4 0 0 1 0 4zm.99 7.22c.64-1.22 1.15-2.66 1.5-4.22h3.04a10.03 10.03 0 0 1-4.54 4.22zM18.34 14a20.6 20.6 0 0 0 0-4h3.4a10.1 10.1 0 0 1 0 4h-3.4z" />
+    ),
+  },
+] as const
+
+/**
+ * Botão flutuante do assistente de IA, no canto de baixo de todas as páginas
+ * (menos na própria página do assistente). Sem login, a rota protegida leva
+ * para "Entrar" e volta para o assistente depois.
+ */
+function AssistantFab() {
+  return (
+    <Link
+      to="/assistente"
+      aria-label="Assistente de IA"
+      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-gradient-to-br from-green-700 to-emerald-600 p-1.5 pr-1.5 text-white shadow-lg shadow-green-900/30 ring-4 ring-white/70 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800 sm:right-6 sm:pr-5"
+    >
+      <span aria-hidden="true" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
+        <span className="absolute inset-0 animate-ping rounded-full bg-emerald-300/30 [animation-duration:2.5s]" />
+        <svg viewBox="0 0 24 24" className="relative h-6 w-6 fill-current">
+          <path d="M12 3c4.97 0 9 3.36 9 7.5S16.97 18 12 18c-.9 0-1.77-.1-2.6-.3L5 20l1.2-3.6C4.2 15 3 12.9 3 10.5 3 6.36 7.03 3 12 3z" opacity="0.95" />
+          <path fill="#166534" d="M12 6.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
+        </svg>
+      </span>
+      <span className="hidden text-sm font-semibold sm:inline">Assistente</span>
+    </Link>
+  )
+}
+
+/** Ano do rodapé, calculado uma vez ao carregar o site. */
+const CURRENT_YEAR = new Date().getFullYear()
 
 export function Layout() {
   const { status, user, logout } = useAuth()
@@ -61,6 +133,8 @@ export function Layout() {
   // Guarda em qual página o menu do celular foi aberto: trocar de página o fecha.
   const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null)
   const menuOpen = menuOpenAt === pathname
+  // Sombra no cabeçalho só depois de rolar a página.
+  const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -71,6 +145,14 @@ export function Layout() {
     return () => document.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+
   return (
     <div className="flex min-h-svh flex-col">
       <a
@@ -79,15 +161,20 @@ export function Layout() {
       >
         Pular para o conteúdo
       </a>
-      <header className="sticky top-0 z-40 border-b border-stone-200/80 bg-white/90 backdrop-blur">
+      <header
+        className={`sticky top-0 z-40 border-b bg-white/85 backdrop-blur-md transition-shadow ${
+          scrolled ? 'border-stone-200 shadow-md shadow-stone-900/5' : 'border-transparent'
+        }`}
+      >
+        <div aria-hidden="true" className="h-1 bg-gradient-to-r from-green-800 via-emerald-500 to-amber-400" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <Link to="/" aria-label="RoçaDireta, página inicial" className="shrink-0 rounded-lg">
+          <Link to="/" aria-label="RoçaDireta, página inicial" className="shrink-0 rounded-lg transition hover:opacity-80">
             <Logo />
           </Link>
 
-          <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Principal" className="hidden items-center gap-1 rounded-full bg-stone-100/80 p-1 lg:flex">
             {items.map((item) => (
-              <NavLink key={item.to} to={item.to} className={desktopLink}>
+              <NavLink key={item.to} to={item.to} end={item.to === '/'} className={desktopLink}>
                 {item.label}
                 <Badge count={item.badge ?? 0} />
               </NavLink>
@@ -97,25 +184,33 @@ export function Layout() {
           <div className="hidden items-center gap-2 lg:flex">
             {signedIn ? (
               <>
-                <NavLink to="/minha-conta" className={desktopLink}>
+                <NavLink
+                  to="/minha-conta"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-medium transition ${
+                      isActive ? 'bg-green-50 text-green-900 ring-1 ring-green-200' : 'text-stone-700 hover:bg-stone-100'
+                    }`
+                  }
+                >
+                  <Avatar name={signedIn.name} />
                   Minha conta
                 </NavLink>
                 <button
                   type="button"
                   onClick={logout}
-                  className="rounded-full px-3 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100"
+                  className="rounded-full px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-red-50 hover:text-red-700"
                 >
                   Sair
                 </button>
               </>
             ) : (
               <>
-                <NavLink to="/entrar" className={desktopLink}>
+                <NavLink to="/entrar" className="rounded-full px-4 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-100">
                   Entrar
                 </NavLink>
                 <Link
                   to="/cadastro"
-                  className="rounded-full bg-green-800 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-green-900"
+                  className="rounded-full bg-green-800 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-green-900/20 transition hover:-translate-y-px hover:bg-green-900"
                 >
                   Criar conta
                 </Link>
@@ -128,14 +223,16 @@ export function Layout() {
             onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
             aria-expanded={menuOpen}
             aria-controls="menu-celular"
-            className="relative flex h-11 items-center gap-2 rounded-full border border-stone-300 bg-white px-4 text-sm font-semibold text-stone-800 lg:hidden"
+            className={`relative flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition lg:hidden ${
+              menuOpen ? 'border-green-800 bg-green-800 text-white' : 'border-stone-300 bg-white text-stone-800'
+            }`}
           >
             <span aria-hidden="true" className="text-lg leading-none">
               {menuOpen ? '✕' : '☰'}
             </span>
             Menu
             {unread.orders + unread.conversations > 0 && !menuOpen && (
-              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-red-600" aria-hidden="true" />
+              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-red-600 ring-2 ring-white" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -144,12 +241,21 @@ export function Layout() {
           <nav
             id="menu-celular"
             aria-label="Menu"
-            className="border-t border-stone-200 bg-white px-4 pb-4 pt-2 shadow-lg lg:hidden"
+            className="animate-fade-up border-t border-stone-200 bg-white px-4 pb-5 pt-3 shadow-xl lg:hidden"
           >
+            {signedIn && (
+              <div className="mb-3 flex items-center gap-3 rounded-2xl bg-cream p-3">
+                <Avatar name={signedIn.name} />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold text-stone-900">{signedIn.name}</span>
+                  <span className="text-sm text-stone-500">{ROLE_LABELS[signedIn.role]}</span>
+                </span>
+              </div>
+            )}
             <ul className="flex flex-col gap-1">
               {items.map((item) => (
                 <li key={item.to}>
-                  <NavLink to={item.to} className={mobileLink}>
+                  <NavLink to={item.to} end={item.to === '/'} className={mobileLink}>
                     {item.label}
                     <Badge count={item.badge ?? 0} />
                   </NavLink>
@@ -162,31 +268,28 @@ export function Layout() {
                       Minha conta
                     </NavLink>
                   </li>
-                  <li>
+                  <li className="mt-2 border-t border-stone-100 pt-2">
                     <button
                       type="button"
                       onClick={() => {
                         setMenuOpenAt(null)
                         logout()
                       }}
-                      className="w-full rounded-xl px-4 py-3 text-left text-base font-medium text-stone-600 hover:bg-stone-100"
+                      className="w-full rounded-2xl px-4 py-3 text-left text-base font-medium text-red-700 hover:bg-red-50"
                     >
                       Sair
                     </button>
                   </li>
                 </>
               ) : (
-                <li className="mt-2 grid grid-cols-2 gap-2">
+                <li className="mt-3 grid grid-cols-2 gap-2">
                   <Link
                     to="/entrar"
-                    className="rounded-xl border border-stone-300 px-4 py-3 text-center font-semibold text-stone-800"
+                    className="rounded-2xl border border-stone-300 px-4 py-3 text-center font-semibold text-stone-800"
                   >
                     Entrar
                   </Link>
-                  <Link
-                    to="/cadastro"
-                    className="rounded-xl bg-green-800 px-4 py-3 text-center font-semibold text-white"
-                  >
+                  <Link to="/cadastro" className="rounded-2xl bg-green-800 px-4 py-3 text-center font-semibold text-white">
                     Criar conta
                   </Link>
                 </li>
@@ -200,22 +303,84 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-stone-600 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <Logo />
-            <p>Do produtor para quem compra.</p>
+      {!pathname.startsWith('/assistente') && <AssistantFab />}
+
+      <footer className="relative mt-12 overflow-hidden bg-green-950 text-green-100/80">
+        <div aria-hidden="true" className="h-1 bg-gradient-to-r from-green-700 via-emerald-400 to-amber-400" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
+
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
+          <div className="flex flex-col gap-3">
+            <span className="flex items-center gap-2">
+              <LogoMark />
+              <span className="text-lg font-extrabold text-white">
+                Roça<span className="text-emerald-400">Direta</span>
+              </span>
+            </span>
+            <p className="max-w-xs text-sm">
+              Do produtor para quem compra. Produtores rurais vendendo direto para restaurantes, mercados e famílias,
+              sem intermediário.
+            </p>
           </div>
-          <nav aria-label="Rodapé" className="flex flex-wrap gap-x-4 gap-y-2">
-            <Link to="/produtos" className="hover:text-green-800 hover:underline">
+
+          <nav aria-label="Rodapé" className="flex flex-col gap-3 text-sm">
+            <h2 className="font-semibold uppercase tracking-wider text-white">Explorar</h2>
+            <Link to="/produtos" className="w-fit transition hover:text-amber-300">
               Produtos
             </Link>
-            {!signedIn && (
-              <Link to="/cadastro" className="hover:text-green-800 hover:underline">
+            <Link to="/assistente" className="w-fit transition hover:text-amber-300">
+              Assistente com IA
+            </Link>
+            {signedIn ? (
+              <Link to="/pedidos" className="w-fit transition hover:text-amber-300">
+                Meus pedidos
+              </Link>
+            ) : (
+              <Link to="/cadastro" className="w-fit transition hover:text-amber-300">
                 Anunciar minha produção
               </Link>
             )}
           </nav>
+
+          <div className="flex flex-col gap-3 text-sm">
+            <h2 className="font-semibold uppercase tracking-wider text-white">Desenvolvido por</h2>
+            <p className="font-medium text-white">Fabyola Campos</p>
+            <ul className="flex gap-2">
+              {DEVELOPER_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${link.label} de Fabyola Campos (abre em nova aba)`}
+                    title={link.label}
+                    className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:bg-amber-400 hover:text-amber-950"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4.5 w-4.5 fill-current">
+                      {link.icon}
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="relative border-t border-white/10">
+          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-green-100/60 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {CURRENT_YEAR} RoçaDireta. Projeto de portfólio.</p>
+            <p>
+              Desenvolvido com <span aria-label="carinho">💚</span> por{' '}
+              <a
+                href="https://fabyola.netlify.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-green-100/90 underline-offset-2 hover:text-amber-300 hover:underline"
+              >
+                Fabyola Campos
+              </a>
+            </p>
+          </div>
         </div>
       </footer>
     </div>

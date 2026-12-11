@@ -14,7 +14,7 @@ function toQuery(params: Record<string, string | number | undefined>): string {
 }
 
 export const demandService = {
-  search: (params: { q?: string; state?: string; categoryId?: string; page?: number }) =>
+  search: (params: { q?: string; state?: string; categoryId?: string; page?: number; pageSize?: number }) =>
     httpClient.get<Page<Demand>>(`/demands${toQuery(params)}`),
 
   mine: () => httpClient.get<Page<Demand>>('/demands/mine?pageSize=50'),
