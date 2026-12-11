@@ -25,7 +25,8 @@
     "typecheck": "npm run typecheck:api && npm run typecheck:web",
     "lint": "npm run lint:web",
     "verify": "npm run lint && npm run typecheck",
-    "prepare": "husky"
+    "prepare": "husky",
+    "seed:demo": "node scripts/seed-demo.mjs"
   },
   "devDependencies": {
     "husky": "^9.1.7",

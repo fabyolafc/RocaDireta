@@ -389,6 +389,25 @@ O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
 frontend, os testes do servidor MCP e, num job separado, os evals do
 assistente com o modelo real (exige o segredo `AI_API_KEY`).
 
+## Dados de demonstração
+
+Com a API rodando, `npm run seed:demo` cadastra pela própria API (mesmas
+validações do app) 3 produtores, 9 produtos, 3 compradores, 5 demandas e 3
+ofertas pendentes. Todos os nomes são fictícios e marcados "(demonstração)",
+e os e-mails usam `@demo.rocadireta.test`. Rodar de novo não duplica nada.
+
+| Conta | Papel | Cidade |
+|---|---|---|
+| `ana@demo.rocadireta.test` | produtora (Sítio Boa Vista) | Betim-MG |
+| `joao@demo.rocadireta.test` | produtor (Fazenda Serra Azul) | Belo Horizonte-MG |
+| `rita@demo.rocadireta.test` | produtora (Chácara Recanto Verde) | Campinas-SP |
+| `fogao@demo.rocadireta.test` | comprador (restaurante) | Belo Horizonte-MG |
+| `mercadinho@demo.rocadireta.test` | comprador (mercado) | Campinas-SP |
+| `padaria@demo.rocadireta.test` | comprador (padaria) | Contagem-MG |
+
+A senha de todas é `demo-rocadireta-2026`. Ela é pública de propósito: não
+use em conta real e não rode o seed num ambiente aberto ao público sem trocá-la.
+
 ## Processo de desenvolvimento e agentes
 
 - **`AGENTS.md`**: instruções para qualquer agente de código (estrutura,
