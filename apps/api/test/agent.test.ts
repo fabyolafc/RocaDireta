@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
-import { MAX_ITER, summarizeToolResult } from '../src/ai/agent.js'
+import { MAX_ITER, parseJsonText, summarizeToolResult } from '../src/ai/agent.js'
 import { ASSISTANT_TOOLS } from '../src/ai/tools.js'
 import { INJECTION_MARKER, INJECTION_NOTES, createAssistantWorld } from './aiWorld.js'
 import { finalTurn, lastToolResults, scriptedLlm, toolTurn } from './scriptedLlm.js'
@@ -172,6 +172,9 @@ describe('loop do agente', () => {
   it.each([
     ['texto que não é JSON', 'Claro! Aqui está.'],
     ['JSON fora do schema', JSON.stringify({ resposta: 'oi' })],
+    ['bloco cercado fora do schema', '```json\n{"resposta":"oi"}\n```'],
+    ['texto longo antes do bloco', 'Aqui está a resposta que você pediu:\n```json\n{"resposta":"oi","itens":[],"foraDoEscopo":false}\n```'],
+    ['dois blocos', '```json\n{"resposta":"a","itens":[],"foraDoEscopo":false}\n```\n```json\n{"resposta":"b","itens":[],"foraDoEscopo":false}\n```'],
   ])('resposta final inválida (%s) vira SAIDA_INVALIDA', async (_label, text) => {
     const { llm } = scriptedLlm([finalTurn(text)])
     const world = await createAssistantWorld({ llm })
@@ -180,6 +183,45 @@ describe('loop do agente', () => {
 
     expect(result.encerramento).toBe('SAIDA_INVALIDA')
     expect(result.resposta).toMatch(/Não consegui/)
+  })
+
+  it.each([
+    ['cercado com json', (j: string) => `\`\`\`json\n${j}\n\`\`\``],
+    ['com caractere solto antes (visto no Gemini)', (j: string) => `.\`\`\`json\n${j}\n\`\`\``],
+    ['cercado sem linguagem e CRLF', (j: string) => `\`\`\`\r\n${j}\r\n\`\`\``],
+  ])('resposta final em bloco de código (%s) é aceita e validada', async (_label, wrap) => {
+    let productId = ''
+    const { llm } = scriptedLlm([
+      toolTurn({ name: 'buscar_produtos', input: { texto: 'alface' } }),
+      () =>
+        finalTurn(
+          wrap(
+            JSON.stringify(
+              answer('Tem alface.', [
+                { tipo: 'PRODUTO', id: productId, motivo: 'Alface em BH.' },
+                { tipo: 'PRODUTO', id: randomUUID(), motivo: 'inventado' },
+              ]),
+            ),
+          ),
+        ),
+    ])
+    const world = await createAssistantWorld({ llm })
+    productId = world.ids.lettuceProduct
+
+    const result = await world.assistant.ask(world.auth.buyer, 'alface')
+
+    expect(result.encerramento).toBe('RESPOSTA')
+    // O ID inventado continua descartado: o bloco só muda a embalagem, não a validação.
+    expect(result.itens.map((i) => i.id)).toEqual([productId])
+  })
+
+  it('parseJsonText aceita JSON puro ou um único bloco cercado no fim, e nada mais', () => {
+    expect(parseJsonText(' {"a":1} ')).toEqual({ a: 1 })
+    expect(parseJsonText('```json\n{"a":1}\n```')).toEqual({ a: 1 })
+    expect(parseJsonText('.```json\n{"a":1}\n```\n')).toEqual({ a: 1 })
+    expect(parseJsonText('```json\n{"a":\n```')).toBeUndefined()
+    expect(parseJsonText('Resposta: {"a":1}')).toBeUndefined()
+    expect(parseJsonText('```json\n{"a":1}\n```\ne mais um texto depois')).toBeUndefined()
   })
 
   it('pedido fora do escopo não traz itens', async () => {
