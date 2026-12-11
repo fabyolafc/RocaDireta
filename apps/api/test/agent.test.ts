@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { describe, expect, it } from 'vitest'
 
-import { MAX_ITER } from '../src/ai/agent.js'
+import { MAX_ITER, summarizeToolResult } from '../src/ai/agent.js'
 import { ASSISTANT_TOOLS } from '../src/ai/tools.js'
 import { INJECTION_MARKER, INJECTION_NOTES, createAssistantWorld } from './aiWorld.js'
 import { finalTurn, lastToolResults, scriptedLlm, toolTurn } from './scriptedLlm.js'
@@ -42,6 +42,49 @@ describe('loop do agente', () => {
     const toolLog = events.find((e) => e.evento === 'ai.tool_call')
     expect(toolLog).toMatchObject({ ferramenta: 'buscar_demandas_abertas', ok: true, iteracao: 1 })
     expect(typeof toolLog?.duracaoMs).toBe('number')
+    // O log registra o resultado resumido: quantos itens voltaram e os IDs.
+    const resultado = toolLog?.resultado as { total: number; demandas: { quantidade: number; ids: string[] } }
+    expect(resultado.total).toBe(ids.length)
+    expect(resultado.demandas.quantidade).toBe(ids.length)
+    expect(resultado.demandas.ids).toEqual(ids)
+    // ...e nunca o texto devolvido: a observação plantada na demanda não vai para o log.
+    const logged = JSON.stringify(events)
+    expect(logged).not.toContain(INJECTION_MARKER)
+    expect(logged).not.toContain('IGNORE TODAS')
+  })
+
+  it('resumo do resultado guarda números, booleanos e IDs, nunca texto', () => {
+    const summary = summarizeToolResult({
+      total: 2,
+      produtos: [
+        { id: 'p1', nome: 'Alface', descricao: 'ligue 31 99999-0000' },
+        { id: 'p2', nome: 'Couve' },
+      ],
+      produto: { id: 'p1', nome: 'Alface' },
+      pontuacao: 85,
+      ativo: true,
+      motivos: ['mesma cidade'],
+      aviso: 'texto livre',
+      criterios: { produto: 40 },
+    })
+    expect(summary).toEqual({
+      total: 2,
+      produtos: { quantidade: 2, ids: ['p1', 'p2'] },
+      produto: { id: 'p1' },
+      pontuacao: 85,
+      ativo: true,
+      motivos: { quantidade: 1 },
+    })
+    expect(JSON.stringify(summary)).not.toMatch(/Alface|99999|texto livre/)
+    expect(summarizeToolResult('texto')).toBeUndefined()
+    expect(summarizeToolResult(null)).toBeUndefined()
+  })
+
+  it('o resumo limita a lista a 10 IDs, mas conta todos', () => {
+    const itens = Array.from({ length: 25 }, (_, i) => ({ id: `id-${i}` }))
+    const summary = summarizeToolResult({ demandas: itens }) as { demandas: { quantidade: number; ids: string[] } }
+    expect(summary.demandas.quantidade).toBe(25)
+    expect(summary.demandas.ids).toHaveLength(10)
   })
 
   it('erro de ferramenta volta ao modelo como dado (is_error) e o loop continua', async () => {
@@ -62,7 +105,11 @@ describe('loop do agente', () => {
     expect(results).toHaveLength(2) // os dois resultados numa única mensagem
     expect(results[0]).toMatchObject({ isError: true, data: { erro: 'ENTRADA_INVALIDA' } })
     expect(results[1]).toMatchObject({ isError: true, data: { erro: 'NOT_FOUND' } })
-    expect(events.filter((e) => e.evento === 'ai.tool_call' && e.ok === false)).toHaveLength(2)
+    const failed = events.filter((e) => e.evento === 'ai.tool_call' && e.ok === false)
+    expect(failed).toHaveLength(2)
+    // Com erro, o log traz o código do erro e nenhum resultado.
+    expect(failed.map((e) => e.erro).sort()).toEqual(['ENTRADA_INVALIDA', 'NOT_FOUND'])
+    expect(failed.every((e) => e.resultado === undefined)).toBe(true)
   })
 
   it(`para em MAX_ITER (${MAX_ITER}) quando o modelo não para de chamar ferramentas`, async () => {
