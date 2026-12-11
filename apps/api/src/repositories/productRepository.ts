@@ -1,7 +1,8 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 
 import type { ProductSearchInput } from '../schemas/product.js'
-import type { Category, Page, Product, ProductStatus, Unit } from '../types/product.js'
+import { isImageType, MAX_IMAGES_PER_PRODUCT, type ImageBytes, type ImageType } from '../domain/imageFiles.js'
+import type { Category, Page, Product, ProductImageRef, ProductStatus, Unit } from '../types/product.js'
 import { dbDateToIso, isoDateToDb } from '../utils/date.js'
 
 export interface ProductWriteData {
@@ -26,6 +27,19 @@ export interface ProductRepository {
   /** Catálogo público: só ativos, com estoque e de categoria ativa. */
   searchPublic(filters: ProductSearchInput): Promise<Page<Product>>
   listByProducer(producerId: string, page: number, pageSize: number): Promise<Page<Product>>
+  /**
+   * Grava uma foto. Devolve 'LIMIT' se o produto já tem MAX_IMAGES_PER_PRODUCT
+   * (checado de forma atômica, para dois envios simultâneos não passarem do limite).
+   */
+  addImage(productId: string, image: StoredImage): Promise<ProductImageRef | 'LIMIT'>
+  /** Remove a foto se ela for do produto; false se não existir nele. */
+  removeImage(productId: string, imageId: string): Promise<boolean>
+  findImage(imageId: string): Promise<StoredImage | null>
+}
+
+export interface StoredImage {
+  mimeType: ImageType
+  data: ImageBytes
 }
 
 // ---------------------------------------------------------------------------
@@ -80,6 +94,8 @@ export function buildPublicSearchOrderBy(
 
 const productInclude = {
   category: { select: { id: true, name: true, slug: true } },
+  // Só os ids: os bytes nunca vêm junto com o produto.
+  images: { select: { id: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
   producer: {
     select: {
       id: true,
@@ -105,6 +121,7 @@ function toProduct(row: ProductRow): Product {
     deliveryAvailable: row.deliveryAvailable,
     pickupAvailable: row.pickupAvailable,
     status: row.status,
+    images: row.images,
     producer: {
       id: row.producer.id,
       farmName: row.producer.producerProfile?.farmName ?? null,
@@ -192,6 +209,34 @@ export function createPrismaProductRepository(prisma: PrismaClient): ProductRepo
         prisma.product.count({ where }),
       ])
       return toPage(rows.map(toProduct), total, filters.page, filters.pageSize)
+    },
+
+    async addImage(productId, image) {
+      return prisma.$transaction(async (tx) => {
+        // Trava a linha do produto: envios simultâneos esperam aqui e veem a contagem atualizada.
+        await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId}::uuid FOR UPDATE`
+        const count = await tx.productImage.count({ where: { productId } })
+        if (count >= MAX_IMAGES_PER_PRODUCT) return 'LIMIT' as const
+        return tx.productImage.create({
+          data: { productId, mimeType: image.mimeType, data: image.data, sizeBytes: image.data.length },
+          select: { id: true },
+        })
+      })
+    },
+
+    async removeImage(productId, imageId) {
+      const { count } = await prisma.productImage.deleteMany({ where: { id: imageId, productId } })
+      return count > 0
+    },
+
+    async findImage(imageId) {
+      const row = await prisma.productImage.findUnique({
+        where: { id: imageId },
+        select: { mimeType: true, data: true },
+      })
+      // O CHECK do banco garante o tipo; a checagem aqui só estreita o tipo do TS.
+      if (!row || !isImageType(row.mimeType)) return null
+      return { mimeType: row.mimeType, data: row.data }
     },
 
     async listByProducer(producerId, page, pageSize) {

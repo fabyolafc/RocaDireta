@@ -22,6 +22,11 @@ export interface ProductProducer {
   state: string
 }
 
+/** Referência a uma foto; o arquivo é servido em GET /images/:id. */
+export interface ProductImageRef {
+  id: string
+}
+
 export interface Product {
   id: string
   name: string
@@ -37,6 +42,8 @@ export interface Product {
   deliveryAvailable: boolean
   pickupAvailable: boolean
   status: ProductStatus
+  /** Fotos na ordem em que foram enviadas; a primeira é a capa. */
+  images: ProductImageRef[]
   producer: ProductProducer
   createdAt: Date
   updatedAt: Date

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 
 import { OrderForm } from '../components/OrderForm'
+import { ProductGallery } from '../components/ProductGallery'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
@@ -40,6 +41,8 @@ export function ProductDetailPage() {
       {product.status === 'INACTIVE' && (
         <Alert tone="info">Este produto está desativado e não aparece no catálogo.</Alert>
       )}
+
+      <ProductGallery product={product} />
 
       <Card>
         <p className="text-xs font-medium uppercase tracking-wide text-green-800">

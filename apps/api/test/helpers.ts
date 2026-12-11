@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto'
 
 import type { LlmClient } from '../src/ai/llm.js'
 import { createApp } from '../src/app.js'
-import type { ProductRepository, ProductWriteData } from '../src/repositories/productRepository.js'
+import { MAX_IMAGES_PER_PRODUCT } from '../src/domain/imageFiles.js'
+import type { ProductRepository, ProductWriteData, StoredImage } from '../src/repositories/productRepository.js'
 import {
   EMAIL_IN_USE_MESSAGE,
   type CreateUserData,
@@ -65,7 +66,11 @@ export function createInMemoryProductRepository(
   users: ReturnType<typeof createInMemoryUserRepository>,
 ): ProductRepository & { all(): Product[] } {
   const products = new Map<string, Product>()
+  const images = new Map<string, StoredImage & { productId: string }>()
   const categories = Object.values(CATEGORIES)
+  const imagesOf = (productId: string) =>
+    [...images.entries()].filter(([, img]) => img.productId === productId).map(([id]) => ({ id }))
+  const withImages = (p: Product): Product => ({ ...p, images: imagesOf(p.id) })
 
   const category = (id: string) => categories.find((c) => c.id === id)
 
@@ -95,6 +100,7 @@ export function createInMemoryProductRepository(
       deliveryAvailable: data.deliveryAvailable,
       pickupAvailable: data.pickupAvailable,
       status: data.status,
+      images: imagesOf(id),
       producer: {
         id: producer.id,
         farmName: producer.producerProfile?.farmName ?? null,
@@ -120,7 +126,7 @@ export function createInMemoryProductRepository(
   })
 
   return {
-    all: () => [...products.values()],
+    all: () => [...products.values()].map(withImages),
 
     async listActiveCategories(): Promise<Category[]> {
       return categories.filter((c) => c.active).map(({ active: _a, ...c }) => c)
@@ -134,7 +140,25 @@ export function createInMemoryProductRepository(
     },
 
     async findById(id) {
-      return products.get(id) ?? null
+      const product = products.get(id)
+      return product ? withImages(product) : null
+    },
+
+    async addImage(productId, image) {
+      if (imagesOf(productId).length >= MAX_IMAGES_PER_PRODUCT) return 'LIMIT'
+      const id = randomUUID()
+      images.set(id, { ...image, productId })
+      return { id }
+    },
+
+    async removeImage(productId, imageId) {
+      if (images.get(imageId)?.productId !== productId) return false
+      return images.delete(imageId)
+    },
+
+    async findImage(imageId) {
+      const image = images.get(imageId)
+      return image ? { mimeType: image.mimeType, data: image.data } : null
     },
 
     async create(producerId, data) {
@@ -162,11 +186,11 @@ export function createInMemoryProductRepository(
           (!filters.categoryId || p.category.id === filters.categoryId) &&
           (!filters.state || p.producer.state === filters.state),
       )
-      return page(items, filters.page, filters.pageSize)
+      return page(items.map(withImages), filters.page, filters.pageSize)
     },
 
     async listByProducer(producerId, p, size) {
-      return page([...products.values()].filter((x) => x.producer.id === producerId), p, size)
+      return page([...products.values()].filter((x) => x.producer.id === producerId).map(withImages), p, size)
     },
   }
 }

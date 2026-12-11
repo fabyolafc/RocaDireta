@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 
 import type { Product } from '../types/product'
+import { ProductPhoto } from './ProductPhoto'
 import { formatPricePerUnit, formatQuantity } from '../utils/format'
 
 export function ProductCard({ product }: { product: Product }) {
@@ -8,8 +9,9 @@ export function ProductCard({ product }: { product: Product }) {
     <li>
       <Link
         to={`/produtos/${product.id}`}
-        className="flex h-full flex-col gap-2 rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition-colors hover:border-green-700 focus-visible:outline-2 focus-visible:outline-green-800"
+        className="flex h-full flex-col gap-2 overflow-hidden rounded-xl border border-stone-200 bg-white p-4 pt-0 shadow-sm transition-colors hover:border-green-700 focus-visible:outline-2 focus-visible:outline-green-800"
       >
+        <ProductPhoto image={product.images[0]} name={product.name} className="-mx-4 mb-1 aspect-[4/3]" />
         <span className="text-xs font-medium uppercase tracking-wide text-green-800">
           {product.category.name}
         </span>

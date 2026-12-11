@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from 'node:zlib'
 import { expect, type APIRequestContext, type Page } from '@playwright/test'
 
 /** API de e2e (apps/api/test/e2eServer.ts): repositórios em memória. */
@@ -134,4 +135,35 @@ export async function login(page: Page, email: string) {
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+}
+
+function pngChunk(type: string, data: Buffer) {
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(Buffer.concat([Buffer.from(type, 'latin1'), data])))
+  return Buffer.concat([length, Buffer.from(type, 'latin1'), data, crc])
+}
+
+/** Metadado que simula a localização gravada pela câmera do celular. */
+export const PHOTO_SECRET = 'GPS -23.5505,-46.6333'
+
+/** PNG verde de 8x6 pixels, decodificável pelo navegador, com metadado de texto. */
+export function photoPng(): Buffer {
+  const width = 8
+  const height = 6
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header[8] = 8
+  header[9] = 2
+  const row = [0, ...Array.from({ length: width }, () => [0x2e, 0x7d, 0x32]).flat()]
+  const pixels = deflateSync(Buffer.from(Array.from({ length: height }, () => row).flat()))
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('tEXt', Buffer.from(`Comment\0${PHOTO_SECRET}`, 'latin1')),
+    pngChunk('IDAT', pixels),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ])
 }

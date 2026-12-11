@@ -17,7 +17,7 @@ import { createAuthRouter } from './routes/auth.js'
 import { createDemandsRouter, createInterestsRouter } from './routes/demands.js'
 import { healthRouter } from './routes/health.js'
 import { createOrdersRouter } from './routes/orders.js'
-import { createCategoriesRouter, createProductsRouter } from './routes/products.js'
+import { createCategoriesRouter, createImagesRouter, createProductsRouter } from './routes/products.js'
 import { createUsersRouter } from './routes/users.js'
 import { createAuthService } from './services/authService.js'
 import { createDemandService } from './services/demandService.js'
@@ -90,6 +90,7 @@ export function createApp({
   app.use('/users', createUsersRouter(authService, tokens))
   app.use('/categories', createCategoriesRouter(productService))
   app.use('/products', createProductsRouter(productService, tokens))
+  app.use('/images', createImagesRouter(productService))
   app.use('/demands', createDemandsRouter(demandService, tokens))
   app.use('/interests', createInterestsRouter(demandService, tokens))
   app.use('/orders', createOrdersRouter(orderService, messageService, tokens))

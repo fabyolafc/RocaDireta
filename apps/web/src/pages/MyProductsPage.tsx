@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { ProductPhoto } from '../components/ProductPhoto'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
@@ -59,6 +60,11 @@ export function MyProductsPage() {
                 key={product.id}
                 className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:flex-row sm:items-center"
               >
+                <ProductPhoto
+                  image={product.images[0]}
+                  name={product.name}
+                  className="h-16 w-16 shrink-0 rounded-lg text-2xl"
+                />
                 <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <Link to={`/produtos/${product.id}`} className="font-semibold text-stone-900 underline-offset-2 hover:underline">

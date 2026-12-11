@@ -9,6 +9,14 @@ export interface Category {
   icon: string | null
 }
 
+export interface ProductImageRef {
+  id: string
+}
+
+/** Limites conferidos também no servidor. */
+export const MAX_IMAGES_PER_PRODUCT = 5
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024
+
 export interface Product {
   id: string
   name: string
@@ -21,6 +29,8 @@ export interface Product {
   deliveryAvailable: boolean
   pickupAvailable: boolean
   status: ProductStatus
+  /** A primeira é a capa. */
+  images: ProductImageRef[]
   producer: {
     id: string
     farmName: string | null

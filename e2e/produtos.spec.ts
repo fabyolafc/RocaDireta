@@ -15,7 +15,9 @@ test('PRD-01: produtor publica um produto e ele aparece no catálogo público', 
   await page.getByLabel(/Quantidade disponível/).fill('30')
   await page.getByLabel('Preço (R$)').fill('4,90')
   await page.getByRole('button', { name: 'Publicar produto' }).click()
-  await expect(page).toHaveURL(/\/produtos\/[0-9a-f-]{36}$/)
+  // Depois de publicar, segue para a edição, que convida a adicionar fotos (FOTO-01).
+  await expect(page).toHaveURL(/\/meus-produtos\/[0-9a-f-]{36}\/editar$/)
+  await expect(page.getByText('Produto publicado!')).toBeVisible()
 
   // Visitante sem login, em outra sessão do navegador.
   const visitor = await browser.newPage()

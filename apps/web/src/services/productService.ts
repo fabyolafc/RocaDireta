@@ -6,7 +6,7 @@ import type {
   ProductSearchParams,
   ProductStatus,
 } from '../types/product'
-import { httpClient } from './httpClient'
+import { apiUrl, httpClient } from './httpClient'
 
 function toQuery(params: Record<string, string | number | boolean | undefined>): string {
   const search = new URLSearchParams()
@@ -31,4 +31,14 @@ export const productService = {
 
   update: (id: string, payload: Partial<ProductPayload> & { status?: ProductStatus }) =>
     httpClient.patch<{ product: Product }>(`/products/${encodeURIComponent(id)}`, payload),
+
+  addImage: (id: string, file: Blob) =>
+    httpClient.upload<{ product: Product }>(`/products/${encodeURIComponent(id)}/images`, file),
+
+  removeImage: (id: string, imageId: string) =>
+    httpClient.delete<{ product: Product }>(
+      `/products/${encodeURIComponent(id)}/images/${encodeURIComponent(imageId)}`,
+    ),
+
+  imageUrl: (imageId: string) => apiUrl(`/images/${encodeURIComponent(imageId)}`),
 }

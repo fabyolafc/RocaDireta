@@ -306,6 +306,31 @@ inteira, arredondamento meio para cima); o cliente não envia valores.
 Migration: `prisma/migrations/20261211130000_orders` (só adiciona tabelas e
 tipos). Para aplicar num banco existente: `npx prisma migrate deploy`.
 
+## Fotos dos produtos
+
+Até 5 fotos por produto, de até 2 MB cada, em JPEG, PNG ou WebP, guardadas no
+próprio Postgres (sem serviço externo nem variáveis novas). A primeira é a capa
+no catálogo; a página do produto tem galeria com miniaturas.
+
+- **Navegador:** gira conforme a câmera, reduz para no máximo 1600 px e
+  regrava em JPEG, para fotos de celular caberem em 2 MB.
+- **API:** confere o tipo pelos bytes (não pelo nome do arquivo), recusa SVG
+  e arquivos corrompidos, e **remove metadados** como a localização GPS antes
+  de gravar. O limite de 5 fotos vale também para envios simultâneos.
+- **Acesso:** só o dono envia e remove (404 para outro produtor, 403 para
+  comprador). O arquivo é servido em `GET /images/:id`, público e com cache
+  longo; o id é aleatório e só aparece para quem pode ver o produto.
+
+| Método | Rota | Quem |
+|---|---|---|
+| POST | `/products/:id/images` | produtor dono (corpo: o arquivo, `Content-Type: image/*`) |
+| DELETE | `/products/:id/images/:imageId` | produtor dono |
+| GET | `/images/:id` | público |
+
+Migration: `prisma/migrations/20261211170000_product_photos`. Ela troca a coluna
+`url` da tabela `ProductImage`, que nunca foi usada (a tabela estava vazia),
+pelas colunas do arquivo. Detalhes e critérios em `specs/fotos.md`.
+
 ## Chat do pedido (Etapa 10)
 
 Cada pedido tem uma conversa entre comprador e produtor, na página do pedido.
@@ -514,7 +539,7 @@ npm run typecheck:api   # tsc --noEmit no backend
 
 - O assistente responde uma pergunta por vez (sem memória da conversa anterior)
   e ainda não foi validado com usuários reais.
-- Fotos, avaliações, favoritos, página do produtor e notificações estão em
+- Avaliações, favoritos, página do produtor e notificações estão em
   desenvolvimento; administração fica para depois do Demo Day.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.

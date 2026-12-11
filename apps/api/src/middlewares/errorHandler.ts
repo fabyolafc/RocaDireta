@@ -25,7 +25,7 @@ function isBodyParserError(err: unknown): err is { type: string; status: number 
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ): void {
@@ -52,10 +52,12 @@ export function errorHandler(
 
   // JSON malformado ou corpo grande demais (express.json).
   if (isBodyParserError(err) && err.status >= 400 && err.status < 500) {
-    const message =
-      err.type === 'entity.too.large'
-        ? 'Requisição grande demais.'
-        : 'Corpo da requisição inválido.'
+    const tooLarge = err.type === 'entity.too.large'
+    const message = !tooLarge
+      ? 'Corpo da requisição inválido.'
+      : req.path.endsWith('/images')
+        ? 'Foto grande demais. Cada foto pode ter até 2 MB.'
+        : 'Requisição grande demais.'
     res.status(err.status).json({ error: { code: 'VALIDATION_ERROR', message } })
     return
   }

@@ -1,4 +1,10 @@
-import type { ProductRepository, ProductWriteData } from '../repositories/productRepository.js'
+import {
+  detectImageType,
+  InvalidImageError,
+  MAX_IMAGES_PER_PRODUCT,
+  stripImageMetadata,
+} from '../domain/imageFiles.js'
+import type { ProductRepository, ProductWriteData, StoredImage } from '../repositories/productRepository.js'
 import type {
   CreateProductInput,
   ProductSearchInput,
@@ -7,9 +13,14 @@ import type {
 import type { AuthContext } from '../types/auth.js'
 import type { Product } from '../types/product.js'
 import { todayIso } from '../utils/date.js'
-import { AppError, notFound } from '../utils/errors.js'
+import { AppError, conflict, notFound } from '../utils/errors.js'
 
 const PRODUCT_NOT_FOUND = 'Produto não encontrado.'
+const IMAGE_NOT_FOUND = 'Foto não encontrada.'
+
+function invalidImage(message: string): AppError {
+  return new AppError(400, 'VALIDATION_ERROR', message, [{ path: 'image', message }])
+}
 
 function invalidCategory(): AppError {
   return new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [
@@ -85,6 +96,44 @@ export function createProductService(products: ProductRepository) {
         ...rest,
         ...(description !== undefined ? { description: description || null } : {}),
       })
+    },
+
+    /**
+     * Foto nova: o tipo vem dos bytes (não do nome nem do Content-Type) e os
+     * metadados (EXIF com GPS, por exemplo) são removidos antes de gravar.
+     */
+    async addImage(auth: AuthContext, productId: string, file: Uint8Array): Promise<Product> {
+      await findOwned(auth, productId)
+      const mimeType = detectImageType(file)
+      if (!mimeType) throw invalidImage('Envie uma foto em JPEG, PNG ou WebP.')
+      let data: StoredImage['data']
+      try {
+        data = stripImageMetadata(file, mimeType)
+      } catch (err) {
+        if (err instanceof InvalidImageError) throw invalidImage(err.message)
+        throw err
+      }
+      const added = await products.addImage(productId, { mimeType, data })
+      if (added === 'LIMIT') {
+        throw conflict(`Cada produto pode ter até ${MAX_IMAGES_PER_PRODUCT} fotos. Remova uma para enviar outra.`)
+      }
+      return findOwned(auth, productId)
+    },
+
+    async removeImage(auth: AuthContext, productId: string, imageId: string): Promise<Product> {
+      await findOwned(auth, productId)
+      if (!(await products.removeImage(productId, imageId))) throw notFound(IMAGE_NOT_FOUND)
+      return findOwned(auth, productId)
+    },
+
+    /**
+     * Arquivo da foto. O id é um UUID aleatório que só aparece para quem pode
+     * ver o produto; por isso a rota é pública (a tag <img> não envia o token).
+     */
+    async getImage(imageId: string): Promise<StoredImage> {
+      const image = await products.findImage(imageId)
+      if (!image) throw notFound(IMAGE_NOT_FOUND)
+      return image
     },
 
     /** "Excluir" desativa: preserva o histórico de ofertas ligadas ao produto. */

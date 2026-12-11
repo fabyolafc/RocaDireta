@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { SelectField, TextField } from '../components/FormField'
+import { ProductImagesManager } from '../components/ProductImagesManager'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
@@ -86,15 +87,23 @@ export function ProductFormPage() {
   return (
     <ProductForm
       key={product?.id ?? 'new'}
-      productId={product?.id}
+      product={product}
       initial={product ? fromProduct(product) : emptyForm()}
     />
   )
 }
 
-function ProductForm({ productId: id, initial }: { productId?: string; initial: FormState }) {
+/** Estado da navegação logo depois de publicar: convida a adicionar fotos. */
+function isJustCreated(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && 'created' in state && state.created === true
+}
+
+function ProductForm({ product, initial }: { product?: Product; initial: FormState }) {
+  const id = product?.id
   const isEdit = Boolean(id)
   const navigate = useNavigate()
+  const justCreated = isJustCreated(useLocation().state)
+  const [current, setCurrent] = useState(product)
   const categories = useAsync(() => productService.categories(), 'categories')
 
   const [form, setForm] = useState<FormState>(initial)
@@ -126,10 +135,14 @@ function ProductForm({ productId: id, initial }: { productId?: string; initial: 
 
     setSubmitting(true)
     try {
-      const { product } = id
-        ? await productService.update(id, payload)
-        : await productService.create(payload)
-      navigate(`/produtos/${product.id}`)
+      if (id) {
+        await productService.update(id, payload)
+        navigate(`/produtos/${id}`)
+      } else {
+        // Recém-publicado: segue para a edição, onde as fotos são enviadas.
+        const { product: created } = await productService.create(payload)
+        navigate(`/meus-produtos/${created.id}/editar`, { state: { created: true } })
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -147,7 +160,20 @@ function ProductForm({ productId: id, initial }: { productId?: string; initial: 
       <Link to="/meus-produtos" className="text-sm text-green-800 underline">
         ← Meus produtos
       </Link>
-      <div className="mt-3">
+      <div className="mt-3 flex flex-col gap-4">
+        {justCreated && current && (
+          <Alert tone="info">
+            Produto publicado! Adicione fotos para ele chamar mais atenção no catálogo.{' '}
+            <Link to={`/produtos/${current.id}`} className="font-semibold underline">
+              Ver como ficou
+            </Link>
+          </Alert>
+        )}
+        {current && (
+          <Card>
+            <ProductImagesManager product={current} onChange={setCurrent} />
+          </Card>
+        )}
         <Card>
           <h1 className="mb-6 text-2xl font-bold text-stone-900">
             {isEdit ? 'Editar produto' : 'Novo produto'}

@@ -45,9 +45,18 @@ function isErrorBody(
   return typeof error === 'object' && error !== null && 'message' in error
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** URL absoluta de um recurso da API (ex.: arquivo de foto usado em <img>). */
+export function apiUrl(path: string): string {
+  return `${API_URL}${path}`
+}
+
+/** Corpo JSON ou um arquivo enviado como está (com o Content-Type do próprio arquivo). */
+type RequestBody = { json: unknown } | { file: Blob }
+
+async function request<T>(method: string, path: string, body?: RequestBody): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (body && 'json' in body) headers['Content-Type'] = 'application/json'
+  if (body && 'file' in body) headers['Content-Type'] = body.file.type
   if (authToken) headers.Authorization = `Bearer ${authToken}`
 
   let response: Response
@@ -55,7 +64,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : 'file' in body ? body.file : JSON.stringify(body.json),
     })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Não foi possível conectar. Verifique sua internet.')
@@ -81,7 +90,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
 export const httpClient = {
   get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
-  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  post: <T>(path: string, body: unknown) => request<T>('POST', path, { json: body }),
+  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { json: body }),
+  upload: <T>(path: string, file: Blob) => request<T>('POST', path, { file }),
   delete: <T>(path: string) => request<T>('DELETE', path),
 }
