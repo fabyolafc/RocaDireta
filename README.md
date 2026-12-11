@@ -23,11 +23,23 @@ com um assistente de IA que ajuda a encontrar negócio.
 
 </div>
 
-## Sobre o projeto
+## O problema
 
-Pequenos produtores rurais têm dificuldade para vender direto a restaurantes,
-mercados e famílias, e quem compra não sabe quem produz perto de si. O
-RoçaDireta junta os dois lados por **dois caminhos de negócio**:
+Meus pais são produtores rurais. Eu acompanho de perto o que acontece depois
+da colheita: produzir eles sabem, o difícil é **divulgar** e **vender**.
+
+- **Divulgar:** quem poderia comprar (um restaurante, um mercadinho, uma
+  família que quer comida fresca) não sabe que eles existem nem o que têm
+  naquela semana.
+- **Vender:** encontrar comprador leva tempo, e produto fresco não espera: o
+  que não sai a tempo perde valor.
+
+O mesmo acontece do outro lado: um restaurante que precisa de 40 kg de tomate
+por semana não tem onde dizer isso para os produtores da região.
+
+## A solução
+
+O RoçaDireta junta os dois lados por **dois caminhos de negócio**:
 
 - **Oferta:** o produtor anuncia o que colheu, com fotos, preço, quantidade e
   forma de entrega. O comprador encontra, conversa e faz o pedido.
@@ -40,6 +52,12 @@ recorrentes, e não só mostrar telas: do anúncio à conversa, do pedido à
 entrega.
 
 > Projeto de portfólio, com entrega e Demo Day em 17/12/2026.
+
+## Veja funcionando
+
+![Navegação pelo site: página inicial, catálogo, busca e página do produto](docs/images/demo.gif)
+
+<sub>Gravado com dados de demonstração.</sub>
 
 ## Telas
 
@@ -76,6 +94,23 @@ entrega.
 | **E-mail** | Nodemailer (SMTP) |
 | **Qualidade** | Vitest e Supertest, Playwright, oxlint, Husky, GitHub Actions |
 | **Deploy** | Vercel (site) e Render (API) |
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    U([Produtor ou comprador]) --> W["Site<br/>React + Vite<br/>(Vercel)"]
+    W -- "HTTPS + JWT" --> A["API própria<br/>Express + Zod<br/>(Render)"]
+    A --> DB[("PostgreSQL<br/>Neon + Prisma")]
+    A --> AG["Agente<br/>loop com MAX_ITER = 6"]
+    AG <--> LLM["LLM<br/>Gemini ou Claude"]
+    AG --> T["4 ferramentas<br/>só de leitura"]
+    T --> DB
+    A --> M["E-mail SMTP<br/>(redefinir senha)"]
+```
+
+A chave da IA, a do banco e a do e-mail ficam só na API, em variáveis de
+ambiente. O site nunca fala com o modelo: ele chama a API, que roda o agente.
 
 ## Inteligência artificial no produto
 
@@ -118,6 +153,9 @@ pergunta → modelo → pede uma ferramenta → servidor executa e valida → re
   - contatos nunca passam pelas ferramentas.
 - **Privacidade:** o modelo recebe só o papel, a cidade/UF e a data, nunca
   nome, e-mail ou telefone.
+- **Cada chamada de ferramenta é registrada** num log JSON com ferramenta,
+  argumentos, duração e resultado resumido (contagens, pontuação e IDs, nunca
+  texto de outros usuários).
 - **Evals contra o modelo real:** 7 casos corrigidos por regras
   determinísticas, sem LLM juiz:
   - recomenda a demanda certa;
@@ -149,10 +187,12 @@ uma metodologia que mantém a pessoa no controle e cada mudança verificável:
   - o hook `pre-commit` roda lint e checagem de tipos;
   - a IA não afirma que algo passou sem ter rodado.
 - **Subagente revisor e skill própria:**
-  - em [`.agents/`](.agents), o subagente `revisor` revisa pull requests só
-    com leitura;
-  - ele usa a skill `revisao-regras-negocio`, que procura erros em dinheiro,
-    matching, autorização e dados pessoais.
+  - em [`.agents/`](.agents), o subagente `revisor` usa a skill
+    `revisao-regras-negocio`, que procura erros em dinheiro, matching,
+    autorização e dados pessoais;
+  - ele roda localmente no Claude Code e **automaticamente em cada pull
+    request**, comentando os achados; as correções citam `(review #N)` no
+    commit.
 - **Testes que conferem o cenário negativo:**
   - toda regra crítica tem teste do caminho proibido;
   - exemplos: recurso alheio responde 404, link de senha usado não vale de
@@ -165,10 +205,11 @@ uma metodologia que mantém a pessoa no controle e cada mudança verificável:
 
 | Verificação | Cobertura |
 |---|---|
-| Testes da API (Vitest + Supertest, sem banco) | 298 testes |
+| Testes da API (Vitest + Supertest, sem banco) | 303 testes |
 | Testes ponta a ponta (Playwright no Chrome) | 35 testes, ligados aos critérios de `specs/` |
 | Evals do assistente (modelo real) | 7 casos |
-| CI (GitHub Actions) | schema, tipos, lint, testes, build, evals e e2e em todo pull request |
+| CI (GitHub Actions) | schema, tipos, lint, testes, build, evals, e2e e scan de segredos (gitleaks) em todo pull request |
+| Revisão | agente `revisor` comenta em cada pull request |
 
 Algumas decisões de segurança:
 - senhas com `scrypt`;
@@ -176,6 +217,27 @@ Algumas decisões de segurança:
 - link de redefinição de senha de uso único, com só o hash do token guardado;
 - limite de tentativas no login e na troca de senha;
 - recurso de outra pessoa responde 404, sem confirmar que ele existe.
+
+## Custo por mês
+
+Hoje o projeto roda **sem custo**, nos planos gratuitos:
+
+| Serviço | Uso | Custo hoje | Limite que importa |
+|---|---|---|---|
+| Vercel (Hobby) | site | R$ 0 | uso pessoal, sem fins comerciais |
+| Render (Free) | API | R$ 0 | dorme após 15 min sem uso; a primeira requisição demora cerca de 1 min |
+| Neon (Free) | banco PostgreSQL | R$ 0 | armazenamento e horas de computação limitados |
+| Google Gemini (plano gratuito) | assistente, evals e revisão de PR | R$ 0 | limite de requisições por minuto e por dia |
+| Gmail (SMTP) | e-mail de redefinição de senha | R$ 0 | limite diário de envios |
+| GitHub Actions | CI | R$ 0 | gratuito em repositório público |
+
+**Consumo medido do assistente:** na rodada de evals do CI, as 7 perguntas
+usaram 22.595 tokens de entrada e 1.315 de saída, cerca de **3,2 mil de entrada
+e 190 de saída por pergunta**. Em um plano pago, o custo do assistente cresce
+com o número de perguntas; com o Claude Opus, a estimativa é de US$ 0,05 por
+pergunta (detalhes na [documentação técnica](docs/documentacao-tecnica.md)).
+Para um piloto com usuários reais, o primeiro gasto seria tirar a API do plano
+gratuito, para ela não dormir.
 
 ## Como rodar localmente
 
@@ -202,6 +264,17 @@ deploy estão na [documentação técnica](docs/documentacao-tecnica.md).
 - Painel de administração e moderação
 - Notificações e memória de conversa no assistente
 - Piloto regional com produtores e compradores reais
+
+## Quem fez o quê
+
+Projeto individual de **Fabyola Campos**:
+
+- **Produto:** o problema (vindo da experiência dos meus pais), o escopo do MVP
+  e os critérios de aceite em `specs/`.
+- **Front-end, back-end e agente:** todo o código, com o Claude Code como par
+  de programação. Cada mudança passa por mim e pelo CI e, desde a PR #12,
+  também pelo agente revisor.
+- **Deploy e operação:** Vercel, Render e Neon.
 
 ## Autora
 
