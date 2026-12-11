@@ -38,7 +38,7 @@ export function DemandsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-stone-900">Demandas de compradores</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Demandas de compradores</h1>
         <p className="text-stone-600">Restaurantes, mercados e consumidores dizendo o que precisam.</p>
       </div>
 

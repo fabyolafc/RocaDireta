@@ -8,7 +8,7 @@ PNG ou WebP. A primeira é a capa no catálogo.
 
 | ID | Requisito | Verificação |
 |---|---|---|
-| FOTO-01 | Quando o produtor envia uma ou mais fotos na edição do produto, o sistema deve gravá-las e mostrá-las na tela, marcando a primeira como capa. Depois de publicar um produto, o sistema deve levar o produtor à edição para adicionar fotos. | `e2e/fotos.spec.ts`, `e2e/produtos.spec.ts`; API: "produtor envia foto; ela aparece no produto…" |
+| FOTO-01 | O formulário de cadastro deve ter um campo de fotos: o produtor escolhe até 5, vê as prévias (a primeira marcada como capa) e, ao publicar, o sistema envia as fotos e abre a página do produto. Se alguma foto falhar, o produto continua publicado e o sistema leva à edição avisando quantas faltaram. Na edição, o produtor também adiciona e remove fotos. | `e2e/fotos.spec.ts`, `e2e/produtos.spec.ts`; API: "produtor envia foto; ela aparece no produto…" |
 | FOTO-02 | O sistema deve exibir a capa no catálogo público e todas as fotos na página do produto, com miniaturas para trocar a foto grande (sem depender de hover). | `e2e/fotos.spec.ts` |
 | FOTO-03 | O sistema deve remover os metadados das fotos (EXIF, XMP, textos), como a localização GPS gravada pela câmera, antes de gravá-las. | `e2e/fotos.spec.ts`; API: "…servida sem metadados"; `imageFiles.test.ts` |
 | FOTO-04 | Quando o produtor remove uma foto, o sistema deve apagá-la e deixar de servir o arquivo (404). | `e2e/fotos.spec.ts`; API: "remove foto: só o dono, só do próprio produto" |
@@ -32,6 +32,11 @@ PNG ou WebP. A primeira é a capa no catálogo.
 
 ```gherkin
 Funcionalidade: Fotos do produto
+
+  Cenário: FOTO-01 foto no cadastro
+    Dado que estou cadastrando "Abobrinha"
+    Quando escolho uma foto em "Adicionar foto" e toco em "Publicar produto"
+    Então vejo a página do produto já com a foto
 
   Cenário: FOTO-01 a FOTO-03 produtor mostra a berinjela
     Dado que publiquei "Berinjela"

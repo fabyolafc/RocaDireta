@@ -68,7 +68,10 @@ export function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-stone-900">Produtos do campo</h1>
+      <div>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Produtos do campo</h1>
+        <p className="mt-1 text-stone-600">Direto de quem produz, com preço, quantidade e forma de entrega.</p>
+      </div>
 
       <form onSubmit={handleSearch} role="search" className="flex gap-2">
         <div className="flex-1">
@@ -139,7 +142,7 @@ export function CatalogPage() {
           <p className="text-sm text-stone-600" aria-live="polite">
             {state.data.total} {state.data.total === 1 ? 'produto encontrado' : 'produtos encontrados'}
           </p>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {state.data.items.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

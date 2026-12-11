@@ -33,8 +33,8 @@ export function ProductDetailPage() {
   const soldOut = Number(product.quantity) <= 0
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <Link to="/produtos" className="text-sm text-green-800 underline">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
+      <Link to="/produtos" className="self-start text-sm font-medium text-green-800 hover:underline">
         ← Voltar aos produtos
       </Link>
 
@@ -42,18 +42,22 @@ export function ProductDetailPage() {
         <Alert tone="info">Este produto está desativado e não aparece no catálogo.</Alert>
       )}
 
-      <ProductGallery product={product} />
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="lg:sticky lg:top-24">
+        <ProductGallery product={product} />
+      </div>
 
+      <div className="flex flex-col gap-4">
       <Card>
-        <p className="text-xs font-medium uppercase tracking-wide text-green-800">
+        <p className="inline-block rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-900">
           {product.category.name}
         </p>
-        <h1 className="mt-1 text-2xl font-bold text-stone-900">{product.name}</h1>
-        <p className="mt-3 text-3xl font-bold text-stone-900">
+        <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-stone-900">{product.name}</h1>
+        <p className="mt-3 text-4xl font-extrabold tracking-tight text-green-900">
           {formatPricePerUnit(product.price, product.unit)}
         </p>
 
-        <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2">
+        <dl className="mt-6 grid gap-3 text-sm sm:grid-cols-2 [&>div]:rounded-2xl [&>div]:bg-stone-50 [&>div]:p-3">
           <div>
             <dt className="text-stone-500">Quantidade disponível</dt>
             <dd className="font-medium text-stone-900">
@@ -87,7 +91,7 @@ export function ProductDetailPage() {
         {isOwner && (
           <Link
             to={`/meus-produtos/${product.id}/editar`}
-            className="mt-6 inline-block rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"
+            className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-green-800 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-green-900"
           >
             Editar produto
           </Link>
@@ -107,6 +111,8 @@ export function ProductDetailPage() {
           como comprador para fazer um pedido.
         </Alert>
       )}
+      </div>
+      </div>
     </div>
   )
 }

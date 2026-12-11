@@ -108,7 +108,7 @@ export function DemandFormPage() {
       </Link>
       <div className="mt-3">
         <Card>
-          <h1 className="mb-1 text-2xl font-bold text-stone-900">O que você precisa comprar?</h1>
+          <h1 className="mb-1 text-3xl font-extrabold tracking-tight text-stone-900">O que você precisa comprar?</h1>
           <p className="mb-6 text-sm text-stone-600">Produtores da região vão enviar ofertas.</p>
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">

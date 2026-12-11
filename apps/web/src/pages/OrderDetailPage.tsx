@@ -67,7 +67,7 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
             <p className="text-xs font-medium uppercase tracking-wide text-green-800">
               Pedido {order.interestId ? 'de oferta aceita' : 'pelo catálogo'}
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-stone-900">{order.productName}</h1>
+            <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-stone-900">{order.productName}</h1>
           </div>
           <OrderStatusBadge status={order.status} />
         </div>

@@ -28,7 +28,7 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-6 text-2xl font-bold text-stone-900">Olá, {user.name}</h1>
+      <h1 className="mb-6 text-3xl font-extrabold tracking-tight text-stone-900">Olá, {user.name}</h1>
       <Card>
         <h2 className="mb-4 text-lg font-semibold text-stone-900">Seus dados</h2>
         <dl className="divide-y divide-stone-100">

@@ -11,7 +11,7 @@ export function MyDemandsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-stone-900">Minhas demandas</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Minhas demandas</h1>
         <Link
           to="/minhas-demandas/nova"
           className="rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"

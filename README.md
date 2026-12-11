@@ -310,7 +310,8 @@ tipos). Para aplicar num banco existente: `npx prisma migrate deploy`.
 
 Até 5 fotos por produto, de até 2 MB cada, em JPEG, PNG ou WebP, guardadas no
 próprio Postgres (sem serviço externo nem variáveis novas). A primeira é a capa
-no catálogo; a página do produto tem galeria com miniaturas.
+no catálogo; a página do produto tem galeria com miniaturas. As fotos são
+escolhidas no próprio formulário de cadastro (e podem ser trocadas na edição).
 
 - **Navegador:** gira conforme a câmera, reduz para no máximo 1600 px e
   regrava em JPEG, para fotos de celular caberem em 2 MB.

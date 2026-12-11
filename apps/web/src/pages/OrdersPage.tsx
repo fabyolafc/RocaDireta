@@ -16,7 +16,7 @@ export function OrdersPage() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-stone-900">{isProducer ? 'Pedidos recebidos' : 'Meus pedidos'}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">{isProducer ? 'Pedidos recebidos' : 'Meus pedidos'}</h1>
         <p className="text-sm text-stone-600">
           {isProducer
             ? 'Aceite, prepare e conclua os pedidos dos seus compradores.'
@@ -45,7 +45,7 @@ export function OrdersPage() {
                 <li key={order.id}>
                   <Link
                     to={`/pedidos/${order.id}`}
-                    className="flex flex-col gap-2 rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition hover:border-green-700 hover:shadow sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:border-green-700 hover:shadow sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="font-semibold text-stone-900">

@@ -4,9 +4,13 @@ import { Alert, Button } from './ui'
 
 export function LoadingView({ label = 'Carregando…' }: { label?: string }) {
   return (
-    <p role="status" className="py-8 text-center text-stone-600">
+    <div role="status" className="flex flex-col items-center gap-3 py-12 text-stone-600">
+      <span
+        aria-hidden="true"
+        className="h-9 w-9 animate-spin rounded-full border-4 border-green-200 border-t-green-800"
+      />
       {label}
-    </p>
+    </div>
   )
 }
 
@@ -25,8 +29,11 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
 
 export function EmptyView({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-stone-300 bg-white px-4 py-10 text-center">
-      <p className="font-semibold text-stone-800">{title}</p>
+    <div className="flex flex-col items-center rounded-3xl border border-dashed border-stone-300 bg-white px-4 py-12 text-center">
+      <span aria-hidden="true" className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-50 text-2xl">
+        🌱
+      </span>
+      <p className="text-lg font-semibold text-stone-800">{title}</p>
       {children && <div className="mt-2 text-sm text-stone-600">{children}</div>}
     </div>
   )

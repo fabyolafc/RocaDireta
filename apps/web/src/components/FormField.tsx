@@ -1,8 +1,9 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 
 const controlClass =
-  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-900 ' +
-  'focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/30 ' +
+  'min-h-12 w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base text-stone-900 shadow-sm ' +
+  'transition-colors placeholder:text-stone-400 hover:border-stone-400 ' +
+  'focus:border-green-700 focus:outline-none focus:ring-4 focus:ring-green-700/15 ' +
   'aria-[invalid=true]:border-red-600'
 
 interface FieldShellProps {
@@ -16,7 +17,7 @@ interface FieldShellProps {
 function FieldShell({ id, label, hint, error, children }: FieldShellProps) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-stone-800">
+      <label htmlFor={id} className="text-sm font-semibold text-stone-800">
         {label}
       </label>
       {children}

@@ -8,7 +8,7 @@ export function DemandCard({ demand, showStatus = false }: { demand: Demand; sho
     <li>
       <Link
         to={`/demandas/${demand.id}`}
-        className="flex h-full flex-col gap-1.5 rounded-xl border border-stone-200 bg-white p-4 shadow-sm transition-colors hover:border-green-700 focus-visible:outline-2 focus-visible:outline-green-800"
+        className="flex h-full flex-col gap-1.5 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md hover:border-green-700 focus-visible:outline-2 focus-visible:outline-green-800"
       >
         <span className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-wide text-green-800">
           {demand.category?.name ?? 'Sem categoria'}

@@ -33,7 +33,7 @@ export function MyProductsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-stone-900">Meus produtos</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Meus produtos</h1>
         <Link
           to="/meus-produtos/novo"
           className="rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"
@@ -58,7 +58,7 @@ export function MyProductsPage() {
             return (
               <li
                 key={product.id}
-                className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center"
               >
                 <ProductPhoto
                   image={product.images[0]}

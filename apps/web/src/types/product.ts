@@ -68,6 +68,7 @@ export interface ProductSearchParams {
   delivery?: boolean
   sort?: ProductSort
   page?: number
+  pageSize?: number
 }
 
 /** Rótulos no singular e no plural para "R$ 3,50 / maço" e "12 maços". */

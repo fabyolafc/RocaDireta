@@ -14,13 +14,13 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-base font-semibold ' +
+    'inline-flex min-h-11 items-center justify-center rounded-xl px-5 py-2.5 text-base font-semibold ' +
     'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ' +
     'disabled:cursor-not-allowed disabled:opacity-60'
   const styles =
     variant === 'primary'
-      ? 'bg-green-800 text-white hover:bg-green-900 focus-visible:outline-green-800'
-      : 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100 focus-visible:outline-stone-500'
+      ? 'bg-green-800 text-white shadow-sm hover:bg-green-900 active:bg-green-950 focus-visible:outline-green-800'
+      : 'border border-stone-300 bg-white text-stone-800 shadow-sm hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-stone-500'
   return (
     <button
       className={`${base} ${styles} ${className}`}
@@ -39,7 +39,7 @@ export function Alert({ tone, children }: { tone: 'error' | 'info'; children: Re
       ? 'border-red-200 bg-red-50 text-red-800'
       : 'border-amber-200 bg-amber-50 text-amber-900'
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-lg border p-3 text-sm ${styles}`}>
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm ${styles}`}>
       {children}
     </div>
   )
@@ -47,7 +47,7 @@ export function Alert({ tone, children }: { tone: 'error' | 'info'; children: Re
 
 export function Card({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
+    <div className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm sm:p-8">
       {children}
     </div>
   )

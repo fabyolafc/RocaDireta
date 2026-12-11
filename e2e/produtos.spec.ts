@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { createProducer, createProduct, login } from './support'
+import { createProducer, createProduct, login, photoPng } from './support'
 
 // Critérios em specs/produtos.md
 
@@ -14,10 +14,14 @@ test('PRD-01: produtor publica um produto e ele aparece no catálogo público', 
   await page.getByLabel('Categoria').selectOption({ label: 'Hortaliças' })
   await page.getByLabel(/Quantidade disponível/).fill('30')
   await page.getByLabel('Preço (R$)').fill('4,90')
+  // FOTO-01: a foto é escolhida no próprio cadastro e enviada ao publicar.
+  await page.getByLabel('Adicionar foto').setInputFiles({ name: 'abobrinha.png', mimeType: 'image/png', buffer: photoPng() })
+  await expect(page.getByRole('img', { name: 'Foto 1 escolhida' })).toBeVisible()
   await page.getByRole('button', { name: 'Publicar produto' }).click()
-  // Depois de publicar, segue para a edição, que convida a adicionar fotos (FOTO-01).
-  await expect(page).toHaveURL(/\/meus-produtos\/[0-9a-f-]{36}\/editar$/)
-  await expect(page.getByText('Produto publicado!')).toBeVisible()
+  await expect(page).toHaveURL(/\/produtos\/[0-9a-f-]{36}$/)
+  const photo = page.getByRole('img', { name: `Foto de ${name}` })
+  await expect(photo).toBeVisible()
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 
   // Visitante sem login, em outra sessão do navegador.
   const visitor = await browser.newPage()

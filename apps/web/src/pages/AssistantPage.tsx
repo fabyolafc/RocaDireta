@@ -29,7 +29,7 @@ export function AssistantPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-stone-900">Assistente</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Assistente</h1>
         <p className="text-stone-700">
           Pergunte em linguagem simples. O assistente consulta produtos e demandas publicados e explica a
           compatibilidade. Ele só sugere: publicar, ofertar e aceitar continuam sendo com você.

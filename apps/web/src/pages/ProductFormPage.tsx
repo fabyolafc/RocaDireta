@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { SelectField, TextField } from '../components/FormField'
+import { NewProductPhotos, type PendingPhoto } from '../components/NewProductPhotos'
 import { ProductImagesManager } from '../components/ProductImagesManager'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
@@ -93,16 +94,17 @@ export function ProductFormPage() {
   )
 }
 
-/** Estado da navegação logo depois de publicar: convida a adicionar fotos. */
-function isJustCreated(state: unknown): boolean {
-  return typeof state === 'object' && state !== null && 'created' in state && state.created === true
+/** Quantas fotos do cadastro não foram enviadas (vem na navegação para a edição). */
+function failedPhotos(state: unknown): number {
+  if (typeof state !== 'object' || state === null || !('photosFailed' in state)) return 0
+  return typeof state.photosFailed === 'number' ? state.photosFailed : 0
 }
 
 function ProductForm({ product, initial }: { product?: Product; initial: FormState }) {
   const id = product?.id
   const isEdit = Boolean(id)
   const navigate = useNavigate()
-  const justCreated = isJustCreated(useLocation().state)
+  const photosFailed = failedPhotos(useLocation().state)
   const [current, setCurrent] = useState(product)
   const categories = useAsync(() => productService.categories(), 'categories')
 
@@ -110,6 +112,8 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [photos, setPhotos] = useState<PendingPhoto[]>([])
+  const [progress, setProgress] = useState<string | null>(null)
 
   const set = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [field]: value }))
@@ -139,9 +143,22 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
         await productService.update(id, payload)
         navigate(`/produtos/${id}`)
       } else {
-        // Recém-publicado: segue para a edição, onde as fotos são enviadas.
         const { product: created } = await productService.create(payload)
-        navigate(`/meus-produtos/${created.id}/editar`, { state: { created: true } })
+        // Produto publicado: agora envia as fotos escolhidas, uma de cada vez.
+        let failed = 0
+        for (const [index, photo] of photos.entries()) {
+          setProgress(`Enviando foto ${index + 1} de ${photos.length}…`)
+          try {
+            await productService.addImage(created.id, photo.blob)
+          } catch {
+            failed += 1
+          }
+        }
+        if (failed > 0) {
+          navigate(`/meus-produtos/${created.id}/editar`, { state: { photosFailed: failed } })
+        } else {
+          navigate(`/produtos/${created.id}`)
+        }
       }
     } catch (err) {
       if (err instanceof ApiError) {
@@ -151,6 +168,7 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
         setError('Não foi possível salvar. Tente novamente.')
       }
     } finally {
+      setProgress(null)
       setSubmitting(false)
     }
   }
@@ -161,9 +179,10 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
         ← Meus produtos
       </Link>
       <div className="mt-3 flex flex-col gap-4">
-        {justCreated && current && (
+        {photosFailed > 0 && current && (
           <Alert tone="info">
-            Produto publicado! Adicione fotos para ele chamar mais atenção no catálogo.{' '}
+            Produto publicado, mas {photosFailed === 1 ? '1 foto não foi enviada' : `${photosFailed} fotos não foram enviadas`}.
+            Tente adicionar de novo abaixo.{' '}
             <Link to={`/produtos/${current.id}`} className="font-semibold underline">
               Ver como ficou
             </Link>
@@ -175,12 +194,14 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
           </Card>
         )}
         <Card>
-          <h1 className="mb-6 text-2xl font-bold text-stone-900">
+          <h1 className="mb-6 text-3xl font-extrabold tracking-tight text-stone-900">
             {isEdit ? 'Editar produto' : 'Novo produto'}
           </h1>
 
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             {error && <Alert tone="error">{error}</Alert>}
+
+            {!isEdit && <NewProductPhotos photos={photos} onChange={setPhotos} disabled={submitting} />}
 
             <TextField
               label="Nome do produto"
@@ -289,6 +310,11 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
               )}
             </div>
 
+            {progress && (
+              <p role="status" className="text-sm text-stone-600">
+                Produto publicado. {progress}
+              </p>
+            )}
             <Button type="submit" loading={submitting}>
               {isEdit ? 'Salvar alterações' : 'Publicar produto'}
             </Button>

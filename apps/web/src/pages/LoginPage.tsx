@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import { TextField } from '../components/FormField'
-import { Alert, Button, Card } from '../components/ui'
+import { AuthShell } from '../components/AuthShell'
+import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { ApiError } from '../services/httpClient'
 
@@ -34,9 +35,8 @@ export function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <Card>
-        <h1 className="mb-1 text-2xl font-bold text-stone-900">Entrar</h1>
+    <AuthShell>
+        <h1 className="mb-1 text-3xl font-extrabold tracking-tight text-stone-900">Entrar</h1>
         <p className="mb-6 text-sm text-stone-600">Acesse sua conta no RoçaDireta.</p>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -72,7 +72,6 @@ export function LoginPage() {
             Criar conta
           </Link>
         </p>
-      </Card>
-    </div>
+    </AuthShell>
   )
 }
