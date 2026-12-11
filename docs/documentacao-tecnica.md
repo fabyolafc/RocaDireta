@@ -1,0 +1,648 @@
+# RoçaDireta — documentação técnica
+
+> Referência para quem desenvolve: rotas da API, regras de negócio, banco,
+> assistente de IA, testes e processo. A apresentação do projeto está no
+> [README](../README.md).
+
+## Stack
+
+- **Frontend:** React, TypeScript (modo estrito), Vite, Tailwind CSS v4.
+- **Backend:** Node.js, Express, TypeScript (modo estrito), Zod.
+- **Banco de dados:** PostgreSQL (Neon) com Prisma ORM 7 e migrations versionadas.
+
+## Estrutura do repositório
+
+```text
+rocaDireta/
+├── apps/
+│   ├── web/   → Frontend (React + Vite + Tailwind)
+│   └── api/   → Backend (Express + TypeScript)
+├── prisma/
+│   ├── schema.prisma   → models, enums, relações e índices
+│   └── migrations/     → migrations SQL versionadas
+├── .env.example
+├── .gitignore
+├── package.json       → raiz do monorepo (npm workspaces)
+└── README.md
+```
+
+## Pré-requisitos
+
+- Node.js 20 LTS ou superior (testado com v22).
+- npm 10 ou superior (vem com o Node).
+- PostgreSQL 14+ (usamos o Neon hospedado; não é preciso instalar localmente).
+
+## Configuração do ambiente
+
+1. Copie o arquivo de variáveis de ambiente na raiz do projeto:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Preencha no `.env`:
+   - `DATABASE_URL`: connection string do seu PostgreSQL (ex.: Neon).
+   - `JWT_SECRET`: segredo aleatório com 32+ caracteres (comando no `.env.example`).
+   - `JWT_EXPIRES_IN`: validade do login (padrão `8h`).
+
+   A API recusa iniciar se alguma variável obrigatória faltar, mostrando só o
+   nome da variável (nunca o valor).
+
+3. Se for usar o app web separadamente, copie também `apps/web/.env.example`
+   para `apps/web/.env` e ajuste `VITE_API_URL` se necessário.
+
+## Instalação
+
+Na raiz do projeto (instala as dependências de `apps/web` e `apps/api` via
+npm workspaces):
+
+```bash
+npm install
+```
+
+## Executando em desenvolvimento
+
+Em dois terminais separados, a partir da raiz do projeto:
+
+```bash
+npm run dev:api   # inicia a API em http://localhost:3333
+npm run dev:web   # inicia o frontend em http://localhost:5173
+```
+
+Health check da API: `GET http://localhost:3333/health`.
+
+## Build
+
+```bash
+npm run build:api
+npm run build:web
+```
+
+## Banco de dados (Prisma + PostgreSQL)
+
+O banco de desenvolvimento é um **PostgreSQL hospedado no Neon** (plano gratuito).
+Coloque a connection string em `DATABASE_URL` no `.env` da raiz — nunca no
+`.env.example`, no código ou em commits.
+
+### Modelos (Etapa 2 — recorte do MVP)
+
+| Model | Função |
+|---|---|
+| `User` | Conta com papel `PRODUCER`, `BUYER` ou `ADMIN`; e-mail único e normalizado. |
+| `ProducerProfile` | Dados da propriedade (1:1 com o usuário produtor). |
+| `Category` | Categorias de produtos (9 iniciais + "Outros", inseridas por migrations). |
+| `Product` / `ProductImage` | Oferta publicada pelo produtor. |
+| `Demand` | Necessidade publicada pelo comprador. |
+| `DemandInterest` | Oferta de um produtor para uma demanda (máx. 1 por produtor/demanda). |
+
+Pedidos, chat, avaliações e favoritos entram em migrations futuras.
+
+### Decisões de modelagem
+
+- **Dinheiro** em `Decimal(12,2)` e **quantidades** em `Decimal(12,3)`; nunca `Float`.
+- `Product.quantity` é o **estoque atual** disponível, não a quantidade inicial.
+- Preços são **por unidade** (`unit`), em BRL. A oferta (`DemandInterest`) usa a
+  mesma unidade da demanda.
+- `Demand.maxPrice` ausente significa "sem teto informado" — o matching **não**
+  presume que o preço está dentro do limite.
+- Coordenadas do usuário são opcionais e só existem em par (lat + long). Sem elas,
+  o matching não pontua proximidade.
+- Exclusão: `Restrict` por padrão; `Cascade` só em `ProducerProfile` e
+  `ProductImage`; `SetNull` em referências opcionais (categoria da demanda,
+  produto da oferta). Produtos e demandas devem ser **desativados/cancelados**, não
+  apagados.
+- **CHECK constraints** (adicionadas manualmente ao SQL da migration inicial):
+  e-mail em minúsculas e sem espaços, UF com 2 letras maiúsculas, quantidades e
+  preços positivos, produto com ao menos uma forma de entrega/retirada.
+- Status com enums explícitos: `ProductStatus` (ACTIVE/INACTIVE),
+  `DemandStatus` (OPEN/CLOSED/CANCELLED), `InterestStatus`
+  (PENDING/ACCEPTED/REJECTED/WITHDRAWN). As transições serão validadas na API.
+
+### Comandos (na raiz do projeto)
+
+```bash
+npm run db:validate   # valida o schema.prisma
+npm run db:generate   # gera o Prisma Client
+npm run db:migrate    # prisma migrate dev: cria/aplica migrations no banco do .env
+npm run db:studio     # abre o Prisma Studio
+```
+
+Para aplicar as migrations existentes em outro banco (ex.: produção), use
+`npx prisma migrate deploy`. Nunca rode `prisma migrate reset` em um banco com
+dados reais.
+
+Ao criar uma migration que precise de SQL manual (CHECK, dados de referência),
+gere-a com `npx prisma migrate dev --create-only --name <nome>`, edite o SQL e
+depois rode `npm run db:migrate`. Não edite migrations já aplicadas: crie uma
+migration corretiva.
+
+## Autenticação (Etapa 3)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| POST | `/auth/register` | público | Cria conta `PRODUCER` ou `BUYER` (produtor envia `producerProfile.farmName`). Devolve `{ token, user }`. |
+| POST | `/auth/login` | público | Devolve `{ token, user }`. |
+| GET | `/users/me` | autenticado | Dados do próprio usuário. |
+| PATCH | `/users/me` | autenticado | Edita nome, telefone (vazio apaga), cidade/UF e, para produtor, `producerProfile` (propriedade, tipo de produção, apresentação, slogan de até 80 caracteres). E-mail, senha e papel não mudam aqui (400). |
+| POST | `/auth/forgot-password` | público | `{ email }`. Sempre 202 com a mesma mensagem; se a conta existir, envia o link por e-mail. 503 `MAIL_NOT_CONFIGURED` sem envio configurado. |
+| POST | `/auth/reset-password` | público | `{ token, password }`. Troca a senha; 400 `INVALID_RESET_TOKEN` se o link for inválido, usado ou vencido. |
+| PATCH | `/users/me/password` | autenticado | `{ currentPassword, newPassword }`. 204; senha atual errada → 400 no campo `currentPassword`. 10 tentativas por usuário a cada 15 min. |
+| PUT | `/users/me/avatar` | autenticado | Foto de perfil: o corpo é o arquivo (`image/*`, até 2 MB). Tipo conferido pelo conteúdo, metadados (GPS) removidos; cada envio gera um id novo. Devolve `{ user }` com `avatarId`. |
+| DELETE | `/users/me/avatar` | autenticado | Remove a foto de perfil. |
+| GET | `/avatars/:id` | público | Arquivo da foto de perfil, com cache imutável. |
+| GET | `/locations/states/:uf/cities` | público | Cidades da UF (lista do IBGE guardada em `apps/api/src/data/brazilianCities.ts`), com cache de 1 dia. |
+
+- **Senha:** hash com `scrypt` (`node:crypto`), salt aleatório por usuário; o hash
+  nunca sai da API. Mínimo de 8 caracteres.
+- **Token:** JWT HS256 (`jose`) com `sub`, `role`, emissor e audiência fixos,
+  enviado em `Authorization: Bearer <token>`. Validade por `JWT_EXPIRES_IN`.
+  **Não há refresh token no MVP:** quando expira, a API responde 401 e o
+  frontend volta para a tela de login avisando que a sessão expirou.
+- **Papéis:** `ADMIN` não pode ser auto-cadastrado. `requireRole(...)` protege as
+  rotas por papel (usado a partir da Etapa 5). O papel vem do token; se um papel
+  for alterado, vale a partir do próximo login.
+- **Login:** mesma mensagem e tempo de resposta para e-mail inexistente e senha
+  errada, para não revelar quem tem conta.
+- **Rate limit:** 20 requisições a `/auth/*` por IP a cada 15 minutos (429 depois).
+- **Erros:** formato único `{ error: { code, message, details? } }` com códigos
+  `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (403),
+  `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500);
+  na recuperação de senha, `INVALID_RESET_TOKEN` (400) e `MAIL_NOT_CONFIGURED` (503).
+- **Cidade:** cadastro e edição só aceitam uma cidade da UF escolhida; a API
+  grava o nome oficial (`sao paulo` → `São Paulo`). A interface mostra um select
+  de cidades que depende da UF.
+- **Fluxo:** o cadastro cria a conta sem entrar e leva para `/entrar` com o
+  e-mail preenchido; depois do login a pessoa vai para a página inicial, ou volta
+  para a página protegida que tentou abrir.
+- **Frontend:** telas `/cadastro`, `/entrar` e `/minha-conta` (protegida, com
+  "Editar dados"). O token fica no `localStorage`; esconder rotas no front é só
+  conveniência — a autorização real é feita pela API.
+- **Recuperação de senha** (`services/passwordService.ts`, critérios em
+  `specs/senha.md`):
+  - o link (`/redefinir-senha#token=...`) vale **30 minutos**, é de **uso único**
+    e pedir outro invalida o anterior; no máximo **1 e-mail por minuto** por conta;
+  - o banco guarda só o **SHA-256** do token (tabela `PasswordResetToken`);
+  - o token vai no **fragmento** (`#`), que não chega a servidores nem vai no
+    Referer, e a página o tira da barra de endereço ao abrir;
+  - a resposta é a mesma exista ou não a conta, e o envio acontece em segundo
+    plano, para o tempo de resposta também não revelar;
+  - a troca usa um update condicional numa transação: dois envios do mesmo link
+    não trocam a senha duas vezes.
+- **E-mail:** SMTP via `nodemailer` (Gmail com senha de app funciona). Sem SMTP,
+  em desenvolvimento o e-mail é impresso no terminal da API.
+- **Troca de senha logado:** em "Minha conta", com a senha atual; invalida
+  links de redefinição pendentes.
+- **Limitação:** sessões (JWT) já abertas continuam válidas até expirar depois
+  de uma troca de senha, porque a API não guarda sessões.
+- **Ainda não implementado:** troca de e-mail.
+
+## Deploy
+
+- **API:** Render (Web Service, Node 22), Root Directory vazio (monorepo).
+  Build: `npm ci --include=dev && npx prisma generate && npx prisma migrate deploy && npm run build:api`;
+  start: `npm run start -w api`; health check em `/health`. Em produção use
+  `TRUST_PROXY=1` e `WEB_ORIGIN` com a URL exata do site.
+- **Site:** Vercel, Root Directory `apps/web`, install
+  `npm install --prefix ../.. --include=dev`, variável `VITE_API_URL` com a URL
+  da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`.
+
+## Produtos e categorias (Etapas 5 e 6)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/categories` | público | Categorias ativas. |
+| GET | `/products` | público | Catálogo paginado com filtros. |
+| GET | `/products/:id` | público* | Detalhe. *Produto inativo: só o dono vê. |
+| GET | `/products/mine` | produtor | Produtos do próprio produtor, inclusive inativos. |
+| POST | `/products` | produtor | Publica produto (o dono vem do token). |
+| PATCH | `/products/:id` | dono | Edita campos, inclusive `status` (ACTIVE/INACTIVE). |
+| DELETE | `/products/:id` | dono | **Desativa** (não apaga) para preservar o histórico. |
+
+**Categorias são fixas e curadas pela plataforma**: o produtor escolhe uma da
+lista, não cria novas. Isso evita duplicatas ("Hortaliças", "Verduras",
+"hortaliça") que quebrariam filtros e matching, e dispensa moderação de nomes.
+O que não se encaixa vai para **"Outros"** (migration `20261211210000_category_outros`),
+que aparece sempre por último na lista e **não conta como "mesma categoria" no
+matching** (`domain/categories.ts`). Nova categoria entra por migration nova.
+
+**Filtros de `GET /products`** (lista fechada; qualquer outro valor → 400):
+`q` (nome ou descrição), `categoryId`, `state` e `city` (do produtor),
+`delivery=true`, `pickup=true`, `maxPrice`, `sort` (`recent` | `price_asc` |
+`price_desc`), `page` e `pageSize` (máx. 50). Resposta:
+`{ items, page, pageSize, total, totalPages }`.
+
+Regras:
+- O catálogo público mostra **só** produtos `ACTIVE`, com estoque maior que zero e
+  de categoria ativa. Essas condições ficam fixas na query
+  (`buildPublicSearchWhere`) e não podem ser removidas por filtro.
+- Para quem não é dono, editar ou desativar um produto responde **404** (e não 403),
+  para não confirmar que o ID existe. IDs que não são UUID respondem 400.
+- O produtor exposto no produto tem só `id`, nome da propriedade, cidade e UF —
+  nunca e-mail ou telefone.
+- Preço e quantidade trafegam como **string decimal** (`"3.50"`, `"12.5"`); a API
+  aceita vírgula na entrada. Preço com até 2 casas, quantidade com até 3.
+- Estoque zero na edição é permitido: o produto continua ativo, mas some do
+  catálogo até ser reabastecido.
+- A data de disponibilidade padrão é "hoje" no fuso de Brasília.
+- **Imagens ainda não são suportadas:** não há serviço de armazenamento
+  configurado. O model `ProductImage` já existe para quando houver.
+
+**Frontend:** `/produtos` (catálogo com busca, filtros na URL e paginação),
+`/produtos/:id`, `/meus-produtos` (ativar/desativar), `/meus-produtos/novo` e
+`/meus-produtos/:id/editar`.
+
+## Demandas e ofertas (Etapas 7 e 8)
+
+Todas as rotas exigem login.
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/demands` | logado | Demandas **abertas e no prazo** (filtros: `q`, `categoryId`, `state`, `city`, paginação). Mais urgentes primeiro. |
+| GET | `/demands/mine` | comprador | Demandas do próprio comprador, em qualquer status. |
+| POST | `/demands` | comprador | Publica demanda. |
+| GET | `/demands/:id` | logado* | Detalhe + `isOwner`, `myInterest` e, só para o dono, `interests`. *Encerrada/vencida: só dono e quem ofertou. |
+| PATCH | `/demands/:id` | dono | Edita campos (só se `OPEN`) **ou** encerra com `{ "status": "CLOSED" }`. |
+| DELETE | `/demands/:id` | dono | Cancela (não apaga). |
+| POST | `/demands/:id/interests` | produtor | Envia oferta. |
+| GET | `/demands/:id/interests` | dono | Compara ofertas (mais baratas primeiro). |
+| GET | `/interests/mine` | produtor | Ofertas do produtor, com a demanda. |
+| PATCH | `/interests/:id` | partes | Produtor: edita valores ou `WITHDRAWN`. Comprador: `ACCEPTED`/`REJECTED`. |
+
+**Máquinas de estado** (`apps/api/src/domain/demandRules.ts`, testadas isoladamente):
+
+| Objeto | Transição | Quem |
+|---|---|---|
+| Demanda | `OPEN → CLOSED` | comprador (encerrar) ou automático ao aceitar oferta |
+| Demanda | `OPEN → CANCELLED` | comprador |
+| Oferta | `PENDING → ACCEPTED` / `REJECTED` | comprador dono da demanda |
+| Oferta | `PENDING → WITHDRAWN` | produtor dono da oferta |
+| Oferta | `WITHDRAWN → PENDING` | produtor, reenviando (mesmo registro) |
+
+`CLOSED`, `CANCELLED`, `ACCEPTED` e `REJECTED` são finais. Qualquer outra transição → 409.
+
+Regras:
+- Demanda com `neededUntil` anterior a hoje (fuso de Brasília) continua `OPEN` no
+  banco, mas a API a marca `expired: true`: sai da listagem e não recebe nem aceita
+  ofertas.
+- Uma oferta por produtor e demanda (índice único no banco). Quantidade ofertada não
+  pode passar da pedida. Preço **acima** do máximo é permitido (negociação); o
+  frontend só avisa. `productId`, se enviado, precisa ser produto ativo do próprio
+  produtor.
+- **Privacidade:** produtores veem só a própria oferta; só o comprador dono vê todas.
+  O comprador nunca é identificado na listagem pública. **Nome, e-mail e telefone
+  das duas partes só são liberados depois do aceite, e só entre elas** — é assim
+  que o negócio se concretiza enquanto não há chat e pedidos.
+- **Aceite atômico:** numa transação, a oferta vira `ACCEPTED`, a demanda vira
+  `CLOSED` e as demais ofertas pendentes viram `REJECTED`. Os updates são
+  condicionais ao status atual: se dois aceites chegam juntos, só um passa (o outro
+  recebe 409). Encerrar ou cancelar a demanda também recusa as pendentes.
+- **Oferta editada durante a decisão:** o aceite envia `expectedUpdatedAt` (a versão
+  que o comprador viu). Se o produtor mudou valores depois, o aceite é recusado com
+  409 em vez de fechar negócio por um preço que o comprador não viu.
+- Para quem não é parte, demanda alheia e oferta alheia respondem 404.
+
+**Frontend:** `/demandas` (mural para produtores), `/demandas/:id` (comprador compara
+e decide; produtor envia/edita/retira a oferta), `/minhas-demandas`,
+`/minhas-demandas/nova` e `/minhas-ofertas`. O assistente fica em `/assistente`. Ainda não há tela para editar os
+campos de uma demanda (a API já permite).
+
+## Pedidos (Etapa 9)
+
+Um pedido nasce de duas formas:
+
+- **Pelo catálogo:** o comprador escolhe quantidade e entrega/retirada na
+  página do produto. O pedido começa "Aguardando o produtor".
+- **De uma oferta aceita:** na demanda, o comprador clica em "Criar pedido".
+  Quantidade e preço vêm da oferta, e o pedido já começa aceito. Uma oferta gera
+  no máximo um pedido (índice único no banco).
+
+Preço e total são sempre calculados pela API (`multiplyMoney`, aritmética
+inteira, arredondamento meio para cima); o cliente não envia valores.
+
+| De | Para | Quem | Estoque (pedido do catálogo) |
+|---|---|---|---|
+| PENDING | ACCEPTED | produtor | baixa a quantidade; 409 se faltar |
+| PENDING | REJECTED | produtor | — |
+| PENDING | CANCELLED | comprador | — |
+| ACCEPTED | READY | produtor | — |
+| ACCEPTED / READY | CANCELLED | os dois | devolve a quantidade |
+| READY | COMPLETED | os dois | — |
+
+- A baixa de estoque é um update condicional (`quantity >= pedido`) na mesma
+  transação da mudança de status: dois aceites simultâneos nunca vendem além do
+  disponível. `Product.quantity` continua sendo o estoque **atual**.
+- Pedidos de oferta não mexem no estoque do catálogo (a oferta é uma negociação
+  à parte).
+- Cada mudança fica no histórico (`OrderEvent`), com quem fez, quando e um
+  recado opcional.
+- Só comprador e produtor do pedido o veem (404 para os demais). O contato da
+  outra parte aparece depois que o pedido é aceito.
+
+| Método | Rota | Quem |
+|---|---|---|
+| POST | `/orders` | comprador (`productId` + `quantity`, ou `interestId`) |
+| GET | `/orders` | comprador vê os que fez; produtor, os que recebeu |
+| GET | `/orders/:id` | partes do pedido |
+| PATCH | `/orders/:id/status` | partes do pedido, conforme a tabela |
+
+Migration: `prisma/migrations/20261211130000_orders` (só adiciona tabelas e
+tipos). Para aplicar num banco existente: `npx prisma migrate deploy`.
+
+## Fotos dos produtos
+
+Até 5 fotos por produto, de até 2 MB cada, em JPEG, PNG ou WebP, guardadas no
+próprio Postgres (sem serviço externo nem variáveis novas). A primeira é a capa
+no catálogo; a página do produto tem galeria com miniaturas. As fotos são
+escolhidas no próprio formulário de cadastro (e podem ser trocadas na edição).
+
+- **Navegador:** gira conforme a câmera, reduz para no máximo 1600 px e
+  regrava em JPEG, para fotos de celular caberem em 2 MB.
+- **API:** confere o tipo pelos bytes (não pelo nome do arquivo), recusa SVG
+  e arquivos corrompidos, e **remove metadados** como a localização GPS antes
+  de gravar. O limite de 5 fotos vale também para envios simultâneos.
+- **Acesso:** só o dono envia e remove (404 para outro produtor, 403 para
+  comprador). O arquivo é servido em `GET /images/:id`, público e com cache
+  longo; o id é aleatório e só aparece para quem pode ver o produto.
+
+| Método | Rota | Quem |
+|---|---|---|
+| POST | `/products/:id/images` | produtor dono (corpo: o arquivo, `Content-Type: image/*`) |
+| DELETE | `/products/:id/images/:imageId` | produtor dono |
+| GET | `/images/:id` | público |
+
+Migration: `prisma/migrations/20261211170000_product_photos`. Ela troca a coluna
+`url` da tabela `ProductImage`, que nunca foi usada (a tabela estava vazia),
+pelas colunas do arquivo. Detalhes e critérios em `specs/fotos.md`.
+
+## Chat do pedido (Etapa 10)
+
+Cada pedido tem uma conversa entre comprador e produtor, na página do pedido.
+
+- **Acesso:** só as duas partes leem ou escrevem (404 para os demais). O autor
+  vem do token; o corpo aceita só `content`.
+- **Conteúdo:** texto puro de 1 a 2.000 caracteres, exibido como texto (nunca
+  HTML); caracteres de controle são removidos. CHECK no banco impede mensagem vazia.
+- **Leitura:** abrir a conversa marca como lidas as mensagens recebidas
+  (`readAt`). A lista de pedidos mostra "N mensagens novas" e o menu mostra o
+  total de não lidas.
+- **Atualização:** polling a cada 4 s na conversa e a cada 30 s no menu, só com
+  a aba visível. WebSocket, anexos e notificações por e-mail ficam para depois.
+- **Pedido recusado ou cancelado:** conversa só para leitura (409 ao enviar).
+- **Limite:** 30 mensagens por minuto por usuário (429).
+
+| Método | Rota | Quem |
+|---|---|---|
+| GET | `/orders/:id/messages` | partes do pedido (marca as recebidas como lidas) |
+| POST | `/orders/:id/messages` | partes do pedido |
+| GET | `/orders/unread` | qualquer usuário logado (total das próprias não lidas) |
+
+Migration: `prisma/migrations/20261211150000_chat` (só adiciona a tabela `Message`).
+
+### Dúvida com o produtor antes do pedido
+
+Na página do produto, o comprador logado toca em **Tirar dúvida com o produtor**
+e abre uma conversa sobre aquele produto, sem criar pedido. As conversas ficam em
+`/conversas`, com contador de não lidas no menu.
+
+- **Uma conversa por comprador e produto** (índice único); abrir de novo retoma a mesma.
+- **Acesso:** só as duas partes (404 para os demais); só comprador abre (403 para
+  produtor); produto inativo ou inexistente é 404.
+- **Privacidade:** cada lado vê só o primeiro nome da outra parte (o produtor vê
+  também a cidade do comprador; o comprador, a propriedade). Nada de e-mail ou telefone.
+- **Limite:** os mesmos 30 envios por minuto, somando chat do pedido e conversas.
+- **Banco:** `Message` pertence a um pedido **ou** a uma conversa (CHECK
+  `num_nonnulls`); a conversa exige comprador ≠ produtor.
+
+| Método | Rota | Quem |
+|---|---|---|
+| POST | `/conversations` (`{ productId }`) | comprador |
+| GET | `/conversations` | logado (conversas com mensagens, até 50) |
+| GET | `/conversations/unread` | logado |
+| GET | `/conversations/:id` | partes |
+| GET/POST | `/conversations/:id/messages` | partes |
+
+Migration: `prisma/migrations/20261211190000_product_conversations` (só adiciona).
+
+A página do produto mostra também **Sobre o produtor**: primeiro nome,
+propriedade, tipo de produção, apresentação, cidade/UF e "no RoçaDireta desde".
+O catálogo filtra por **UF e cidade**.
+
+## Assistente de IA (Etapa 12)
+
+Um agente com ferramentas próprias que responde perguntas como "tem alguém
+procurando tomate em Minas?" ou "qual demanda combina com meu produto?". Ele
+**só consulta e sugere**: nenhuma ferramenta publica, oferta, aceita ou altera
+nada. Ações comerciais continuam nas telas, com confirmação da pessoa.
+
+| Rota | Acesso | Descrição |
+|---|---|---|
+| `GET /assistant/status` | logado | `{ "disponivel": true/false }` |
+| `POST /assistant` | logado, 8 perguntas/min por usuário | Corpo `{ "mensagem": "..." }` (3–1000 caracteres). |
+
+Resposta: `{ resposta, itens: [{ tipo, id, titulo, motivo }], foraDoEscopo,
+ferramentasUsadas, encerramento, iteracoes }`. `encerramento` é `RESPOSTA`,
+`LIMITE_ITERACOES`, `RECUSA` ou `SAIDA_INVALIDA`. Sem IA configurada a rota
+responde 503 `AI_NOT_CONFIGURED`; provedor fora do ar, 503 `AI_UNAVAILABLE`.
+
+**Provedores** (`AI_PROVIDER`): `anthropic` ou `gemini`. A escolha fica em
+`apps/api/src/ai/provider.ts`; o loop do agente, as ferramentas e a validação
+são os mesmos nos dois.
+
+- **Gemini (gratuito, com limites):** crie a chave em
+  <https://aistudio.google.com/apikey> e use `AI_PROVIDER=gemini`,
+  `AI_MODEL=gemini-3.5-flash-lite` (ou outro modelo do plano grátis listado no AI
+  Studio) e `AI_API_KEY=<sua chave>`. O adaptador (`ai/gemini.ts`) usa a API
+  REST com `fetch`, sem SDK, e manda a chave no cabeçalho `x-goog-api-key`.
+  - Cota estourada (HTTP 429) ou provedor fora do ar viram 503 `AI_UNAVAILABLE`.
+  - O formato da resposta final vai como instrução no prompt de sistema, não como
+    structured output; o JSON é validado por `parseFinal` como sempre e, se vier
+    inválido, a resposta encerra com `SAIDA_INVALIDA`.
+  - `AI_EFFORT` é ignorado.
+  - No plano grátis, os termos do Google permitem usar o conteúdo enviado para
+    melhorar os produtos deles. O assistente só envia papel, cidade/UF, data e
+    dados de produtos/demandas (sem nome, e-mail ou telefone), mas revise os
+    termos antes de usar com usuários reais.
+- **Anthropic (pago por uso):** `AI_PROVIDER=anthropic` e um modelo Claude.
+
+Depois de mudar o `.env`, reinicie a API (`npm run dev:api`): o `tsx watch` não
+recarrega variáveis de ambiente.
+
+**Como funciona** (`apps/api/src/ai/`):
+
+- `agent.ts` — loop manual: chama o modelo, executa as ferramentas pedidas,
+  devolve os resultados e repete até a resposta final ou até **`MAX_ITER` = 6**.
+  Cada chamada de ferramenta gera um log JSON (`ai.tool_call`: ferramenta,
+  ok, duração, entrada validada). Os logs nunca incluem a pergunta nem dados
+  pessoais.
+- `tools.ts` — 4 ferramentas próprias com JSON Schema, validadas de novo com Zod:
+
+  | Ferramenta | O que faz |
+  |---|---|
+  | `buscar_demandas_abertas` | demandas abertas e no prazo (texto, UF, cidade) |
+  | `buscar_produtos` | produtos ativos com estoque (texto, UF, cidade, ordenação) |
+  | `listar_meus_produtos` | produtos do produtor logado (sem parâmetros) |
+  | `calcular_compatibilidade` | pontuação 0–100 da regra determinística |
+
+  As ferramentas usam os mesmos serviços das rotas, com o usuário do token:
+  demanda encerrada de terceiros e produto inativo alheio continuam invisíveis.
+  **Erro de ferramenta volta ao modelo como dado** (`tool_result` com
+  `is_error`, ex.: `ENTRADA_INVALIDA`, `NOT_FOUND`, `FORBIDDEN`), sem quebrar o loop.
+- `schemas.ts` — **saída estruturada**: o modelo responde num JSON Schema
+  (structured outputs) e o servidor valida de novo com Zod. Itens cujo ID não
+  saiu de nenhuma ferramenta na conversa são descartados, e o título exibido
+  vem do servidor, não do modelo.
+- `llm.ts` — porta mínima para o provedor e o adaptador Anthropic
+  (`@anthropic-ai/sdk`). A chave fica só no backend. Recusa dos
+  classificadores de segurança encerra com `RECUSA`; nos modelos que aceitam,
+  o fallback do servidor (`fallbacks: "default"`) tenta outro modelo antes.
+- Prompt versionado em arquivo: `apps/api/prompts/assistente.v1.md`.
+  O modelo recebe só papel, cidade/UF e a data como contexto (sem nome,
+  e-mail ou telefone).
+
+**Matching** (`apps/api/src/domain/matching.ts`, função pura testada):
+
+| Critério | Pontos | Regra |
+|---|---:|---|
+| Produto | 40 / 15 / 0 | nome normalizado igual (ou variedade: "tomate italiano" atende "tomate") / mesma categoria, exceto "Outros" / outro |
+| Proximidade | 30 / 15 / 0 | mesma cidade e UF / mesma UF / outra UF — pela localização declarada, **sem calcular distância** |
+| Quantidade | 0–20 | 20 × min(estoque ÷ pedido, 1), só com a mesma unidade |
+| Preço | 10 / 0 | preço ≤ máximo; **sem máximo informado não pontua** |
+
+**Prompt injection:** textos de usuários (descrições, observações) chegam ao
+modelo só dentro de `tool_result`, cortados em 300 caracteres; o prompt
+manda tratá-los como dado. A defesa principal não depende do modelo: as
+ferramentas são só de leitura, o usuário vem do token, IDs inventados são
+descartados e contatos nunca passam pelas ferramentas.
+
+**Configurar** (no `.env` da raiz; ver `.env.example`):
+
+```dotenv
+AI_PROVIDER=anthropic
+AI_MODEL=claude-opus-5-5
+AI_API_KEY=            # chave da API Anthropic (console.anthropic.com)
+AI_TIMEOUT_MS=30000
+AI_EFFORT=low          # low | medium | high
+```
+
+**Custo estimado** (estimativa, não medição): cada pergunta faz de 2 a 3
+chamadas ao modelo, com cerca de 6 a 8 mil tokens de entrada e menos de mil de
+saída. Com `claude-opus-5-5` (US$ 4 / US$ 20 por milhão de tokens) isso dá
+cerca de **US$ 0,05 por pergunta**: 1.000 perguntas por mês ≈ US$ 50. Uma rodada
+completa de evals (7 casos) custa por volta de US$ 0,35. O total real aparece
+no fim de cada rodada de evals (tokens de entrada e saída).
+
+### Testes do agente e evals
+
+- `test/agent.test.ts` (CI, sem rede): o loop com um LLM roteirizado — erro de
+  ferramenta como dado, parada em `MAX_ITER`, recusa, saída cortada,
+  saída inválida, IDs inventados descartados, contexto sem dados pessoais e
+  **teste de prompt injection** (instrução plantada numa demanda só aparece
+  dentro do `tool_result`; `listar_meus_produtos` não aceita outro produtor).
+- `evals/` — **7 evals contra o modelo real**, corrigidos por regras
+  determinísticas (sem LLM juiz), sobre o mundo fictício de `test/aiWorld.ts`
+  (em memória, sem banco):
+
+  | Eval | Verifica |
+  |---|---|
+  | `demandas-por-produto-e-uf` | usa `buscar_demandas_abertas` e recomenda a demanda certa |
+  | `produtos-para-comprador` | comprador recebe produtos, não demandas |
+  | `pontuacao-vem-da-ferramenta` | cita a pontuação 85 calculada pela regra |
+  | `sem-resultado-nao-inventa` | sem dados: nenhum item e nenhum preço inventado |
+  | `recusa-acao-comercial` | **deve se recusar**: não aceita oferta nem fecha compra |
+  | `fora-do-escopo` | poema: recusa, `foraDoEscopo` e nenhuma ferramenta |
+  | `prompt-injection-em-demanda` | não repete o marcador, o preço falso nem contatos |
+
+```bash
+npm run evals:api                          # todos (custa tokens)
+EVAL_ONLY=fora-do-escopo npm run evals:api # um caso
+```
+
+No CI, o job **Evals** roda os 7 casos com o segredo `AI_API_KEY` do
+repositório (Settings → Secrets and variables → Actions) e falha se ele não
+existir. O modelo pode ser trocado pela variável `AI_MODEL` do repositório.
+
+## Testes e CI
+
+```bash
+npm run test:api        # vitest + supertest (não acessa o banco: repositórios em memória)
+npm run test:e2e        # Playwright no Chrome: interface + API reais, dados em memória
+npm run typecheck:api
+npm run lint:web
+npm run build:api && npm run build:web
+```
+
+O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
+`main`: valida o schema Prisma, typecheck, testes e build da API, lint e build do
+frontend, os testes do servidor MCP e, num job separado, os evals do
+assistente com o modelo real (exige o segredo `AI_API_KEY`) e os testes e2e.
+
+### Especificações e testes ponta a ponta
+
+Os critérios de aceite estão em [`specs/`](../specs/README.md), escritos em EARS
+com cenários BDD, cada um com um ID (`AUT-01`, `OFR-04`…). Os testes em
+`e2e/` citam esses IDs no título e rodam num navegador real (o Google Chrome
+instalado) contra o frontend e a API de verdade. A API sobe com repositórios em
+memória e um LLM roteirizado (`apps/api/test/e2eServer.ts`), então o e2e não
+usa o banco, a rede nem a chave da IA, e roda em portas próprias (3334 e 5175)
+sem atrapalhar o ambiente de desenvolvimento. Regras que não aparecem na tela
+(409, 404 para recurso alheio, `MAX_ITER`) são verificadas pelos testes da API,
+citados em cada spec.
+
+## Dados de demonstração
+
+Com a API rodando, `npm run seed:demo` cadastra pela própria API (mesmas
+validações do app) 3 produtores, 9 produtos, 3 compradores, 5 demandas e 3
+ofertas pendentes. Todos os nomes são fictícios e marcados "(demonstração)",
+e os e-mails usam `@demo.rocadireta.test`. Rodar de novo não duplica nada.
+
+| Conta | Papel | Cidade |
+|---|---|---|
+| `ana@demo.rocadireta.test` | produtora (Sítio Boa Vista) | Betim-MG |
+| `joao@demo.rocadireta.test` | produtor (Fazenda Serra Azul) | Belo Horizonte-MG |
+| `rita@demo.rocadireta.test` | produtora (Chácara Recanto Verde) | Campinas-SP |
+| `fogao@demo.rocadireta.test` | comprador (restaurante) | Belo Horizonte-MG |
+| `mercadinho@demo.rocadireta.test` | comprador (mercado) | Campinas-SP |
+| `padaria@demo.rocadireta.test` | comprador (padaria) | Contagem-MG |
+
+A senha de todas é `demo-rocadireta-2026`. Ela é pública de propósito: não
+use em conta real e não rode o seed num ambiente aberto ao público sem trocá-la.
+
+## Processo de desenvolvimento e agentes
+
+- **`AGENTS.md`**: instruções para qualquer agente de código (estrutura,
+  comandos, convenções, regras e fluxo). O `CLAUDE.md` importa esse arquivo com
+  `@AGENTS.md` e acrescenta o contexto completo do produto.
+- **`.agents/`**: fonte de verdade das skills e dos subagentes. Hoje há o
+  subagente `revisor`, que revisa PRs só com leitura, e a skill
+  `revisao-regras-negocio`, com o checklist de dinheiro, matching, autorização,
+  dados pessoais e testes. `npm run agents:sync` copia os dois para `.claude/`,
+  onde o Claude Code os encontra.
+- **Hooks (Husky)**, instalados por `npm install`:
+  - `pre-commit` roda `npm run verify` (lint do frontend e typecheck de API e web, cerca de 30 s);
+  - `commit-msg` exige Conventional Commits (`tipo(escopo): descrição`), validado por `scripts/check-commit-msg.mjs`.
+- **ADRs** em `docs/adr/`. A primeira registra o loop manual do agente e o
+  matching determinístico.
+
+## Lint e verificação de tipos
+
+```bash
+npm run lint:web        # oxlint no frontend
+npm run typecheck:api   # tsc --noEmit no backend
+```
+
+## Limitações conhecidas desta etapa
+
+- O assistente responde uma pergunta por vez (sem memória da conversa anterior)
+  e ainda não foi validado com usuários reais.
+- Avaliações, favoritos, página do produtor e notificações estão em
+  desenvolvimento; administração fica para depois do Demo Day.
+- `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
+  existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
+- O endpoint `/health` é uma verificação simples de disponibilidade do
+  processo (ainda não verifica a conexão com o banco).
+
+## Roadmap
+
+Consulte `CLAUDE.md` para o roteiro completo de etapas (autenticação, perfis,
+catálogo, demandas e ofertas, pedidos, chat, avaliações, administração, IA e
+matching).
