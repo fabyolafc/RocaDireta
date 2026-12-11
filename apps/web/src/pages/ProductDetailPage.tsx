@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 
+import { OrderForm } from '../components/OrderForm'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
@@ -90,10 +91,18 @@ export function ProductDetailPage() {
         )}
       </Card>
 
-      {!isOwner && (
-        <p className="text-sm text-stone-500">
-          Em breve: conversar com o produtor e fazer o pedido por aqui.
-        </p>
+      {user?.role === 'BUYER' && product.status === 'ACTIVE' && !soldOut && (
+        <Card>
+          <OrderForm product={product} />
+        </Card>
+      )}
+      {!user && !soldOut && (
+        <Alert tone="info">
+          <Link to="/entrar" className="font-semibold underline">
+            Entre
+          </Link>{' '}
+          como comprador para fazer um pedido.
+        </Alert>
       )}
     </div>
   )

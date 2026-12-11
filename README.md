@@ -264,6 +264,48 @@ e decide; produtor envia/edita/retira a oferta), `/minhas-demandas`,
 `/minhas-demandas/nova` e `/minhas-ofertas`. O assistente fica em `/assistente`. Ainda não há tela para editar os
 campos de uma demanda (a API já permite).
 
+## Pedidos (Etapa 9)
+
+Um pedido nasce de duas formas:
+
+- **Pelo catálogo:** o comprador escolhe quantidade e entrega/retirada na
+  página do produto. O pedido começa "Aguardando o produtor".
+- **De uma oferta aceita:** na demanda, o comprador clica em "Criar pedido".
+  Quantidade e preço vêm da oferta, e o pedido já começa aceito. Uma oferta gera
+  no máximo um pedido (índice único no banco).
+
+Preço e total são sempre calculados pela API (`multiplyMoney`, aritmética
+inteira, arredondamento meio para cima); o cliente não envia valores.
+
+| De | Para | Quem | Estoque (pedido do catálogo) |
+|---|---|---|---|
+| PENDING | ACCEPTED | produtor | baixa a quantidade; 409 se faltar |
+| PENDING | REJECTED | produtor | — |
+| PENDING | CANCELLED | comprador | — |
+| ACCEPTED | READY | produtor | — |
+| ACCEPTED / READY | CANCELLED | os dois | devolve a quantidade |
+| READY | COMPLETED | os dois | — |
+
+- A baixa de estoque é um update condicional (`quantity >= pedido`) na mesma
+  transação da mudança de status: dois aceites simultâneos nunca vendem além do
+  disponível. `Product.quantity` continua sendo o estoque **atual**.
+- Pedidos de oferta não mexem no estoque do catálogo (a oferta é uma negociação
+  à parte).
+- Cada mudança fica no histórico (`OrderEvent`), com quem fez, quando e um
+  recado opcional.
+- Só comprador e produtor do pedido o veem (404 para os demais). O contato da
+  outra parte aparece depois que o pedido é aceito.
+
+| Método | Rota | Quem |
+|---|---|---|
+| POST | `/orders` | comprador (`productId` + `quantity`, ou `interestId`) |
+| GET | `/orders` | comprador vê os que fez; produtor, os que recebeu |
+| GET | `/orders/:id` | partes do pedido |
+| PATCH | `/orders/:id/status` | partes do pedido, conforme a tabela |
+
+Migration: `prisma/migrations/20261211130000_orders` (só adiciona tabelas e
+tipos). Para aplicar num banco existente: `npx prisma migrate deploy`.
+
 ## Assistente de IA (Etapa 12)
 
 Um agente com ferramentas próprias que responde perguntas como "tem alguém
@@ -447,8 +489,9 @@ npm run typecheck:api   # tsc --noEmit no backend
 ## Limitações conhecidas desta etapa
 
 - O assistente responde uma pergunta por vez (sem memória da conversa anterior)
-  e ainda não foi validado com usuários reais. Pedidos, chat, avaliações e
-  administração ficam para depois do Demo Day.
+  e ainda não foi validado com usuários reais.
+- Chat, fotos, avaliações, favoritos, página do produtor e notificações estão em
+  desenvolvimento; administração fica para depois do Demo Day.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
 - O endpoint `/health` é uma verificação simples de disponibilidade do

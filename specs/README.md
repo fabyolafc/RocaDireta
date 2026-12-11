@@ -11,6 +11,7 @@ real) e, para regras que não aparecem na tela, os testes da API em
 | [autenticacao.md](autenticacao.md) | cadastro, login e acesso por papel |
 | [produtos.md](produtos.md) | publicação e catálogo público |
 | [demandas-ofertas.md](demandas-ofertas.md) | demanda do comprador, ofertas e aceite |
+| [pedidos.md](pedidos.md) | pedidos, estoque e histórico de status |
 | [assistente.md](assistente.md) | assistente de IA (consulta, nunca ação) |
 
 Padrões EARS usados:

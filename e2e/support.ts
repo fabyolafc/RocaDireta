@@ -105,8 +105,27 @@ export async function createDemand(request: APIRequestContext, token: string, pr
   return demand.id
 }
 
-export async function createOffer(request: APIRequestContext, token: string, demandId: string, price: string) {
-  await post(request, `/demands/${demandId}/interests`, { quantityOffered: '40', priceOffered: price }, token)
+export async function createOffer(
+  request: APIRequestContext,
+  token: string,
+  demandId: string,
+  price: string,
+): Promise<string> {
+  const { interest } = await post<{ interest: { id: string } }>(
+    request,
+    `/demands/${demandId}/interests`,
+    { quantityOffered: '40', priceOffered: price },
+    token,
+  )
+  return interest.id
+}
+
+export async function acceptOffer(request: APIRequestContext, buyerToken: string, interestId: string) {
+  const res = await request.patch(`${API}/interests/${interestId}`, {
+    data: { status: 'ACCEPTED' },
+    headers: { Authorization: `Bearer ${buyerToken}` },
+  })
+  expect(res.status(), await res.text()).toBe(200)
 }
 
 export async function login(page: Page, email: string) {

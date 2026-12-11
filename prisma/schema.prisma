@@ -1,8 +1,8 @@
 // Schema Prisma do RoçaDireta — Etapa 2 (Banco de dados).
 //
 // Recorte do MVP para a entrega de 17/12: usuários, perfil de produtor,
-// categorias, produtos, demandas e ofertas (interesses). Pedidos, chat,
-// avaliações e favoritos entram em migrations futuras.
+// categorias, produtos, demandas e ofertas (interesses) e, na Etapa 9, pedidos
+// com histórico de status. Chat, avaliações e favoritos vêm em migrations futuras.
 //
 // A partir do Prisma 7, a URL de conexão não fica no schema: ela é definida
 // em `prisma.config.ts` (lida de DATABASE_URL no .env).
@@ -65,6 +65,21 @@ enum InterestStatus {
   WITHDRAWN // produtor retirou a oferta
 }
 
+// Máquina de estados em apps/api/src/domain/orderRules.ts (quem pode o quê).
+enum OrderStatus {
+  PENDING // comprador pediu pelo catálogo; aguarda o produtor
+  ACCEPTED // produtor aceitou (estoque baixado) ou veio de oferta aceita
+  REJECTED // produtor recusou
+  READY // pronto para retirada/entrega
+  COMPLETED // concluído
+  CANCELLED // cancelado (estoque devolvido, se tinha sido baixado)
+}
+
+enum DeliveryMethod {
+  DELIVERY
+  PICKUP
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String   @db.VarChar(120)
@@ -81,10 +96,13 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  producerProfile ProducerProfile?
-  products        Product[]
-  demands         Demand[]
-  interests       DemandInterest[]
+  producerProfile  ProducerProfile?
+  products         Product[]
+  demands          Demand[]
+  interests        DemandInterest[]
+  ordersAsBuyer    Order[]          @relation("OrderBuyer")
+  ordersAsProducer Order[]          @relation("OrderProducer")
+  orderEvents      OrderEvent[]
 
   @@index([role])
   @@index([state, city])
@@ -137,6 +155,7 @@ model Product {
   category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images    ProductImage[]
   interests DemandInterest[]
+  orders    Order[]
 
   @@index([status, categoryId])
   @@index([producerId, status])
@@ -196,8 +215,56 @@ model DemandInterest {
   demand   Demand   @relation(fields: [demandId], references: [id], onDelete: Restrict)
   producer User     @relation(fields: [producerId], references: [id], onDelete: Restrict)
   product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  order    Order?
 
   // Um produtor tem no máximo uma oferta por demanda (pode editá-la ou retirá-la).
   @@unique([demandId, producerId])
   @@index([producerId, status])
+}
+
+// Pedido: nasce de um produto do catálogo (productId) ou de uma oferta aceita
+// (interestId). Nome, unidade e preço são copiados na criação para o pedido não
+// mudar se o anúncio for editado depois. totalPrice é calculado pela API.
+model Order {
+  id             String         @id @default(uuid()) @db.Uuid
+  buyerId        String         @db.Uuid
+  producerId     String         @db.Uuid
+  productId      String?        @db.Uuid
+  interestId     String?        @unique @db.Uuid // uma oferta gera no máximo um pedido
+  productName    String         @db.VarChar(120)
+  unit           Unit
+  quantity       Decimal        @db.Decimal(12, 3)
+  unitPrice      Decimal        @db.Decimal(12, 2)
+  totalPrice     Decimal        @db.Decimal(14, 2)
+  deliveryMethod DeliveryMethod
+  notes          String?        @db.VarChar(1000)
+  // true enquanto a quantidade estiver descontada do estoque do produto.
+  stockReserved  Boolean        @default(false)
+  status         OrderStatus    @default(PENDING)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  buyer    User            @relation("OrderBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  producer User            @relation("OrderProducer", fields: [producerId], references: [id], onDelete: Restrict)
+  product  Product?        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  interest DemandInterest? @relation(fields: [interestId], references: [id], onDelete: Restrict)
+  events   OrderEvent[]
+
+  @@index([buyerId, status])
+  @@index([producerId, status])
+}
+
+// Linha do tempo do pedido: cada mudança de status, quem fez e quando.
+model OrderEvent {
+  id        String      @id @default(uuid()) @db.Uuid
+  orderId   String      @db.Uuid
+  status    OrderStatus
+  actorId   String      @db.Uuid
+  note      String?     @db.VarChar(500)
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User  @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
 }

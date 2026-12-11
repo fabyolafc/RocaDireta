@@ -12,6 +12,7 @@ import { todayIso } from '../src/utils/date.js'
 import { createTokenService } from '../src/utils/token.js'
 import { CATEGORIES, TEST_SECRET, createInMemoryProductRepository, createInMemoryUserRepository } from './helpers.js'
 import { createInMemoryDemandRepository } from './inMemoryDemands.js'
+import { createInMemoryOrderRepository } from './inMemoryOrders.js'
 import { finalTurn, toolTurn } from './scriptedLlm.js'
 
 const PORT = Number(process.env.E2E_API_PORT ?? 3334)
@@ -51,12 +52,14 @@ const fakeLlm: LlmClient = async (request) => {
 const users = createInMemoryUserRepository()
 const products = createInMemoryProductRepository(users)
 const demands = createInMemoryDemandRepository({ users, products, categories: Object.values(CATEGORIES) })
+const orders = createInMemoryOrderRepository({ users, products, demands })
 
 const app = createApp({
   webOrigin: WEB_ORIGIN,
   users,
   products,
   demands,
+  orders,
   tokens: createTokenService(TEST_SECRET, '1h'),
   today: todayIso,
   llm: fakeLlm,

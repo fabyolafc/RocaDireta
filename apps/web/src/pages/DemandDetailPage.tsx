@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { ContactCard } from '../components/ContactCard'
+import { OfferOrderPanel } from '../components/OfferOrderPanel'
 import { SelectField, TextField } from '../components/FormField'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
@@ -235,6 +236,11 @@ function OffersList({
               {offer.contact && (
                 <div className="mt-3">
                   <ContactCard contact={offer.contact} title="Contato do produtor" />
+                  {offer.status === 'ACCEPTED' && (
+                    <div className="mt-3">
+                      <OfferOrderPanel interestId={offer.id} />
+                    </div>
+                  )}
                 </div>
               )}
             </li>

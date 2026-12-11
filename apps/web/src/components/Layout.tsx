@@ -23,6 +23,9 @@ export function Layout() {
             </NavLink>
             {status === 'authenticated' && user ? (
               <>
+                <NavLink to="/pedidos" className={navLinkClass}>
+                  Pedidos
+                </NavLink>
                 <NavLink to="/assistente" className={navLinkClass}>
                   Assistente
                 </NavLink>
