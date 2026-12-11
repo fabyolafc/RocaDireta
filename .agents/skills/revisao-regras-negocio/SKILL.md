@@ -64,6 +64,24 @@ seções pertinentes antes de revisar e cite a seção no achado.
   português (ex.: `meu-mcp-server`), siga o padrão local e só registre como
   dúvida.
 
+### 4. Profundidade: o que uma pessoa sênior também apontaria
+
+Depois das 3 listas acima, revise o código e a documentação tocados procurando:
+
+- caso de borda sem tratamento (lista vazia, valor zero, texto muito longo,
+  campo opcional ausente);
+- cenário negativo sem teste;
+- mensagem de erro ou texto da interface confuso para quem usa;
+- nome de função, variável ou arquivo que não diz o que faz;
+- duplicação que vai divergir com o tempo;
+- comentário, README ou documentação desatualizados em relação ao código;
+- número ou afirmação no README sem fonte.
+
+Registre como **SUGESTÃO**, cada uma com `arquivo:linha`, o trecho citado e a
+mudança proposta. Traga **no máximo 5 sugestões** desta lista, das mais úteis
+para as menos úteis, e só as que tiverem evidência no código. Elogio não é
+achado. Se nada puder ser melhorado, escreva "Sem achados".
+
 ## Como classificar cada achado
 
 | Classe | Quando usar |
