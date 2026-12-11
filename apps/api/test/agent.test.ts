@@ -189,6 +189,7 @@ describe('loop do agente', () => {
     ['cercado com json', (j: string) => `\`\`\`json\n${j}\n\`\`\``],
     ['com caractere solto antes (visto no Gemini)', (j: string) => `.\`\`\`json\n${j}\n\`\`\``],
     ['cercado sem linguagem e CRLF', (j: string) => `\`\`\`\r\n${j}\r\n\`\`\``],
+    ['JSON puro com ponto solto antes (visto no Gemini)', (j: string) => `.${j}`],
   ])('resposta final em bloco de código (%s) é aceita e validada', async (_label, wrap) => {
     let productId = ''
     const { llm } = scriptedLlm([
@@ -220,7 +221,9 @@ describe('loop do agente', () => {
     expect(parseJsonText('```json\n{"a":1}\n```')).toEqual({ a: 1 })
     expect(parseJsonText('.```json\n{"a":1}\n```\n')).toEqual({ a: 1 })
     expect(parseJsonText('```json\n{"a":\n```')).toBeUndefined()
-    expect(parseJsonText('Resposta: {"a":1}')).toBeUndefined()
+    expect(parseJsonText('.{"a":1}')).toEqual({ a: 1 })
+    expect(parseJsonText('Aqui está a resposta completa pedida: {"a":1}')).toBeUndefined()
+    expect(parseJsonText('.{"a":1} e um texto depois')).toBeUndefined()
     expect(parseJsonText('```json\n{"a":1}\n```\ne mais um texto depois')).toBeUndefined()
   })
 
