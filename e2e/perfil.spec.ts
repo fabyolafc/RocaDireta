@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { createBuyer, createProducer, createProduct, login } from './support'
+import { accountMenuButton, createBuyer, createProducer, createProduct, login } from './support'
 
 // Critérios em specs/perfil-conversas.md
 
@@ -17,7 +17,9 @@ test('PERF-01: comprador edita nome, telefone e cidade na própria conta', async
   await page.getByRole('button', { name: 'Salvar alterações' }).click()
 
   await expect(page.getByText('Dados atualizados.')).toBeVisible()
-  await expect(page.getByText('Restaurante Renovado', { exact: true })).toBeVisible()
+  await expect(page.getByRole('main').getByText('Restaurante Renovado', { exact: true })).toBeVisible()
+  // A navbar também mostra o nome novo, no botão do perfil.
+  await expect(accountMenuButton(page)).toContainText('Restaurante Renovado')
   await expect(page.getByText('Campinas – SP')).toBeVisible()
   await expect(page.getByText('(31) 98888-7777')).toBeVisible()
 })

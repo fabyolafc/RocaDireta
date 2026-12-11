@@ -9,6 +9,7 @@
 | NAV-03 | A página inicial deve mostrar os produtos mais recentes do catálogo real (sem dados inventados), e a busca dela deve levar ao catálogo já filtrado. | `e2e/navegacao.spec.ts` |
 | NAV-04 | O sistema deve oferecer um link "Pular para o conteúdo" e foco visível em todos os elementos operáveis por teclado. | revisão manual |
 | NAV-05 | O sistema deve mostrar "Início" como primeiro link do menu e abrir o assistente de IA por um botão flutuante no canto inferior da tela, presente em todas as páginas menos na do próprio assistente. | `e2e/assistente.spec.ts` (abre pelo botão) |
+| NAV-06 | Com sessão, a navbar deve mostrar a foto e o nome do perfil num botão que abre "Acessar conta" e "Sair"; o menu fecha com Esc (devolvendo o foco ao botão), com clique fora e ao trocar de página. | `e2e/navegacao.spec.ts` |
 
 ## Cenários (BDD)
 

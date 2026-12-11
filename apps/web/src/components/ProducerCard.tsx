@@ -60,7 +60,7 @@ export function ProducerCard({ product }: { product: Product }) {
           {error && <Alert tone="error">{error}</Alert>}
           {user?.role === 'BUYER' && (
             <Button variant="secondary" onClick={askProducer} loading={opening}>
-              Tirar dúvida com o produtor
+              Converse com o vendedor
             </Button>
           )}
           {!user && (
@@ -68,7 +68,7 @@ export function ProducerCard({ product }: { product: Product }) {
               <Link to="/entrar" state={{ from: `/produtos/${product.id}` }} className="font-semibold text-green-800 underline">
                 Entre
               </Link>{' '}
-              como comprador para tirar dúvidas com o produtor antes de pedir.
+              como comprador para conversar com o vendedor antes de pedir.
             </p>
           )}
         </div>

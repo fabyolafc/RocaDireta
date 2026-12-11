@@ -41,6 +41,12 @@ test('PERF-03 e PERF-04: produtor se cadastra com foto e slogan, que aparecem no
   const producerCard = page.getByRole('region', { name: 'Sobre o produtor' })
   await expect(producerCard.getByText('“Colhido hoje, na sua mesa amanhã”')).toBeVisible()
   await expect(producerCard.locator(`img[src="${src}"]`)).toBeVisible()
+
+  // No cartão do catálogo, a foto do vendedor aparece junto com o nome.
+  await page.goto('/produtos?q=Couve%20da%20Foto')
+  const card = page.getByRole('link', { name: /Couve da Foto/ })
+  await expect(card.getByText('Vendido por Ana')).toBeVisible()
+  await expect(card.locator(`img[src="${src}"]`)).toBeVisible()
 })
 
 test('PERF-03: foto trocada e removida em Minha conta', async ({ page, request }) => {

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { createBuyer, login } from './support'
+import { accountMenuButton, createBuyer, login, logout } from './support'
 
 // Critérios em specs/navegacao.md
 
@@ -47,4 +47,27 @@ test('NAV-03: página inicial mostra produtos reais do catálogo e a busca leva 
   await page.getByLabel('O que você procura?').press('Enter')
   await expect(page).toHaveURL(/\/produtos\?q=alface$/)
   await expect(page.getByLabel('Buscar produto')).toHaveValue('alface')
+})
+
+test('NAV-06: o nome do perfil na navbar abre "Acessar conta" e "Sair"', async ({ page, request }) => {
+  const buyer = await createBuyer(request, 'Padaria do Menu')
+  await login(page, buyer.email)
+
+  const account = accountMenuButton(page)
+  await expect(account).toContainText('Padaria do Menu')
+  await expect(page.getByRole('link', { name: 'Acessar conta' })).toHaveCount(0)
+
+  await account.click()
+  await expect(account).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('link', { name: 'Acessar conta' })).toHaveCount(0)
+  await expect(account).toBeFocused()
+
+  await account.click()
+  await page.getByRole('link', { name: 'Acessar conta' }).click()
+  await expect(page).toHaveURL(/\/minha-conta$/)
+  await expect(page.getByRole('link', { name: 'Acessar conta' })).toHaveCount(0)
+
+  await logout(page)
+  await expect(page.getByRole('link', { name: 'Entrar' }).first()).toBeVisible()
 })

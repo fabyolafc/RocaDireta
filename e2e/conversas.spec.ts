@@ -17,7 +17,7 @@ test('CONV-01 e CONV-02: comprador tira dúvida antes do pedido e o produtor res
   // CONV-01: pela página do produto, sem criar pedido.
   await login(page, buyer.email)
   await page.goto(`/produtos/${productId}`)
-  await page.getByRole('button', { name: 'Tirar dúvida com o produtor' }).click()
+  await page.getByRole('button', { name: 'Converse com o vendedor' }).click()
   await expect(page).toHaveURL(/\/conversas\/[0-9a-f-]+$/)
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await page.getByLabel('Sua mensagem').fill('O mel é de qual florada?')
@@ -43,6 +43,6 @@ test('CONV-03: visitante é convidado a entrar para tirar dúvida', async ({ pag
   const productId = await createProduct(request, producer.token, `Queijo ${Date.now()}`)
 
   await page.goto(`/produtos/${productId}`)
-  await expect(page.getByRole('button', { name: 'Tirar dúvida com o produtor' })).toHaveCount(0)
-  await expect(page.getByText(/para tirar dúvidas com o produtor antes de pedir/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Converse com o vendedor' })).toHaveCount(0)
+  await expect(page.getByText(/para conversar com o vendedor antes de pedir/)).toBeVisible()
 })

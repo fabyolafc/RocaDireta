@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { PASSWORD, createBuyer, createProducer, login, uniqueEmail } from './support'
+import { PASSWORD, accountMenuButton, createBuyer, createProducer, login, uniqueEmail } from './support'
 
 // Critérios em specs/autenticacao.md
 
@@ -25,7 +25,7 @@ test('AUT-01: quem compra se cadastra, escolhe a cidade da UF, vai para o login 
   await page.getByRole('button', { name: 'Entrar' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+  await expect(accountMenuButton(page)).toBeVisible()
 })
 
 test('AUT-02: cadastro de produtor sem nome da propriedade é recusado', async ({ page }) => {
@@ -50,7 +50,7 @@ test('AUT-03: senha errada mostra erro genérico e não entra', async ({ page, r
   await page.getByRole('button', { name: 'Entrar' }).click()
 
   await expect(page.getByText('E-mail ou senha inválidos.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Sair' })).toHaveCount(0)
+  await expect(accountMenuButton(page)).toHaveCount(0)
 })
 
 test('AUT-04: área logada sem sessão leva para entrar e, depois do login, volta para ela', async ({ page, request }) => {

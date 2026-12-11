@@ -12,6 +12,17 @@
 
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-bounce-dot: bounce-dot 1.2s ease-in-out infinite;
+  /* Aproximação lenta da foto do topo da página inicial. */
+  --animate-hero-zoom: hero-zoom 18s ease-out both;
+
+  @keyframes hero-zoom {
+    from {
+      transform: scale(1.08);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
 
   @keyframes fade-up {
     from {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import { useAuth } from '../contexts/authContext'
@@ -111,6 +111,101 @@ function AssistantFab() {
   )
 }
 
+/**
+ * Botão com a foto e o nome do perfil; ao clicar, mostra "Acessar conta" e
+ * "Sair". Fecha com Esc, com clique fora e ao trocar de página (o `key` com a
+ * rota recria o componente).
+ */
+function AccountMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const panelId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    const onPointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [open])
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={`${user.name}, menu da conta`}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex max-w-56 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 ${
+          open ? 'bg-green-50 text-green-900 ring-1 ring-green-200' : 'text-stone-800 hover:bg-stone-100'
+        }`}
+      >
+        <UserAvatar avatarId={user.avatarId} name={user.name} />
+        <span className="truncate">{user.name}</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 20 20"
+          className={`h-4 w-4 shrink-0 fill-current text-stone-500 transition-transform ${open ? 'rotate-180' : ''}`}
+        >
+          <path d="M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z" />
+        </svg>
+      </button>
+
+      {open && (
+        <div
+          id={panelId}
+          className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl shadow-stone-900/10"
+        >
+          <div className="flex items-center gap-3 border-b border-stone-100 bg-cream px-4 py-3">
+            <UserAvatar avatarId={user.avatarId} name={user.name} className="size-10 text-base" />
+            <span className="min-w-0">
+              <span className="block truncate font-semibold text-stone-900">{user.name}</span>
+              <span className="block truncate text-xs text-stone-500">{ROLE_LABELS[user.role]}</span>
+            </span>
+          </div>
+          <ul className="p-1.5">
+            <li>
+              <Link
+                to="/minha-conta"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-stone-800 hover:bg-green-50 hover:text-green-900"
+              >
+                <span aria-hidden="true">👤</span> Acessar conta
+              </Link>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onLogout()
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-red-700 hover:bg-red-50"
+              >
+                <span aria-hidden="true">↩</span> Sair
+              </button>
+            </li>
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Ano do rodapé, calculado uma vez ao carregar o site. */
 const CURRENT_YEAR = new Date().getFullYear()
 
@@ -174,24 +269,7 @@ export function Layout() {
           <div className="hidden items-center gap-2 lg:flex">
             {signedIn ? (
               <>
-                <NavLink
-                  to="/minha-conta"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-medium transition ${
-                      isActive ? 'bg-green-50 text-green-900 ring-1 ring-green-200' : 'text-stone-700 hover:bg-stone-100'
-                    }`
-                  }
-                >
-                  <UserAvatar avatarId={signedIn.avatarId} name={signedIn.name} />
-                  Minha conta
-                </NavLink>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="rounded-full px-3 py-2 text-sm font-medium text-stone-500 transition hover:bg-red-50 hover:text-red-700"
-                >
-                  Sair
-                </button>
+                <AccountMenu user={signedIn} onLogout={logout} key={pathname} />
               </>
             ) : (
               <>
@@ -255,7 +333,7 @@ export function Layout() {
                 <>
                   <li>
                     <NavLink to="/minha-conta" className={mobileLink}>
-                      Minha conta
+                      Acessar conta
                     </NavLink>
                   </li>
                   <li className="mt-2 border-t border-stone-100 pt-2">

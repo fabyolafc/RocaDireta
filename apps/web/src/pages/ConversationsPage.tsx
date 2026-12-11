@@ -39,7 +39,7 @@ export function ConversationsPage() {
             'Quando um comprador tirar uma dúvida sobre seus produtos, ela aparece aqui.'
           ) : (
             <>
-              Na página de um produto, toque em <strong>Tirar dúvida com o produtor</strong>.{' '}
+              Na página de um produto, toque em <strong>Converse com o vendedor</strong>.{' '}
               <Link to="/produtos" className="font-semibold text-green-800 underline">
                 Ver produtos
               </Link>

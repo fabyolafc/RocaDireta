@@ -134,7 +134,16 @@ export async function login(page: Page, email: string) {
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+  await expect(accountMenuButton(page)).toBeVisible()
+}
+
+/** Botão da navbar com a foto e o nome do perfil (abre "Acessar conta" e "Sair"). */
+export const accountMenuButton = (page: Page) => page.getByRole('button', { name: /menu da conta$/ })
+
+export async function logout(page: Page) {
+  await accountMenuButton(page).click()
+  await page.getByRole('button', { name: 'Sair' }).click()
+  await expect(accountMenuButton(page)).toHaveCount(0)
 }
 
 function pngChunk(type: string, data: Buffer) {

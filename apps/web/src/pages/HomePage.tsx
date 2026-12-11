@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
+import heroLarge from '../assets/campo-colheita-1672.webp'
+import heroSmall from '../assets/campo-colheita-900.webp'
 import { DemandCard } from '../components/DemandCard'
 import { ProductCard } from '../components/ProductCard'
 import { ProductGridSkeleton } from '../components/StateViews'
@@ -32,7 +34,6 @@ const HIGHLIGHTS = [
   ['📦', 'Pedido acompanhado', 'Do aceite à entrega, cada etapa fica registrada no pedido.'],
 ] as const
 
-const HERO_TILES = ['🥬', '🍅', '🥚', '🍯', '🌽', '🧀', '🥕', '🍓', '🌾'] as const
 
 function Steps({ title, steps, tone }: { title: string; steps: readonly (readonly [string, string])[]; tone: 'green' | 'amber' }) {
   const number = tone === 'green' ? 'bg-green-800 text-white' : 'bg-amber-400 text-amber-950'
@@ -186,24 +187,35 @@ export function HomePage() {
 
   return (
     <div className="flex flex-col gap-16">
-      <section className="relative -mx-4 -mt-8 overflow-hidden bg-gradient-to-br from-green-950 via-green-900 to-emerald-700 px-4 py-14 text-white sm:mx-0 sm:mt-0 sm:rounded-[2rem] sm:px-10 sm:py-16 lg:py-20">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-amber-300/25 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-lime-300/20 blur-3xl" />
+      <section className="relative -mx-4 -mt-8 flex min-h-[34rem] items-center overflow-hidden bg-green-950 px-4 pb-24 pt-14 text-white sm:mx-0 sm:mt-0 sm:rounded-[2rem] sm:px-10 lg:min-h-[38rem] lg:pb-28">
+        {/* Foto decorativa de fundo: o texto ao lado já diz tudo, por isso alt vazio. */}
+        <img
+          src={heroLarge}
+          srcSet={`${heroSmall} 900w, ${heroLarge} 1672w`}
+          sizes="(min-width: 1152px) 1152px, 100vw"
+          alt=""
+          fetchPriority="high"
+          decoding="async"
+          className="animate-hero-zoom absolute inset-0 h-full w-full object-cover object-[70%_center]"
+        />
+        {/* Degradês para o texto ficar legível sobre a foto, em qualquer largura. */}
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-green-950/95 via-green-950/75 to-green-950/10" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-green-950/80 to-transparent" />
 
-        <div className="relative grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
-          <div className="animate-fade-up">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium ring-1 ring-white/20">
+        <div className="relative w-full">
+          <div className="animate-fade-up max-w-2xl">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-sm font-medium ring-1 ring-white/25 backdrop-blur-md">
               <span aria-hidden="true">🌱</span> Do produtor para quem compra
             </p>
-            <h1 className="text-balance text-4xl font-extrabold leading-[1.1] sm:text-5xl lg:text-6xl">
-              Comida fresca, direto de quem planta.
+            <h1 className="text-balance text-4xl font-extrabold leading-[1.05] tracking-tight drop-shadow-sm sm:text-5xl lg:text-7xl">
+              Comida fresca, <span className="bg-gradient-to-r from-amber-200 to-amber-400 bg-clip-text text-transparent">direto de quem planta.</span>
             </h1>
-            <p className="mt-5 max-w-xl text-balance text-lg text-green-50/90">
+            <p className="mt-5 max-w-xl text-balance text-lg text-green-50/95 drop-shadow-sm">
               Produtores anunciam o que colheram. Restaurantes, mercados e famílias encontram, conversam e fazem o
               pedido sem intermediário.
             </p>
 
-            <form onSubmit={handleSearch} role="search" className="mt-8 flex max-w-xl gap-2 rounded-2xl bg-white p-2 shadow-xl shadow-green-950/30">
+            <form onSubmit={handleSearch} role="search" className="mt-8 flex max-w-xl gap-2 rounded-2xl bg-white/95 p-2 shadow-2xl shadow-green-950/40 ring-1 ring-white/40 backdrop-blur">
               <label htmlFor="home-search" className="sr-only">
                 O que você procura?
               </label>
@@ -249,26 +261,12 @@ export function HomePage() {
             </div>
           </div>
 
-          <div aria-hidden="true" className="hidden lg:block">
-            <div className="grid rotate-3 grid-cols-3 gap-3 rounded-[2rem] bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur-sm">
-              {HERO_TILES.map((emoji, i) => (
-                <span
-                  key={emoji}
-                  className={`flex aspect-square items-center justify-center rounded-2xl text-5xl shadow-lg ${
-                    i % 2 === 0 ? 'bg-white' : 'bg-amber-100'
-                  }`}
-                >
-                  {emoji}
-                </span>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
-      <ul className="-mt-8 grid gap-3 sm:grid-cols-3">
+      <ul className="relative z-10 -mt-28 grid gap-3 sm:mx-6 sm:grid-cols-3 lg:-mt-32">
         {HIGHLIGHTS.map(([icon, title, text]) => (
-          <li key={title} className="flex gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm">
+          <li key={title} className="flex gap-3 rounded-2xl border border-white/60 bg-white/90 p-4 shadow-xl shadow-green-950/10 backdrop-blur-md">
             <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-2xl">
               {icon}
             </span>

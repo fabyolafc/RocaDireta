@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Product } from '../types/product'
 import { formatPricePerUnit, formatQuantity } from '../utils/format'
 import { ProductPhoto } from './ProductPhoto'
+import { UserAvatar } from './UserAvatar'
 
 export function ProductCard({ product }: { product: Product }) {
   return (
@@ -30,15 +31,20 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="text-lg font-semibold leading-snug text-stone-900">{product.name}</span>
           <span className="text-xl font-bold text-green-800">{formatPricePerUnit(product.price, product.unit)}</span>
           <span className="text-sm text-stone-500">Disponível: {formatQuantity(product.quantity, product.unit)}</span>
-          <span className="mt-auto flex items-center gap-2 border-t border-stone-100 pt-3 text-sm text-stone-600">
-            <span
-              aria-hidden="true"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-50 text-xs font-bold text-green-800"
-            >
-              {(product.producer.farmName ?? 'P').charAt(0).toUpperCase()}
-            </span>
-            <span className="min-w-0 truncate">
-              {product.producer.farmName ?? 'Produtor'} · {product.producer.city}–{product.producer.state}
+          <span className="mt-auto flex items-center gap-2.5 border-t border-stone-100 pt-3">
+            <UserAvatar
+              avatarId={product.producer.avatarId}
+              name={product.producer.firstName}
+              className="size-9 text-sm ring-2 ring-white shadow-sm"
+            />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-semibold text-stone-800">
+                Vendido por {product.producer.firstName}
+              </span>
+              <span className="block truncate text-xs text-stone-500">
+                {product.producer.farmName ? `${product.producer.farmName} · ` : ''}
+                {product.producer.city}–{product.producer.state}
+              </span>
             </span>
           </span>
           {product.pickupAvailable && <span className="text-xs font-medium text-stone-500">Aceita retirada no local</span>}

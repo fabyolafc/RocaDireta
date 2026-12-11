@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { API, PASSWORD, createBuyer, login } from './support'
+import { API, PASSWORD, accountMenuButton, createBuyer, login, logout } from './support'
 
 // Critérios em specs/senha.md
 // O servidor de e2e guarda os e-mails em memória; a rota /__test__/last-email
@@ -41,10 +41,10 @@ test('SEN-01 a SEN-03: esqueci a senha, recebo o link, troco e o link não vale 
   await page.getByLabel('E-mail').fill(buyer.email)
   await page.getByLabel('Senha').fill(NEW_PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
+  await expect(accountMenuButton(page)).toBeVisible()
 
   // Mesmo link de novo: recusado, com opção de pedir outro.
-  await page.getByRole('button', { name: 'Sair' }).click()
+  await logout(page)
   await page.goto(link)
   await page.getByLabel('Nova senha', { exact: true }).fill('mais-uma-senha-789')
   await page.getByLabel('Confirme a nova senha').fill('mais-uma-senha-789')
