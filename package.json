@@ -18,7 +18,8 @@
     "db:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
-    "agents:sync": "node .agents/sync.mjs"
+    "agents:sync": "node .agents/sync.mjs",
+    "test:api": "npm run test -w api"
   },
   "devDependencies": {
     "prisma": "^7.10.0"

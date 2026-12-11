@@ -1,28 +1,87 @@
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3333'
 
-export class HttpError extends Error {
-  status: number
+export interface ApiErrorDetail {
+  path: string
+  message: string
+}
 
-  constructor(status: number, message: string) {
+/** Erro devolvido pela API no formato { error: { code, message, details } }. */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly details: ApiErrorDetail[]
+
+  constructor(status: number, code: string, message: string, details: ApiErrorDetail[] = []) {
     super(message)
-    this.name = 'HttpError'
+    this.name = 'ApiError'
     this.status = status
+    this.code = code
+    this.details = details
+  }
+
+  /** Mensagens de validação indexadas pelo caminho do campo (ex.: "email"). */
+  fieldErrors(): Record<string, string> {
+    return Object.fromEntries(this.details.map((d) => [d.path, d.message]))
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-    ...init,
-  })
+let authToken: string | null = null
+let onUnauthorized: (() => void) | null = null
 
-  if (!response.ok) {
-    throw new HttpError(response.status, `Request to ${path} failed`)
+export function setAuthToken(token: string | null): void {
+  authToken = token
+}
+
+/** Chamado quando uma requisição autenticada recebe 401 (sessão expirada). */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler
+}
+
+function isErrorBody(
+  value: unknown,
+): value is { error: { code: string; message: string; details?: ApiErrorDetail[] } } {
+  if (typeof value !== 'object' || value === null || !('error' in value)) return false
+  const error = (value as { error: unknown }).error
+  return typeof error === 'object' && error !== null && 'message' in error
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  if (authToken) headers.Authorization = `Bearer ${authToken}`
+
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Não foi possível conectar. Verifique sua internet.')
   }
 
-  return response.json() as Promise<T>
+  const data: unknown = response.status === 204 ? null : await response.json().catch(() => null)
+
+  if (!response.ok) {
+    if (response.status === 401 && authToken) onUnauthorized?.()
+    if (isErrorBody(data)) {
+      throw new ApiError(
+        response.status,
+        data.error.code,
+        data.error.message,
+        data.error.details ?? [],
+      )
+    }
+    throw new ApiError(response.status, 'UNKNOWN', 'Algo deu errado. Tente novamente.')
+  }
+
+  return data as T
 }
 
 export const httpClient = {
-  get: <T>(path: string) => request<T>(path),
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body: unknown) => request<T>('POST', path, body),
+  patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
+  delete: <T>(path: string) => request<T>('DELETE', path),
 }

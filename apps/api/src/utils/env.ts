@@ -1,20 +1,40 @@
-import 'dotenv/config'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import dotenv from 'dotenv'
 import { z } from 'zod'
+
+// O .env fica na raiz do monorepo. Este arquivo está em apps/api/src/utils
+// (ou apps/api/dist/utils após o build): quatro níveis acima é a raiz.
+// Em testes o .env real é ignorado, e as variáveis vêm do vitest.config.ts.
+// Em produção as variáveis vêm da plataforma; a ausência do arquivo é normal.
+if (process.env.NODE_ENV !== 'test') {
+  const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
+  dotenv.config({ path: resolve(rootDir, '.env'), quiet: true })
+}
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
   WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  DATABASE_URL: z.string().min(1),
+  JWT_SECRET: z.string().min(32, 'deve ter pelo menos 32 caracteres'),
+  // Formato aceito pelo jose: número + unidade (s, m, h, d). Ex.: 15m, 8h.
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(/^\d+[smhd]$/, 'use número + s|m|h|d, ex.: 8h')
+    .default('8h'),
 })
 
 const parsed = envSchema.safeParse(process.env)
 
 if (!parsed.success) {
-  const missing = parsed.error.issues
-    .map((issue) => issue.path.join('.'))
+  // Só os nomes e o motivo: nunca o valor, que pode ser um segredo.
+  const problems = parsed.error.issues
+    .map((issue) => `${issue.path.join('.')} (${issue.message})`)
     .join(', ')
   // eslint-disable-next-line no-console
-  console.error(`Configuração inválida de ambiente. Variáveis com problema: ${missing}`)
+  console.error(`Configuração inválida de ambiente. Variáveis com problema: ${problems}`)
   process.exit(1)
 }
 

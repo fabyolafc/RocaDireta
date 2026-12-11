@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: API e Web (typecheck, testes, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Valor fictício: prisma.config.ts lê DATABASE_URL, mas nenhum passo
+      # do CI se conecta ao banco. Os testes da API usam repositórios em memória.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validar schema e gerar Prisma Client
+        run: |
+          npm run db:validate
+          npm run db:generate
+
+      - name: Typecheck da API
+        run: npm run typecheck:api
+
+      - name: Testes da API
+        run: npm run test:api
+
+      - name: Build da API
+        run: npm run build:api
+
+      - name: Lint do frontend
+        run: npm run lint:web
+
+      - name: Build do frontend
+        run: npm run build:web
+
+  mcp-server:
+    name: Servidor MCP (testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: meu-mcp-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: meu-mcp-server/package-lock.json
+
+      - run: npm ci
+      - run: npm test
