@@ -621,6 +621,15 @@ use em conta real e não rode o seed num ambiente aberto ao público sem trocá-
 - **Hooks (Husky)**, instalados por `npm install`:
   - `pre-commit` roda `npm run verify` (lint do frontend e typecheck de API e web, cerca de 30 s);
   - `commit-msg` exige Conventional Commits (`tipo(escopo): descrição`), validado por `scripts/check-commit-msg.mjs`.
+- **Revisão automática:** o workflow `.github/workflows/review.yml` roda em cada
+  PR o script `scripts/review-pr.mjs`, que monta as instruções do subagente
+  `revisor` e da skill `revisao-regras-negocio`, manda ao Gemini o diff e o
+  conteúdo atual dos arquivos tocados e posta o resultado como comentário. O
+  modelo não tem ferramentas nem escrita; o diff vai marcado como dado. Sem
+  `AI_API_KEY` ou com o provedor fora do ar, a revisão é pulada com aviso, sem
+  travar a PR. Teste local sem postar:
+  `PR_NUMBER=1 REVIEW_DRY_RUN=1 node --env-file=.env scripts/review-pr.mjs`.
+- **Scan de segredos:** o job `segredos` do CI roda o gitleaks nos commits.
 - **ADRs** em `docs/adr/`. A primeira registra o loop manual do agente e o
   matching determinístico.
 
