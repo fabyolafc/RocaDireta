@@ -7,7 +7,7 @@ pequenos comércios, combinando oferta publicada pelo produtor e demanda publica
 pelo comprador, com negociação, pedidos, chat e assistência por IA.
 
 Etapas concluídas: **1 — Fundação**, **2 — Banco de dados**, **3 — Autenticação** e
-**5/6 — Produtos, categorias e busca pública**. (A Etapa 4, edição de perfil, foi
+**5/6 — Produtos, categorias e busca pública** e **7/8 — Demandas e ofertas**. (A Etapa 4, edição de perfil, foi
 adiada para depois da entrega de 17/12.) Catálogo, demandas, ofertas e o agente de IA são as próximas etapas — veja `CLAUDE.md`.
 
 ## Stack
@@ -209,6 +209,61 @@ Regras:
 `/produtos/:id`, `/meus-produtos` (ativar/desativar), `/meus-produtos/novo` e
 `/meus-produtos/:id/editar`.
 
+## Demandas e ofertas (Etapas 7 e 8)
+
+Todas as rotas exigem login.
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/demands` | logado | Demandas **abertas e no prazo** (filtros: `q`, `categoryId`, `state`, `city`, paginação). Mais urgentes primeiro. |
+| GET | `/demands/mine` | comprador | Demandas do próprio comprador, em qualquer status. |
+| POST | `/demands` | comprador | Publica demanda. |
+| GET | `/demands/:id` | logado* | Detalhe + `isOwner`, `myInterest` e, só para o dono, `interests`. *Encerrada/vencida: só dono e quem ofertou. |
+| PATCH | `/demands/:id` | dono | Edita campos (só se `OPEN`) **ou** encerra com `{ "status": "CLOSED" }`. |
+| DELETE | `/demands/:id` | dono | Cancela (não apaga). |
+| POST | `/demands/:id/interests` | produtor | Envia oferta. |
+| GET | `/demands/:id/interests` | dono | Compara ofertas (mais baratas primeiro). |
+| GET | `/interests/mine` | produtor | Ofertas do produtor, com a demanda. |
+| PATCH | `/interests/:id` | partes | Produtor: edita valores ou `WITHDRAWN`. Comprador: `ACCEPTED`/`REJECTED`. |
+
+**Máquinas de estado** (`apps/api/src/domain/demandRules.ts`, testadas isoladamente):
+
+| Objeto | Transição | Quem |
+|---|---|---|
+| Demanda | `OPEN → CLOSED` | comprador (encerrar) ou automático ao aceitar oferta |
+| Demanda | `OPEN → CANCELLED` | comprador |
+| Oferta | `PENDING → ACCEPTED` / `REJECTED` | comprador dono da demanda |
+| Oferta | `PENDING → WITHDRAWN` | produtor dono da oferta |
+| Oferta | `WITHDRAWN → PENDING` | produtor, reenviando (mesmo registro) |
+
+`CLOSED`, `CANCELLED`, `ACCEPTED` e `REJECTED` são finais. Qualquer outra transição → 409.
+
+Regras:
+- Demanda com `neededUntil` anterior a hoje (fuso de Brasília) continua `OPEN` no
+  banco, mas a API a marca `expired: true`: sai da listagem e não recebe nem aceita
+  ofertas.
+- Uma oferta por produtor e demanda (índice único no banco). Quantidade ofertada não
+  pode passar da pedida. Preço **acima** do máximo é permitido (negociação); o
+  frontend só avisa. `productId`, se enviado, precisa ser produto ativo do próprio
+  produtor.
+- **Privacidade:** produtores veem só a própria oferta; só o comprador dono vê todas.
+  O comprador nunca é identificado na listagem pública. **Nome, e-mail e telefone
+  das duas partes só são liberados depois do aceite, e só entre elas** — é assim
+  que o negócio se concretiza enquanto não há chat e pedidos.
+- **Aceite atômico:** numa transação, a oferta vira `ACCEPTED`, a demanda vira
+  `CLOSED` e as demais ofertas pendentes viram `REJECTED`. Os updates são
+  condicionais ao status atual: se dois aceites chegam juntos, só um passa (o outro
+  recebe 409). Encerrar ou cancelar a demanda também recusa as pendentes.
+- **Oferta editada durante a decisão:** o aceite envia `expectedUpdatedAt` (a versão
+  que o comprador viu). Se o produtor mudou valores depois, o aceite é recusado com
+  409 em vez de fechar negócio por um preço que o comprador não viu.
+- Para quem não é parte, demanda alheia e oferta alheia respondem 404.
+
+**Frontend:** `/demandas` (mural para produtores), `/demandas/:id` (comprador compara
+e decide; produtor envia/edita/retira a oferta), `/minhas-demandas`,
+`/minhas-demandas/nova` e `/minhas-ofertas`. Ainda não há tela para editar os
+campos de uma demanda (a API já permite).
+
 ## Testes e CI
 
 ```bash
@@ -231,7 +286,7 @@ npm run typecheck:api   # tsc --noEmit no backend
 
 ## Limitações conhecidas desta etapa
 
-- Ainda não há demandas, ofertas ou IA (próximas etapas do MVP). Pedidos, chat, avaliações e administração ficam para depois do Demo Day.
+- Ainda não há o agente de IA nem o matching (próxima etapa do MVP). Pedidos, chat, avaliações e administração ficam para depois do Demo Day.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
 - O endpoint `/health` é uma verificação simples de disponibilidade do

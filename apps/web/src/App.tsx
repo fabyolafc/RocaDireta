@@ -4,8 +4,13 @@ import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AccountPage } from './pages/AccountPage'
 import { CatalogPage } from './pages/CatalogPage'
+import { DemandDetailPage } from './pages/DemandDetailPage'
+import { DemandFormPage } from './pages/DemandFormPage'
+import { DemandsPage } from './pages/DemandsPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { MyDemandsPage } from './pages/MyDemandsPage'
+import { MyOffersPage } from './pages/MyOffersPage'
 import { MyProductsPage } from './pages/MyProductsPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { ProductFormPage } from './pages/ProductFormPage'
@@ -33,11 +38,18 @@ function App() {
         <Route path="produtos/:id" element={<ProductDetailPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="minha-conta" element={<AccountPage />} />
+          <Route path="demandas" element={<DemandsPage />} />
+          <Route path="demandas/:id" element={<DemandDetailPage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['BUYER']} />}>
+          <Route path="minhas-demandas" element={<MyDemandsPage />} />
+          <Route path="minhas-demandas/nova" element={<DemandFormPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['PRODUCER']} />}>
           <Route path="meus-produtos" element={<MyProductsPage />} />
           <Route path="meus-produtos/novo" element={<ProductFormPage />} />
           <Route path="meus-produtos/:id/editar" element={<ProductFormPage />} />
+          <Route path="minhas-ofertas" element={<MyOffersPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

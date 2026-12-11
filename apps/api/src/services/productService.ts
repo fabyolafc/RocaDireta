@@ -6,6 +6,7 @@ import type {
 } from '../schemas/product.js'
 import type { AuthContext } from '../types/auth.js'
 import type { Product } from '../types/product.js'
+import { todayIso } from '../utils/date.js'
 import { AppError, notFound } from '../utils/errors.js'
 
 const PRODUCT_NOT_FOUND = 'Produto não encontrado.'
@@ -16,12 +17,6 @@ function invalidCategory(): AppError {
   ])
 }
 
-// Data de hoje no fuso de Brasília (AAAA-MM-DD). Em UTC, um produto criado
-// às 22h sairia com a data de amanhã.
-const brazilDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
-function todayIso(): string {
-  return brazilDate.format(new Date())
-}
 
 export function createProductService(products: ProductRepository) {
   /**

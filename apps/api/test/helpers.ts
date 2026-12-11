@@ -11,6 +11,7 @@ import type { PublicUser, UserWithPassword } from '../src/types/auth.js'
 import type { Category, Page, Product } from '../src/types/product.js'
 import { conflict } from '../src/utils/errors.js'
 import { createTokenService } from '../src/utils/token.js'
+import { createInMemoryDemandRepository } from './inMemoryDemands.js'
 
 export const TEST_SECRET = 'test-secret-with-at-least-32-characters!!'
 
@@ -167,12 +168,27 @@ export function createInMemoryProductRepository(
   }
 }
 
-export function buildTestApp() {
+/** Data fixa "de hoje" nos testes, para que prazos não dependam do relógio real. */
+export const TEST_TODAY = '2026-12-11'
+
+export function buildTestApp(options: { today?: () => string } = {}) {
   const users = createInMemoryUserRepository()
   const products = createInMemoryProductRepository(users)
+  const demands = createInMemoryDemandRepository({
+    users,
+    products,
+    categories: Object.values(CATEGORIES),
+  })
   const tokens = createTokenService(TEST_SECRET, '15m')
-  const app = createApp({ webOrigin: 'http://localhost:5173', users, products, tokens })
-  return { app, users, products, tokens }
+  const app = createApp({
+    webOrigin: 'http://localhost:5173',
+    users,
+    products,
+    demands,
+    tokens,
+    today: options.today ?? (() => TEST_TODAY),
+  })
+  return { app, users, products, demands, tokens }
 }
 
 export const validBuyer = {

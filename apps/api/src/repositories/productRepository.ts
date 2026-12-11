@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 
 import type { ProductSearchInput } from '../schemas/product.js'
 import type { Category, Page, Product, ProductStatus, Unit } from '../types/product.js'
+import { dbDateToIso, isoDateToDb } from '../utils/date.js'
 
 export interface ProductWriteData {
   name: string
@@ -100,7 +101,7 @@ function toProduct(row: ProductRow): Product {
     quantity: row.quantity.toString(),
     unit: row.unit,
     price: row.price.toFixed(2),
-    availableDate: row.availableDate.toISOString().slice(0, 10),
+    availableDate: dbDateToIso(row.availableDate),
     deliveryAvailable: row.deliveryAvailable,
     pickupAvailable: row.pickupAvailable,
     status: row.status,
@@ -119,12 +120,11 @@ function toDbData(data: Partial<ProductWriteData>) {
   const { availableDate, ...rest } = data
   return {
     ...rest,
-    // Coluna DATE: meia-noite UTC do dia informado.
-    ...(availableDate ? { availableDate: new Date(`${availableDate}T00:00:00.000Z`) } : {}),
+        ...(availableDate ? { availableDate: isoDateToDb(availableDate) } : {}),
   }
 }
 
-function toPage<T>(items: T[], total: number, page: number, pageSize: number): Page<T> {
+export function toPage<T>(items: T[], total: number, page: number, pageSize: number): Page<T> {
   return { items, page, pageSize, total, totalPages: Math.ceil(total / pageSize) }
 }
 
@@ -160,7 +160,7 @@ export function createPrismaProductRepository(prisma: PrismaClient): ProductRepo
           quantity: data.quantity,
           unit: data.unit,
           price: data.price,
-          availableDate: new Date(`${data.availableDate}T00:00:00.000Z`),
+          availableDate: isoDateToDb(data.availableDate),
           deliveryAvailable: data.deliveryAvailable,
           pickupAvailable: data.pickupAvailable,
           status: data.status,

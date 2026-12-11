@@ -24,8 +24,21 @@ export function Layout() {
             {status === 'authenticated' && user ? (
               <>
                 {user.role === 'PRODUCER' && (
-                  <NavLink to="/meus-produtos" className={navLinkClass}>
-                    Meus produtos
+                  <>
+                    <NavLink to="/demandas" className={navLinkClass}>
+                      Demandas
+                    </NavLink>
+                    <NavLink to="/minhas-ofertas" className={navLinkClass}>
+                      Minhas ofertas
+                    </NavLink>
+                    <NavLink to="/meus-produtos" className={navLinkClass}>
+                      Meus produtos
+                    </NavLink>
+                  </>
+                )}
+                {user.role === 'BUYER' && (
+                  <NavLink to="/minhas-demandas" className={navLinkClass}>
+                    Minhas demandas
                   </NavLink>
                 )}
                 <NavLink to="/minha-conta" className={navLinkClass}>

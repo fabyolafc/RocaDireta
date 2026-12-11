@@ -40,12 +40,30 @@ export function AccountPage() {
           ))}
         </dl>
       </Card>
-      <Link
-        to={user.role === 'PRODUCER' ? '/meus-produtos' : '/produtos'}
-        className="mt-6 inline-block rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"
-      >
-        {user.role === 'PRODUCER' ? 'Gerenciar meus produtos' : 'Ver produtos do campo'}
-      </Link>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {(user.role === 'PRODUCER'
+          ? [
+              ['/demandas', 'Ver demandas de compradores'],
+              ['/meus-produtos', 'Gerenciar meus produtos'],
+            ]
+          : [
+              ['/minhas-demandas/nova', 'Publicar o que preciso'],
+              ['/produtos', 'Ver produtos do campo'],
+            ]
+        ).map(([to, label], index) => (
+          <Link
+            key={to}
+            to={to}
+            className={
+              index === 0
+                ? 'rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900'
+                : 'rounded-lg border border-stone-300 bg-white px-4 py-2.5 font-semibold text-stone-800 hover:bg-stone-100'
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
     </div>
   )
 }
