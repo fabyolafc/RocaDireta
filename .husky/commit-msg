@@ -1,0 +1,2 @@
+# Conventional Commits: tipo(escopo opcional): descrição
+node scripts/check-commit-msg.mjs "$1"

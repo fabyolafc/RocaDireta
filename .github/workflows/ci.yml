@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: API e Web (typecheck, testes, lint, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Valor fictício: prisma.config.ts lê DATABASE_URL, mas nenhum passo
+      # do CI se conecta ao banco. Os testes da API usam repositórios em memória.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validar schema e gerar Prisma Client
+        run: |
+          npm run db:validate
+          npm run db:generate
+
+      - name: Typecheck da API
+        run: npm run typecheck:api
+
+      - name: Testes da API
+        run: npm run test:api
+
+      - name: Build da API
+        run: npm run build:api
+
+      - name: Lint do frontend
+        run: npm run lint:web
+
+      - name: Build do frontend
+        run: npm run build:web
+
+  evals:
+    name: Evals do assistente de IA (modelo real)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: app
+    # Não roda em PR de fork: segredos não ficam disponíveis lá.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      AI_PROVIDER: anthropic
+      AI_MODEL: ${{ vars.AI_MODEL || 'claude-opus-5-5' }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      # Falha se o segredo não estiver configurado: o eval não pode "passar" pulando.
+      EVALS_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Gerar Prisma Client (tipos usados pela API)
+        run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Rodar evals
+        run: npm run evals:api
+
+  e2e:
+    name: E2E (Playwright, specs em specs/)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: app
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Gerar Prisma Client (tipos; o e2e não usa banco)
+        run: npm run db:generate
+
+      # O runner ubuntu-latest já traz o Google Chrome (channel "chrome").
+      - name: Testes ponta a ponta
+        run: npm run test:e2e
+
+      - name: Relatório em caso de falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  mcp-server:
+    name: Servidor MCP (testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: meu-mcp-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: meu-mcp-server/package-lock.json
+
+      - run: npm ci
+      - run: npm test

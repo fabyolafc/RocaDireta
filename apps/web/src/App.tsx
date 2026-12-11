@@ -1,16 +1,73 @@
+import { Link, Route, Routes } from 'react-router'
+
+import { Layout } from './components/Layout'
+import { ProtectedRoute } from './components/ProtectedRoute'
+import { AccountPage } from './pages/AccountPage'
+import { AssistantPage } from './pages/AssistantPage'
+import { CatalogPage } from './pages/CatalogPage'
+import { DemandDetailPage } from './pages/DemandDetailPage'
+import { DemandFormPage } from './pages/DemandFormPage'
+import { DemandsPage } from './pages/DemandsPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
+import { HomePage } from './pages/HomePage'
+import { LoginPage } from './pages/LoginPage'
+import { MyDemandsPage } from './pages/MyDemandsPage'
+import { MyOffersPage } from './pages/MyOffersPage'
+import { MyProductsPage } from './pages/MyProductsPage'
+import { ConversationPage } from './pages/ConversationPage'
+import { ConversationsPage } from './pages/ConversationsPage'
+import { OrderDetailPage } from './pages/OrderDetailPage'
+import { OrdersPage } from './pages/OrdersPage'
+import { ProductDetailPage } from './pages/ProductDetailPage'
+import { ProductFormPage } from './pages/ProductFormPage'
+import { RegisterPage } from './pages/RegisterPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
+
+function NotFoundPage() {
+  return (
+    <div className="py-12 text-center">
+      <h1 className="mb-2 text-2xl font-bold text-stone-900">Página não encontrada</h1>
+      <Link to="/" className="text-green-800 underline">
+        Voltar ao início
+      </Link>
+    </div>
+  )
+}
+
 function App() {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 px-4 text-center">
-      <h1 className="text-3xl font-semibold text-stone-900 sm:text-4xl">
-        RoçaDireta
-      </h1>
-      <p className="max-w-md text-balance text-stone-600">
-        Do produtor para quem compra.
-      </p>
-      <p className="text-sm text-stone-400">
-        Fundação do projeto em construção — Etapa 1.
-      </p>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="entrar" element={<LoginPage />} />
+        <Route path="cadastro" element={<RegisterPage />} />
+        <Route path="esqueci-senha" element={<ForgotPasswordPage />} />
+        <Route path="redefinir-senha" element={<ResetPasswordPage />} />
+        <Route path="produtos" element={<CatalogPage />} />
+        <Route path="produtos/:id" element={<ProductDetailPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="minha-conta" element={<AccountPage />} />
+          <Route path="demandas" element={<DemandsPage />} />
+          <Route path="demandas/:id" element={<DemandDetailPage />} />
+          <Route path="assistente" element={<AssistantPage />} />
+          <Route path="pedidos" element={<OrdersPage />} />
+          <Route path="pedidos/:id" element={<OrderDetailPage />} />
+          <Route path="conversas" element={<ConversationsPage />} />
+          <Route path="conversas/:id" element={<ConversationPage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['BUYER']} />}>
+          <Route path="minhas-demandas" element={<MyDemandsPage />} />
+          <Route path="minhas-demandas/nova" element={<DemandFormPage />} />
+        </Route>
+        <Route element={<ProtectedRoute roles={['PRODUCER']} />}>
+          <Route path="meus-produtos" element={<MyProductsPage />} />
+          <Route path="meus-produtos/novo" element={<ProductFormPage />} />
+          <Route path="meus-produtos/:id/editar" element={<ProductFormPage />} />
+          <Route path="minhas-ofertas" element={<MyOffersPage />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   )
 }
 
