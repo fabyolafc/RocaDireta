@@ -33,7 +33,13 @@ export interface Product {
   images: ProductImageRef[]
   producer: {
     id: string
+    /** Só o primeiro nome (o nome completo não é público). */
+    firstName: string
     farmName: string | null
+    productionType: string | null
+    /** Apresentação da propriedade escrita pelo produtor. */
+    about: string | null
+    memberSince: string
     city: string
     state: string
   }
@@ -65,6 +71,7 @@ export interface ProductSearchParams {
   q?: string
   categoryId?: string
   state?: string
+  city?: string
   delivery?: boolean
   sort?: ProductSort
   page?: number

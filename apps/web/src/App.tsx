@@ -13,6 +13,8 @@ import { LoginPage } from './pages/LoginPage'
 import { MyDemandsPage } from './pages/MyDemandsPage'
 import { MyOffersPage } from './pages/MyOffersPage'
 import { MyProductsPage } from './pages/MyProductsPage'
+import { ConversationPage } from './pages/ConversationPage'
+import { ConversationsPage } from './pages/ConversationsPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { OrdersPage } from './pages/OrdersPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
@@ -46,6 +48,8 @@ function App() {
           <Route path="assistente" element={<AssistantPage />} />
           <Route path="pedidos" element={<OrdersPage />} />
           <Route path="pedidos/:id" element={<OrderDetailPage />} />
+          <Route path="conversas" element={<ConversationsPage />} />
+          <Route path="conversas/:id" element={<ConversationPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['BUYER']} />}>
           <Route path="minhas-demandas" element={<MyDemandsPage />} />

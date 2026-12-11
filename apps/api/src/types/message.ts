@@ -1,6 +1,8 @@
 export interface MessageRecord {
   id: string
-  orderId: string
+  /** Exatamente um dos dois: chat de pedido ou conversa sobre produto. */
+  orderId: string | null
+  conversationId: string | null
   senderId: string
   content: string
   readAt: Date | null

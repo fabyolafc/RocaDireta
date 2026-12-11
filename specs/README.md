@@ -14,6 +14,7 @@ real) e, para regras que não aparecem na tela, os testes da API em
 | [pedidos.md](pedidos.md) | pedidos, estoque e histórico de status |
 | [chat.md](chat.md) | conversa entre comprador e produtor no pedido |
 | [fotos.md](fotos.md) | fotos dos produtos |
+| [perfil-conversas.md](perfil-conversas.md) | cidades por UF, edição da conta, quem vende e dúvida antes do pedido |
 | [navegacao.md](navegacao.md) | menu, página inicial e acessibilidade básica |
 | [assistente.md](assistente.md) | assistente de IA (consulta, nunca ação) |
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 
 import { authService } from '../services/authService'
 import { ApiError, setAuthToken, setUnauthorizedHandler } from '../services/httpClient'
-import type { AuthResponse, RegisterPayload, User } from '../types/auth'
+import type { AuthResponse, User } from '../types/auth'
 import { AuthContext, type AuthContextValue, type AuthStatus } from './authContext'
 
 // O token fica no localStorage para sobreviver a recarregamentos. O conteúdo
@@ -83,8 +83,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       sessionExpired,
       login: async (email, password) => startSession(await authService.login(email, password)),
-      register: async (payload: RegisterPayload) => startSession(await authService.register(payload)),
       logout: clearSession,
+      updateUser: setUser,
     }),
     [status, user, sessionExpired, startSession, clearSession],
   )

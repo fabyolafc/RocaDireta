@@ -2,6 +2,7 @@ import { createAnthropicLlm } from './ai/llm.js'
 import { createApp } from './app.js'
 import { createPrismaClient } from './lib/prisma.js'
 import { createPrismaDemandRepository } from './repositories/demandRepository.js'
+import { createPrismaConversationRepository } from './repositories/conversationRepository.js'
 import { createPrismaMessageRepository } from './repositories/messageRepository.js'
 import { createPrismaOrderRepository } from './repositories/orderRepository.js'
 import { createPrismaProductRepository } from './repositories/productRepository.js'
@@ -29,6 +30,7 @@ const app = createApp({
   demands: createPrismaDemandRepository(prisma),
   orders: createPrismaOrderRepository(prisma),
   messages: createPrismaMessageRepository(prisma),
+  conversations: createPrismaConversationRepository(prisma),
   tokens: createTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN),
   llm,
 })

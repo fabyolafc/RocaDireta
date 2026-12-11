@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { findCity } from '../domain/cities.js'
+
 export const BRAZILIAN_STATES = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
   'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
@@ -12,7 +14,35 @@ const email = z
   .max(254, 'E-mail longo demais.')
   .pipe(z.email({ error: 'E-mail inválido.' }))
 
-const producerProfileSchema = z
+/**
+ * Confere se a cidade existe naquela UF (lista do IBGE) e troca pelo nome
+ * oficial, para que filtros por cidade encontrem todo mundo do mesmo lugar.
+ */
+export function refineCity(data: { city?: string; state?: (typeof BRAZILIAN_STATES)[number] }, ctx: z.RefinementCtx) {
+  if (data.city === undefined || data.state === undefined) return
+  if (!findCity(data.state, data.city)) {
+    ctx.addIssue({ code: 'custom', path: ['city'], message: 'Escolha uma cidade da UF selecionada.' })
+  }
+}
+
+export function withOfficialCity<T extends { city?: string; state?: (typeof BRAZILIAN_STATES)[number] }>(data: T): T {
+  if (data.city === undefined || data.state === undefined) return data
+  return { ...data, city: findCity(data.state, data.city) ?? data.city }
+}
+
+export const cityField = z
+  .string({ error: 'Informe a cidade.' })
+  .trim()
+  .min(2, 'Cidade inválida.')
+  .max(120, 'Cidade longa demais.')
+
+export const stateField = z
+  .string({ error: 'Informe a UF.' })
+  .trim()
+  .toUpperCase()
+  .pipe(z.enum(BRAZILIAN_STATES, { error: 'UF inválida.' }))
+
+export const producerProfileSchema = z
   .object({
     farmName: z
       .string({ error: 'Informe o nome da propriedade.' })
@@ -41,22 +71,15 @@ export const registerSchema = z
       .trim()
       .regex(/^[0-9()+\-\s]{8,20}$/, 'Telefone inválido.')
       .optional(),
-    city: z
-      .string({ error: 'Informe a cidade.' })
-      .trim()
-      .min(2, 'Cidade inválida.')
-      .max(120, 'Cidade longa demais.'),
-    state: z
-      .string({ error: 'Informe a UF.' })
-      .trim()
-      .toUpperCase()
-      .pipe(z.enum(BRAZILIAN_STATES, { error: 'UF inválida.' })),
+    city: cityField,
+    state: stateField,
     // ADMIN nunca é auto-cadastrado.
     role: z.enum(['PRODUCER', 'BUYER'], { error: 'Escolha produtor ou comprador.' }),
     producerProfile: producerProfileSchema.optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
+    refineCity(data, ctx)
     if (data.role === 'PRODUCER' && !data.producerProfile) {
       ctx.addIssue({
         code: 'custom',
@@ -72,6 +95,7 @@ export const registerSchema = z
       })
     }
   })
+  .transform(withOfficialCity)
 
 export type RegisterInput = z.infer<typeof registerSchema>
 
@@ -84,3 +108,42 @@ export const loginSchema = z
   .strict()
 
 export type LoginInput = z.infer<typeof loginSchema>
+
+const optionalText = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} longo demais.`)
+    // Texto vazio apaga o campo.
+    .transform((value) => value || null)
+
+/** Edição dos próprios dados. E-mail, senha e papel não mudam por aqui. */
+export const updateMeSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Nome muito curto.').max(120, 'Nome longo demais.').optional(),
+    phone: z
+      .string()
+      .trim()
+      .refine((value) => value === '' || /^[0-9()+\-\s]{8,20}$/.test(value), 'Telefone inválido.')
+      .transform((value) => value || null)
+      .optional(),
+    city: cityField.optional(),
+    state: stateField.optional(),
+    producerProfile: z
+      .object({
+        farmName: z
+          .string()
+          .trim()
+          .min(2, 'Nome da propriedade muito curto.')
+          .max(120, 'Nome da propriedade longo demais.')
+          .optional(),
+        description: optionalText(2000, 'Descrição').optional(),
+        productionType: optionalText(120, 'Tipo de produção').optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict()
+  .refine((data) => Object.values(data).some((value) => value !== undefined), 'Nada para alterar.')
+
+export type UpdateMeInput = z.infer<typeof updateMeSchema>

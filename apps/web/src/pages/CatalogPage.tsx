@@ -2,12 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { SelectField, TextField } from '../components/FormField'
+import { LocationFields } from '../components/LocationFields'
 import { ProductCard } from '../components/ProductCard'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
 import { productService } from '../services/productService'
-import { BRAZILIAN_STATES } from '../types/auth'
 import { isProductSort, type ProductSort } from '../types/product'
 
 const SORT_LABELS: Record<ProductSort, string> = {
@@ -24,6 +24,7 @@ export function CatalogPage() {
     q: params.get('q') ?? '',
     categoryId: params.get('categoryId') ?? '',
     state: params.get('state') ?? '',
+    city: params.get('city') ?? '',
     delivery: params.get('delivery') === 'true',
     sort: isProductSort(sortParam) ? sortParam : 'recent',
     page: Math.max(1, Number(params.get('page')) || 1),
@@ -37,6 +38,7 @@ export function CatalogPage() {
         q: filters.q || undefined,
         categoryId: filters.categoryId || undefined,
         state: filters.state || undefined,
+        city: (filters.state && filters.city) || undefined,
         delivery: filters.delivery || undefined,
         sort: filters.sort,
         page: filters.page,
@@ -48,6 +50,17 @@ export function CatalogPage() {
     const next = new URLSearchParams(params)
     if (value) next.set(name, value)
     else next.delete(name)
+    next.delete('page')
+    setParams(next)
+  }
+
+  // UF e cidade mudam juntas: trocar a UF limpa a cidade.
+  function setLocation({ state: uf, city }: { state: string; city: string }) {
+    const next = new URLSearchParams(params)
+    if (uf) next.set('state', uf)
+    else next.delete('state')
+    if (city) next.set('city', city)
+    else next.delete('city')
     next.delete('page')
     setParams(next)
   }
@@ -64,7 +77,7 @@ export function CatalogPage() {
     setFilter('q', query.trim())
   }
 
-  const hasFilters = Boolean(filters.q || filters.categoryId || filters.state || filters.delivery)
+  const hasFilters = Boolean(filters.q || filters.categoryId || filters.state || filters.city || filters.delivery)
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,7 +101,7 @@ export function CatalogPage() {
         </Button>
       </form>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.6fr_1fr_auto]">
         <SelectField
           label="Categoria"
           value={filters.categoryId}
@@ -102,14 +115,11 @@ export function CatalogPage() {
               </option>
             ))}
         </SelectField>
-        <SelectField label="UF" value={filters.state} onChange={(e) => setFilter('state', e.target.value)}>
-          <option value="">Todas</option>
-          {BRAZILIAN_STATES.map((uf) => (
-            <option key={uf} value={uf}>
-              {uf}
-            </option>
-          ))}
-        </SelectField>
+        <LocationFields
+          optional
+          value={{ state: filters.state, city: filters.city }}
+          onChange={setLocation}
+        />
         <SelectField label="Ordenar" value={filters.sort} onChange={(e) => setFilter('sort', e.target.value)}>
           {Object.entries(SORT_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
@@ -117,7 +127,7 @@ export function CatalogPage() {
             </option>
           ))}
         </SelectField>
-        <label className="flex items-center gap-2 self-end rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-800">
+        <label className="flex min-h-12 items-center gap-2 self-end rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-800 shadow-sm">
           <input
             type="checkbox"
             checked={filters.delivery}

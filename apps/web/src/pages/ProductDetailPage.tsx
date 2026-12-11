@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 
 import { OrderForm } from '../components/OrderForm'
+import { ProducerCard } from '../components/ProducerCard'
 import { ProductGallery } from '../components/ProductGallery'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Card } from '../components/ui'
@@ -77,9 +78,9 @@ export function ProductDetailPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-stone-500">Produtor</dt>
+            <dt className="text-stone-500">Onde fica</dt>
             <dd className="font-medium text-stone-900">
-              {product.producer.farmName ?? 'Produtor'} · {product.producer.city}–{product.producer.state}
+              {product.producer.city}–{product.producer.state}
             </dd>
           </div>
         </dl>
@@ -105,12 +106,14 @@ export function ProductDetailPage() {
       )}
       {!user && !soldOut && (
         <Alert tone="info">
-          <Link to="/entrar" className="font-semibold underline">
+          <Link to="/entrar" state={{ from: `/produtos/${product.id}` }} className="font-semibold underline">
             Entre
           </Link>{' '}
           como comprador para fazer um pedido.
         </Alert>
       )}
+
+      <ProducerCard product={product} />
       </div>
       </div>
     </div>

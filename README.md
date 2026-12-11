@@ -149,6 +149,8 @@ migration corretiva.
 | POST | `/auth/register` | público | Cria conta `PRODUCER` ou `BUYER` (produtor envia `producerProfile.farmName`). Devolve `{ token, user }`. |
 | POST | `/auth/login` | público | Devolve `{ token, user }`. |
 | GET | `/users/me` | autenticado | Dados do próprio usuário. |
+| PATCH | `/users/me` | autenticado | Edita nome, telefone (vazio apaga), cidade/UF e, para produtor, `producerProfile` (propriedade, tipo de produção, apresentação). E-mail, senha e papel não mudam aqui (400). |
+| GET | `/locations/states/:uf/cities` | público | Cidades da UF (lista do IBGE guardada em `apps/api/src/data/brazilianCities.ts`), com cache de 1 dia. |
 
 - **Senha:** hash com `scrypt` (`node:crypto`), salt aleatório por usuário; o hash
   nunca sai da API. Mínimo de 8 caracteres.
@@ -165,11 +167,17 @@ migration corretiva.
 - **Erros:** formato único `{ error: { code, message, details? } }` com códigos
   `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (403),
   `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
-- **Frontend:** telas `/cadastro`, `/entrar` e `/minha-conta` (protegida). O token
-  fica no `localStorage`; esconder rotas no front é só conveniência — a
-  autorização real é feita pela API.
+- **Cidade:** cadastro e edição só aceitam uma cidade da UF escolhida; a API
+  grava o nome oficial (`sao paulo` → `São Paulo`). A interface mostra um select
+  de cidades que depende da UF.
+- **Fluxo:** o cadastro cria a conta sem entrar e leva para `/entrar` com o
+  e-mail preenchido; depois do login a pessoa vai para a página inicial, ou volta
+  para a página protegida que tentou abrir.
+- **Frontend:** telas `/cadastro`, `/entrar` e `/minha-conta` (protegida, com
+  "Editar dados"). O token fica no `localStorage`; esconder rotas no front é só
+  conveniência — a autorização real é feita pela API.
 - **Ainda não implementado:** recuperação de senha (exige envio de e-mail, sem
-  SMTP configurado) e edição de perfil (Etapa 4).
+  SMTP configurado) e troca de e-mail/senha.
 
 ## Produtos e categorias (Etapas 5 e 6)
 
@@ -355,6 +363,35 @@ Cada pedido tem uma conversa entre comprador e produtor, na página do pedido.
 | GET | `/orders/unread` | qualquer usuário logado (total das próprias não lidas) |
 
 Migration: `prisma/migrations/20261211150000_chat` (só adiciona a tabela `Message`).
+
+### Dúvida com o produtor antes do pedido
+
+Na página do produto, o comprador logado toca em **Tirar dúvida com o produtor**
+e abre uma conversa sobre aquele produto, sem criar pedido. As conversas ficam em
+`/conversas`, com contador de não lidas no menu.
+
+- **Uma conversa por comprador e produto** (índice único); abrir de novo retoma a mesma.
+- **Acesso:** só as duas partes (404 para os demais); só comprador abre (403 para
+  produtor); produto inativo ou inexistente é 404.
+- **Privacidade:** cada lado vê só o primeiro nome da outra parte (o produtor vê
+  também a cidade do comprador; o comprador, a propriedade). Nada de e-mail ou telefone.
+- **Limite:** os mesmos 30 envios por minuto, somando chat do pedido e conversas.
+- **Banco:** `Message` pertence a um pedido **ou** a uma conversa (CHECK
+  `num_nonnulls`); a conversa exige comprador ≠ produtor.
+
+| Método | Rota | Quem |
+|---|---|---|
+| POST | `/conversations` (`{ productId }`) | comprador |
+| GET | `/conversations` | logado (conversas com mensagens, até 50) |
+| GET | `/conversations/unread` | logado |
+| GET | `/conversations/:id` | partes |
+| GET/POST | `/conversations/:id/messages` | partes |
+
+Migration: `prisma/migrations/20261211190000_product_conversations` (só adiciona).
+
+A página do produto mostra também **Sobre o produtor**: primeiro nome,
+propriedade, tipo de produção, apresentação, cidade/UF e "no RoçaDireta desde".
+O catálogo filtra por **UF e cidade**.
 
 ## Assistente de IA (Etapa 12)
 

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import type { RegisterPayload, User } from '../types/auth'
+import type { User } from '../types/auth'
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous'
 
@@ -10,8 +10,9 @@ export interface AuthContextValue {
   /** true quando a sessão anterior caiu por expiração (para avisar na tela de login). */
   sessionExpired: boolean
   login(email: string, password: string): Promise<void>
-  register(payload: RegisterPayload): Promise<void>
   logout(): void
+  /** Atualiza os dados do usuário na tela depois de editar o perfil. */
+  updateUser(user: User): void
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)

@@ -45,3 +45,13 @@ export const BRAZILIAN_STATES = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
   'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
 ] as const
+
+/** Edição dos próprios dados (e-mail, senha e tipo de conta não mudam aqui). */
+export interface UpdateMePayload {
+  name?: string
+  /** Vazio apaga o telefone. */
+  phone?: string
+  city?: string
+  state?: string
+  producerProfile?: { farmName?: string; description?: string; productionType?: string }
+}

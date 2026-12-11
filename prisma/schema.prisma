@@ -97,14 +97,16 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  producerProfile  ProducerProfile?
-  products         Product[]
-  demands          Demand[]
-  interests        DemandInterest[]
-  ordersAsBuyer    Order[]          @relation("OrderBuyer")
-  ordersAsProducer Order[]          @relation("OrderProducer")
-  orderEvents      OrderEvent[]
-  messages         Message[]
+  producerProfile         ProducerProfile?
+  products                Product[]
+  demands                 Demand[]
+  interests               DemandInterest[]
+  ordersAsBuyer           Order[]          @relation("OrderBuyer")
+  ordersAsProducer        Order[]          @relation("OrderProducer")
+  orderEvents             OrderEvent[]
+  messages                Message[]
+  conversationsAsBuyer    Conversation[]   @relation("ConversationBuyer")
+  conversationsAsProducer Conversation[]   @relation("ConversationProducer")
 
   @@index([role])
   @@index([state, city])
@@ -153,11 +155,12 @@ model Product {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
-  producer  User             @relation(fields: [producerId], references: [id], onDelete: Restrict)
-  category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  images    ProductImage[]
-  interests DemandInterest[]
-  orders    Order[]
+  producer      User             @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  category      Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images        ProductImage[]
+  conversations Conversation[]
+  interests     DemandInterest[]
+  orders        Order[]
 
   @@index([status, categoryId])
   @@index([producerId, status])
@@ -277,21 +280,45 @@ model OrderEvent {
   @@index([orderId, createdAt])
 }
 
-// Mensagem do chat de um pedido. O destinatário é sempre a outra parte do
-// pedido (comprador ou produtor), por isso não há receiverId. readAt marca
-// quando o destinatário abriu a conversa.
-model Message {
-  id        String    @id @default(uuid()) @db.Uuid
-  orderId   String    @db.Uuid
-  senderId  String    @db.Uuid
-  content   String    @db.VarChar(2000)
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
+// Conversa sobre um produto antes do pedido (dúvidas do comprador). Uma por
+// comprador e produto. producerId repete o dono do produto para checar o
+// acesso e listar as conversas sem join.
+model Conversation {
+  id         String   @id @default(uuid()) @db.Uuid
+  productId  String   @db.Uuid
+  buyerId    String   @db.Uuid
+  producerId String   @db.Uuid
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  order  Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  sender User  @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  product  Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  buyer    User      @relation("ConversationBuyer", fields: [buyerId], references: [id], onDelete: Restrict)
+  producer User      @relation("ConversationProducer", fields: [producerId], references: [id], onDelete: Restrict)
+  messages Message[]
+
+  @@unique([productId, buyerId])
+  @@index([buyerId, updatedAt])
+  @@index([producerId, updatedAt])
+}
+
+// Mensagem de um pedido ou de uma conversa sobre produto (exatamente um dos
+// dois; CHECK na migration). O destinatário é sempre a outra parte, por isso
+// não há receiverId. readAt marca quando o destinatário abriu a conversa.
+model Message {
+  id             String    @id @default(uuid()) @db.Uuid
+  orderId        String?   @db.Uuid
+  conversationId String?   @db.Uuid
+  senderId       String    @db.Uuid
+  content        String    @db.VarChar(2000)
+  readAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  order        Order?        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  conversation Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User          @relation(fields: [senderId], references: [id], onDelete: Restrict)
 
   @@index([orderId, createdAt])
+  @@index([conversationId, createdAt])
   // Contagem de não lidas por pedido.
   @@index([orderId, readAt])
 }

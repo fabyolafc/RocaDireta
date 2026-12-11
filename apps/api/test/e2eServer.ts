@@ -12,6 +12,7 @@ import { todayIso } from '../src/utils/date.js'
 import { createTokenService } from '../src/utils/token.js'
 import { CATEGORIES, TEST_SECRET, createInMemoryProductRepository, createInMemoryUserRepository } from './helpers.js'
 import { createInMemoryDemandRepository } from './inMemoryDemands.js'
+import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
 import { finalTurn, toolTurn } from './scriptedLlm.js'
@@ -54,7 +55,8 @@ const users = createInMemoryUserRepository()
 const products = createInMemoryProductRepository(users)
 const demands = createInMemoryDemandRepository({ users, products, categories: Object.values(CATEGORIES) })
 const orders = createInMemoryOrderRepository({ users, products, demands })
-const messages = createInMemoryMessageRepository({ orders })
+const conversations = createInMemoryConversationRepository({ users, products, messages: () => messages })
+const messages = createInMemoryMessageRepository({ orders, conversations })
 
 const app = createApp({
   webOrigin: WEB_ORIGIN,
@@ -63,6 +65,7 @@ const app = createApp({
   demands,
   orders,
   messages,
+  conversations,
   tokens: createTokenService(TEST_SECRET, '1h'),
   today: todayIso,
   llm: fakeLlm,

@@ -1,14 +1,28 @@
 import type { UserRepository } from '../repositories/userRepository.js'
 import { EMAIL_IN_USE_MESSAGE } from '../repositories/userRepository.js'
-import type { LoginInput, RegisterInput } from '../schemas/auth.js'
+import { findCity, type BrazilianState } from '../domain/cities.js'
+import { BRAZILIAN_STATES, type LoginInput, type RegisterInput, type UpdateMeInput } from '../schemas/auth.js'
 import type { PublicUser } from '../types/auth.js'
-import { conflict, notFound, unauthenticated } from '../utils/errors.js'
+import { AppError, conflict, notFound, unauthenticated } from '../utils/errors.js'
 import { getDummyHash, hashPassword, verifyPassword } from '../utils/password.js'
 import type { TokenService } from '../utils/token.js'
 
 export interface AuthResult {
   token: string
   user: PublicUser
+}
+
+function fieldError(path: string, message: string): AppError {
+  return new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [{ path, message }])
+}
+
+function isState(value: string): value is BrazilianState {
+  return (BRAZILIAN_STATES as readonly string[]).includes(value)
+}
+
+/** Nome oficial da cidade na UF; null se não pertencer (ou se a UF guardada for inválida). */
+function findCityInState(state: string, city: string): string | null {
+  return isState(state) ? findCity(state, city) : null
 }
 
 // Mesma mensagem para e-mail inexistente e senha errada.
@@ -53,6 +67,27 @@ export function createAuthService(users: UserRepository, tokens: TokenService) {
       const { passwordHash: _omit, ...user } = found
       const token = await tokens.sign({ userId: user.id, role: user.role })
       return { token, user }
+    },
+
+    async updateMe(userId: string, input: UpdateMeInput): Promise<PublicUser> {
+      const current = await users.findById(userId)
+      if (!current) throw notFound('Usuário não encontrado.')
+
+      if (input.producerProfile && current.role !== 'PRODUCER') {
+        throw fieldError('producerProfile', 'Só produtores têm dados da propriedade.')
+      }
+
+      // Cidade e UF andam juntas: a cidade precisa ser da UF (nova ou atual).
+      let location: { city: string; state: string } | undefined
+      if (input.city !== undefined || input.state !== undefined) {
+        const state = input.state ?? current.state
+        const city = findCityInState(state, input.city ?? current.city)
+        if (!city) throw fieldError('city', 'Escolha uma cidade da UF selecionada.')
+        location = { city, state }
+      }
+
+      const { city: _c, state: _s, ...rest } = input
+      return users.update(userId, { ...rest, ...location })
     },
 
     async getMe(userId: string): Promise<PublicUser> {

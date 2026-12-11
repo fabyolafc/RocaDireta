@@ -4,18 +4,27 @@ import { PASSWORD, createBuyer, createProducer, login, uniqueEmail } from './sup
 
 // Critérios em specs/autenticacao.md
 
-test('AUT-01: quem compra se cadastra pela interface e cai na própria conta', async ({ page }) => {
+test('AUT-01: quem compra se cadastra, escolhe a cidade da UF, vai para o login e depois para o início', async ({ page }) => {
+  const email = uniqueEmail('cadastro')
   await page.goto('/cadastro')
   await page.getByText('Comprar', { exact: true }).click()
   await page.getByLabel('Seu nome ou nome do estabelecimento').fill('Mercearia da Praça')
-  await page.getByLabel('E-mail').fill(uniqueEmail('cadastro'))
+  await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill(PASSWORD)
-  await page.getByLabel('Cidade').fill('Contagem')
   await page.getByLabel('UF').selectOption('MG')
+  // A lista de cidades vem da UF escolhida: Campinas (SP) não aparece em MG.
+  await expect(page.getByLabel('Cidade').locator('option', { hasText: 'Contagem' })).toHaveCount(1)
+  await expect(page.getByLabel('Cidade').locator('option', { hasText: 'Campinas' })).toHaveCount(0)
+  await page.getByLabel('Cidade').selectOption('Contagem')
   await page.getByRole('button', { name: 'Criar conta' }).click()
 
-  await expect(page).toHaveURL(/\/minha-conta$/)
-  await expect(page.getByText('Mercearia da Praça').first()).toBeVisible()
+  await expect(page).toHaveURL(/\/entrar$/)
+  await expect(page.getByText('Conta criada! Agora entre com seu e-mail e senha.')).toBeVisible()
+  await expect(page.getByLabel('E-mail')).toHaveValue(email)
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+
+  await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('button', { name: 'Sair' })).toBeVisible()
 })
 
@@ -25,8 +34,8 @@ test('AUT-02: cadastro de produtor sem nome da propriedade é recusado', async (
   await page.getByLabel('Seu nome').fill('Ana Produtora')
   await page.getByLabel('E-mail').fill(uniqueEmail('sem-sitio'))
   await page.getByLabel('Senha').fill(PASSWORD)
-  await page.getByLabel('Cidade').fill('Betim')
   await page.getByLabel('UF').selectOption('MG')
+  await page.getByLabel('Cidade').selectOption('Betim')
   await page.getByRole('button', { name: 'Criar conta' }).click()
 
   await expect(page.getByText('Informe o nome da propriedade.')).toBeVisible()
@@ -44,9 +53,14 @@ test('AUT-03: senha errada mostra erro genérico e não entra', async ({ page, r
   await expect(page.getByRole('button', { name: 'Sair' })).toHaveCount(0)
 })
 
-test('AUT-04: área logada sem sessão leva para a tela de entrar', async ({ page }) => {
+test('AUT-04: área logada sem sessão leva para entrar e, depois do login, volta para ela', async ({ page, request }) => {
+  const buyer = await createBuyer(request)
   await page.goto('/minhas-demandas')
   await expect(page).toHaveURL(/\/entrar$/)
+  await page.getByLabel('E-mail').fill(buyer.email)
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page).toHaveURL(/\/minhas-demandas$/)
 })
 
 test('AUT-05: comprador não acessa a área de produtos do produtor', async ({ page, request }) => {

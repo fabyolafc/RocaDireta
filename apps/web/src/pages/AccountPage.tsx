@@ -1,18 +1,181 @@
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
-import { Card } from '../components/ui'
+import { TextField } from '../components/FormField'
+import { LocationFields } from '../components/LocationFields'
+import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
-import { ROLE_LABELS } from '../types/auth'
+import { authService } from '../services/authService'
+import { ApiError } from '../services/httpClient'
+import { ROLE_LABELS, type UpdateMePayload, type User } from '../types/auth'
+
+interface FormState {
+  name: string
+  phone: string
+  state: string
+  city: string
+  farmName: string
+  productionType: string
+  description: string
+}
+
+const fromUser = (user: User): FormState => ({
+  name: user.name,
+  phone: user.phone ?? '',
+  state: user.state,
+  city: user.city,
+  farmName: user.producerProfile?.farmName ?? '',
+  productionType: user.producerProfile?.productionType ?? '',
+  description: user.producerProfile?.description ?? '',
+})
+
+function validate(form: FormState, isProducer: boolean): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (form.name.trim().length < 2) errors.name = 'Informe seu nome.'
+  if (!form.state) errors.state = 'Escolha a UF.'
+  else if (!form.city) errors.city = 'Escolha sua cidade.'
+  if (isProducer && form.farmName.trim().length < 2) {
+    errors['producerProfile.farmName'] = 'Informe o nome da propriedade.'
+  }
+  return errors
+}
+
+function ProfileForm({ user, onDone }: { user: User; onDone: (message: string | null) => void }) {
+  const { updateUser } = useAuth()
+  const isProducer = user.role === 'PRODUCER'
+  const [form, setForm] = useState<FormState>(() => fromUser(user))
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const set = (field: keyof FormState) => (value: string) => setForm((current) => ({ ...current, [field]: value }))
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError(null)
+    const errors = validate(form, isProducer)
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    const payload: UpdateMePayload = {
+      name: form.name.trim(),
+      phone: form.phone.trim(),
+      state: form.state,
+      city: form.city,
+      ...(isProducer
+        ? {
+            producerProfile: {
+              farmName: form.farmName.trim(),
+              productionType: form.productionType.trim(),
+              description: form.description.trim(),
+            },
+          }
+        : {}),
+    }
+
+    setSaving(true)
+    try {
+      const { user: updated } = await authService.updateMe(payload)
+      updateUser(updated)
+      onDone('Dados atualizados.')
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message)
+        setFieldErrors(err.fieldErrors())
+      } else {
+        setError('Não foi possível salvar. Tente novamente.')
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+      {error && <Alert tone="error">{error}</Alert>}
+      <TextField
+        label="Nome"
+        autoComplete="name"
+        value={form.name}
+        onChange={(e) => set('name')(e.target.value)}
+        error={fieldErrors.name}
+      />
+      <TextField
+        label="Telefone (opcional)"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        placeholder="(11) 99999-9999"
+        hint="Só aparece para a outra parte depois que um pedido ou oferta é aceito."
+        value={form.phone}
+        onChange={(e) => set('phone')(e.target.value)}
+        error={fieldErrors.phone}
+      />
+      <LocationFields
+        value={{ state: form.state, city: form.city }}
+        onChange={(location) => setForm((current) => ({ ...current, ...location }))}
+        errors={{ state: fieldErrors.state, city: fieldErrors.city }}
+      />
+
+      {isProducer && (
+        <>
+          <TextField
+            label="Nome da propriedade"
+            value={form.farmName}
+            onChange={(e) => set('farmName')(e.target.value)}
+            error={fieldErrors['producerProfile.farmName']}
+          />
+          <TextField
+            label="Tipo de produção (opcional)"
+            placeholder="Ex.: orgânico, agroecológico, convencional"
+            value={form.productionType}
+            onChange={(e) => set('productionType')(e.target.value)}
+            error={fieldErrors['producerProfile.productionType']}
+          />
+          <div className="flex flex-col gap-1">
+            <label htmlFor="about-farm" className="text-sm font-semibold text-stone-800">
+              Sobre a propriedade (opcional)
+            </label>
+            <textarea
+              id="about-farm"
+              rows={4}
+              maxLength={2000}
+              placeholder="Conte como você produz, há quanto tempo, o que torna sua produção especial…"
+              className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base text-stone-900 shadow-sm focus:border-green-700 focus:outline-none focus:ring-4 focus:ring-green-700/15"
+              value={form.description}
+              onChange={(e) => set('description')(e.target.value)}
+            />
+            <p className="text-xs text-stone-500">Aparece para os compradores na página dos seus produtos.</p>
+            {fieldErrors['producerProfile.description'] && (
+              <p className="text-sm text-red-700">{fieldErrors['producerProfile.description']}</p>
+            )}
+          </div>
+        </>
+      )}
+
+      <p className="text-sm text-stone-500">O e-mail ({user.email}) e o tipo de conta não podem ser alterados.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" loading={saving}>
+          Salvar alterações
+        </Button>
+        <Button type="button" variant="secondary" onClick={() => onDone(null)} disabled={saving}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  )
+}
 
 export function AccountPage() {
   const { user } = useAuth()
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   if (!user) return null
 
-  const memberSince = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(
-    new Date(user.createdAt),
-  )
+  const memberSince = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long' }).format(new Date(user.createdAt))
 
   const rows: [string, string][] = [
+    ['Nome', user.name],
     ['Tipo de conta', ROLE_LABELS[user.role]],
     ['E-mail', user.email],
     ['Telefone', user.phone ?? 'Não informado'],
@@ -20,50 +183,83 @@ export function AccountPage() {
     ['Membro desde', memberSince],
   ]
   if (user.producerProfile) {
-    rows.splice(1, 0, ['Propriedade', user.producerProfile.farmName])
+    rows.splice(2, 0, ['Propriedade', user.producerProfile.farmName])
     if (user.producerProfile.productionType) {
-      rows.splice(2, 0, ['Tipo de produção', user.producerProfile.productionType])
+      rows.splice(3, 0, ['Tipo de produção', user.producerProfile.productionType])
+    }
+    if (user.producerProfile.description) {
+      rows.push(['Sobre a propriedade', user.producerProfile.description])
     }
   }
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight text-stone-900">Olá, {user.name}</h1>
+      <h1 className="mb-6 text-3xl font-extrabold tracking-tight text-stone-900">Olá, {user.name.split(' ')[0]}</h1>
+      {notice && !editing && (
+        <div className="mb-4">
+          <Alert tone="success">{notice}</Alert>
+        </div>
+      )}
       <Card>
-        <h2 className="mb-4 text-lg font-semibold text-stone-900">Seus dados</h2>
-        <dl className="divide-y divide-stone-100">
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">
-              <dt className="text-sm text-stone-500 sm:w-40">{label}</dt>
-              <dd className="break-words text-stone-900">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-stone-900">{editing ? 'Editar dados' : 'Seus dados'}</h2>
+          {!editing && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setNotice(null)
+                setEditing(true)
+              }}
+            >
+              Editar dados
+            </Button>
+          )}
+        </div>
+        {editing ? (
+          <ProfileForm
+            user={user}
+            onDone={(message) => {
+              setNotice(message)
+              setEditing(false)
+            }}
+          />
+        ) : (
+          <dl className="divide-y divide-stone-100">
+            {rows.map(([label, value]) => (
+              <div key={label} className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">
+                <dt className="text-sm text-stone-500 sm:w-40 sm:shrink-0">{label}</dt>
+                <dd className="whitespace-pre-line break-words text-stone-900">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </Card>
-      <div className="mt-6 flex flex-wrap gap-2">
-        {(user.role === 'PRODUCER'
-          ? [
-              ['/demandas', 'Ver demandas de compradores'],
-              ['/meus-produtos', 'Gerenciar meus produtos'],
-            ]
-          : [
-              ['/minhas-demandas/nova', 'Publicar o que preciso'],
-              ['/produtos', 'Ver produtos do campo'],
-            ]
-        ).map(([to, label], index) => (
-          <Link
-            key={to}
-            to={to}
-            className={
-              index === 0
-                ? 'rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900'
-                : 'rounded-lg border border-stone-300 bg-white px-4 py-2.5 font-semibold text-stone-800 hover:bg-stone-100'
-            }
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      {!editing && (
+        <div className="mt-6 flex flex-wrap gap-2">
+          {(user.role === 'PRODUCER'
+            ? [
+                ['/demandas', 'Ver demandas de compradores'],
+                ['/meus-produtos', 'Gerenciar meus produtos'],
+              ]
+            : [
+                ['/minhas-demandas/nova', 'Publicar o que preciso'],
+                ['/produtos', 'Ver produtos do campo'],
+              ]
+          ).map(([to, label], index) => (
+            <Link
+              key={to}
+              to={to}
+              className={
+                index === 0
+                  ? 'rounded-xl bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900'
+                  : 'rounded-xl border border-stone-300 bg-white px-4 py-2.5 font-semibold text-stone-800 hover:bg-stone-100'
+              }
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

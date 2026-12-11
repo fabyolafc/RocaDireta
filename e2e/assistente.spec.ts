@@ -14,7 +14,7 @@ test('IA-01 e IA-04: assistente responde com itens reais do catálogo e links pa
   const buyer = await createBuyer(request)
   await login(page, buyer.email)
 
-  await page.getByRole('link', { name: 'Assistente' }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Assistente' }).click()
   await page.getByLabel('Sua pergunta').fill('O que tem à venda perto de mim?')
   await page.getByRole('button', { name: 'Perguntar' }).click()
 

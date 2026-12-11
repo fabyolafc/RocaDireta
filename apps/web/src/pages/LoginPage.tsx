@@ -7,18 +7,29 @@ import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { ApiError } from '../services/httpClient'
 
+/** Estado vindo da rota protegida (from) ou do cadastro recém-feito (registeredEmail). */
+function readLoginState(state: unknown): { from?: string; registeredEmail?: string } {
+  if (typeof state !== 'object' || state === null) return {}
+  const from = 'from' in state && typeof state.from === 'string' && state.from.startsWith('/') ? state.from : undefined
+  const registeredEmail =
+    'registeredEmail' in state && typeof state.registeredEmail === 'string' ? state.registeredEmail : undefined
+  return { from, registeredEmail }
+}
+
 export function LoginPage() {
   const { status, login, sessionExpired } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = (location.state as { from?: string } | null)?.from ?? '/minha-conta'
+  const { from, registeredEmail } = readLoginState(location.state)
+  // Depois de entrar: volta para a página protegida que a pessoa tentou abrir, ou vai para o início.
+  const destination = from ?? '/'
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(registeredEmail ?? '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (status === 'authenticated') return <Navigate to={from} replace />
+  if (status === 'authenticated') return <Navigate to={destination} replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -26,7 +37,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login(email, password)
-      navigate(from, { replace: true })
+      navigate(destination, { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível entrar. Tente novamente.')
     } finally {
@@ -40,6 +51,9 @@ export function LoginPage() {
         <p className="mb-6 text-sm text-stone-600">Acesse sua conta no RoçaDireta.</p>
 
         <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+          {registeredEmail && !error && (
+            <Alert tone="success">Conta criada! Agora entre com seu e-mail e senha.</Alert>
+          )}
           {sessionExpired && !error && <Alert tone="info">Sua sessão expirou. Entre novamente.</Alert>}
           {error && <Alert tone="error">{error}</Alert>}
 

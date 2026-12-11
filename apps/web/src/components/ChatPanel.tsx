@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { usePolling } from '../hooks/usePolling'
 import { ApiError } from '../services/httpClient'
 import { messageService } from '../services/messageService'
-import { MESSAGE_MAX_LENGTH, type ChatMessage } from '../types/message'
+import { MESSAGE_MAX_LENGTH, type ChatMessage, type Conversation } from '../types/message'
 import { Alert, Button } from './ui'
 
 const POLL_MS = 4000
@@ -15,8 +15,30 @@ const time = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 })
 
-/** Conversa entre comprador e produtor dentro do pedido. */
-export function ChatPanel({ orderId, otherLabel }: { orderId: string; otherLabel: string }) {
+/** De onde o painel lê e para onde envia: chat do pedido ou conversa sobre produto. */
+export interface ChatSource {
+  /** Identifica a conversa (troca de conversa recomeça o painel). */
+  key: string
+  load(): Promise<Conversation>
+  send(content: string): Promise<{ message: ChatMessage }>
+}
+
+export const orderChat = (orderId: string): ChatSource => ({
+  key: `pedido:${orderId}`,
+  load: () => messageService.list(orderId),
+  send: (content) => messageService.send(orderId, content),
+})
+
+/** Conversa entre comprador e produtor (no pedido ou antes dele). */
+export function ChatPanel({
+  source,
+  otherLabel,
+  hint = 'Combine horário, entrega e detalhes. Só vocês dois veem estas mensagens.',
+}: {
+  source: ChatSource
+  otherLabel: string
+  hint?: string
+}) {
   const [messages, setMessages] = useState<ChatMessage[] | null>(null)
   const [canSend, setCanSend] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -28,8 +50,8 @@ export function ChatPanel({ orderId, otherLabel }: { orderId: string; otherLabel
 
   usePolling(
     () => {
-      messageService
-        .list(orderId)
+      source
+        .load()
         .then((conversation) => {
           setMessages(conversation.items)
           setCanSend(conversation.canSend)
@@ -40,7 +62,7 @@ export function ChatPanel({ orderId, otherLabel }: { orderId: string; otherLabel
         })
     },
     POLL_MS,
-    orderId,
+    source.key,
   )
 
   // Rola para a mensagem mais nova quando chega alguma.
@@ -56,7 +78,7 @@ export function ChatPanel({ orderId, otherLabel }: { orderId: string; otherLabel
     setSending(true)
     setSendError(null)
     try {
-      const { message } = await messageService.send(orderId, content)
+      const { message } = await source.send(content)
       setMessages((current) => [...(current ?? []), message])
       setDraft('')
     } catch (err) {
@@ -83,7 +105,7 @@ export function ChatPanel({ orderId, otherLabel }: { orderId: string; otherLabel
     <section aria-label="Conversa" className="flex flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm">
       <header className="border-b border-stone-200 px-5 py-3">
         <h2 className="font-bold text-stone-900">Conversa com {otherLabel}</h2>
-        <p className="text-xs text-stone-500">Combine horário, entrega e detalhes. Só vocês dois veem estas mensagens.</p>
+        <p className="text-xs text-stone-500">{hint}</p>
       </header>
 
       {loadError && messages === null ? (

@@ -7,6 +7,8 @@ import type { LlmClient } from './ai/llm.js'
 import { loadAssistantPrompt } from './ai/prompt.js'
 import { ASSISTANT_TOOLS } from './ai/tools.js'
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
+import { createMessageRateLimit } from './middlewares/messageRateLimit.js'
+import type { ConversationRepository } from './repositories/conversationRepository.js'
 import type { DemandRepository } from './repositories/demandRepository.js'
 import type { MessageRepository } from './repositories/messageRepository.js'
 import type { OrderRepository } from './repositories/orderRepository.js'
@@ -14,12 +16,15 @@ import type { ProductRepository } from './repositories/productRepository.js'
 import type { UserRepository } from './repositories/userRepository.js'
 import { createAssistantRouter } from './routes/assistant.js'
 import { createAuthRouter } from './routes/auth.js'
+import { createConversationsRouter } from './routes/conversations.js'
 import { createDemandsRouter, createInterestsRouter } from './routes/demands.js'
 import { healthRouter } from './routes/health.js'
+import { createLocationsRouter } from './routes/locations.js'
 import { createOrdersRouter } from './routes/orders.js'
 import { createCategoriesRouter, createImagesRouter, createProductsRouter } from './routes/products.js'
 import { createUsersRouter } from './routes/users.js'
 import { createAuthService } from './services/authService.js'
+import { createConversationService } from './services/conversationService.js'
 import { createDemandService } from './services/demandService.js'
 import { createMessageService } from './services/messageService.js'
 import { createOrderService } from './services/orderService.js'
@@ -34,6 +39,7 @@ export interface AppDeps {
   demands: DemandRepository
   orders: OrderRepository
   messages: MessageRepository
+  conversations: ConversationRepository
   tokens: TokenService
   /** Relógio injetável (AAAA-MM-DD em Brasília) para testes de prazo. */
   today?: () => string
@@ -55,6 +61,7 @@ export function createApp({
   demands,
   orders,
   messages,
+  conversations,
   tokens,
   today = todayIso,
   llm = null,
@@ -67,6 +74,9 @@ export function createApp({
   const demandService = createDemandService(demands, products, today)
   const orderService = createOrderService(orders, products, demands, messages)
   const messageService = createMessageService(orders, messages)
+  const conversationService = createConversationService(conversations, products, messages)
+  // Um limite de envio para os dois chats: alternar entre eles não dobra o limite.
+  const messageSendLimit = createMessageRateLimit()
   const assistant = llm
     ? createAssistant({
         llm,
@@ -88,12 +98,14 @@ export function createApp({
   app.use(healthRouter)
   app.use('/auth', createAuthRouter(authService, authRateLimit))
   app.use('/users', createUsersRouter(authService, tokens))
+  app.use('/locations', createLocationsRouter())
   app.use('/categories', createCategoriesRouter(productService))
   app.use('/products', createProductsRouter(productService, tokens))
   app.use('/images', createImagesRouter(productService))
   app.use('/demands', createDemandsRouter(demandService, tokens))
   app.use('/interests', createInterestsRouter(demandService, tokens))
-  app.use('/orders', createOrdersRouter(orderService, messageService, tokens))
+  app.use('/orders', createOrdersRouter(orderService, messageService, tokens, messageSendLimit))
+  app.use('/conversations', createConversationsRouter(conversationService, tokens, messageSendLimit))
   app.use('/assistant', createAssistantRouter(assistant, tokens))
 
   app.use(notFoundHandler)

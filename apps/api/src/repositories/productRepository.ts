@@ -99,14 +99,21 @@ const productInclude = {
   producer: {
     select: {
       id: true,
+      name: true,
       city: true,
       state: true,
-      producerProfile: { select: { farmName: true } },
+      createdAt: true,
+      producerProfile: { select: { farmName: true, description: true, productionType: true } },
     },
   },
 } satisfies Prisma.ProductInclude
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>
+
+/** Primeiro nome, para exibir o produtor sem expor o nome completo. */
+export function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? ''
+}
 
 function toProduct(row: ProductRow): Product {
   return {
@@ -124,9 +131,13 @@ function toProduct(row: ProductRow): Product {
     images: row.images,
     producer: {
       id: row.producer.id,
+      firstName: firstName(row.producer.name),
       farmName: row.producer.producerProfile?.farmName ?? null,
+      productionType: row.producer.producerProfile?.productionType ?? null,
+      about: row.producer.producerProfile?.description ?? null,
       city: row.producer.city,
       state: row.producer.state,
+      memberSince: row.producer.createdAt,
     },
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

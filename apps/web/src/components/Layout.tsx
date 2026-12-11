@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import { useAuth } from '../contexts/authContext'
-import { useUnreadMessages } from '../hooks/useUnreadMessages'
+import { useUnreadMessages, type UnreadCounts } from '../hooks/useUnreadMessages'
 import type { User } from '../types/auth'
 import { Logo } from './Logo'
 
@@ -13,10 +13,13 @@ interface NavItem {
 }
 
 /** Links do menu conforme o papel; o servidor continua checando cada acesso. */
-function navItems(user: User | null, unread: number): NavItem[] {
+function navItems(user: User | null, unread: UnreadCounts): NavItem[] {
   const items: NavItem[] = [{ to: '/produtos', label: 'Produtos' }]
   if (!user) return items
-  items.push({ to: '/pedidos', label: 'Pedidos', badge: unread })
+  items.push(
+    { to: '/pedidos', label: 'Pedidos', badge: unread.orders },
+    { to: '/conversas', label: 'Conversas', badge: unread.conversations },
+  )
   if (user.role === 'PRODUCER') {
     items.push(
       { to: '/demandas', label: 'Demandas' },
@@ -131,7 +134,7 @@ export function Layout() {
               {menuOpen ? '✕' : '☰'}
             </span>
             Menu
-            {unread > 0 && !menuOpen && (
+            {unread.orders + unread.conversations > 0 && !menuOpen && (
               <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-red-600" aria-hidden="true" />
             )}
           </button>
@@ -162,7 +165,10 @@ export function Layout() {
                   <li>
                     <button
                       type="button"
-                      onClick={logout}
+                      onClick={() => {
+                        setMenuOpenAt(null)
+                        logout()
+                      }}
                       className="w-full rounded-xl px-4 py-3 text-left text-base font-medium text-stone-600 hover:bg-stone-100"
                     >
                       Sair

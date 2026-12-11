@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 
-import { SelectField, TextField } from '../components/FormField'
+import { TextField } from '../components/FormField'
 import { AuthShell } from '../components/AuthShell'
+import { LocationFields } from '../components/LocationFields'
 import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
+import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
-import { BRAZILIAN_STATES, type RegisterPayload } from '../types/auth'
+import type { RegisterPayload } from '../types/auth'
 
 type AccountType = RegisterPayload['role']
 
@@ -38,8 +40,8 @@ function validate(form: FormState, role: AccountType): Record<string, string> {
   if (form.name.trim().length < 2) errors.name = 'Informe seu nome.'
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = 'Informe um e-mail válido.'
   if (form.password.length < 8) errors.password = 'A senha deve ter pelo menos 8 caracteres.'
-  if (form.city.trim().length < 2) errors.city = 'Informe sua cidade.'
   if (!form.state) errors.state = 'Escolha a UF.'
+  else if (!form.city) errors.city = 'Escolha sua cidade.'
   if (role === 'PRODUCER' && form.farmName.trim().length < 2) {
     errors['producerProfile.farmName'] = 'Informe o nome da propriedade.'
   }
@@ -47,7 +49,7 @@ function validate(form: FormState, role: AccountType): Record<string, string> {
 }
 
 export function RegisterPage() {
-  const { status, register } = useAuth()
+  const { status } = useAuth()
   const navigate = useNavigate()
 
   const [role, setRole] = useState<AccountType>('BUYER')
@@ -88,8 +90,9 @@ export function RegisterPage() {
 
     setSubmitting(true)
     try {
-      await register(payload)
-      navigate('/minha-conta', { replace: true })
+      // Cria a conta sem entrar: a pessoa confirma o acesso na tela de login.
+      await authService.register(payload)
+      navigate('/entrar', { replace: true, state: { registeredEmail: payload.email } })
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -196,28 +199,11 @@ export function RegisterPage() {
             error={fieldErrors.phone}
           />
 
-          <div className="grid grid-cols-[1fr_6rem] gap-3">
-            <TextField
-              label="Cidade"
-              autoComplete="address-level2"
-              value={form.city}
-              onChange={(e) => update('city')(e.target.value)}
-              error={fieldErrors.city}
-            />
-            <SelectField
-              label="UF"
-              value={form.state}
-              onChange={(e) => update('state')(e.target.value)}
-              error={fieldErrors.state}
-            >
-              <option value="">—</option>
-              {BRAZILIAN_STATES.map((uf) => (
-                <option key={uf} value={uf}>
-                  {uf}
-                </option>
-              ))}
-            </SelectField>
-          </div>
+          <LocationFields
+            value={{ state: form.state, city: form.city }}
+            onChange={(location) => setForm((current) => ({ ...current, ...location }))}
+            errors={{ state: fieldErrors.state, city: fieldErrors.city }}
+          />
 
           <Button type="submit" loading={submitting}>
             Criar conta

@@ -1,5 +1,4 @@
-import { Router } from 'express'
-import { rateLimit } from 'express-rate-limit'
+import { Router, type RequestHandler } from 'express'
 
 import { authenticate, getAuth, requireRole } from '../middlewares/authenticate.js'
 import { idParamSchema } from '../schemas/common.js'
@@ -9,23 +8,14 @@ import type { MessageService } from '../services/messageService.js'
 import type { OrderService } from '../services/orderService.js'
 import type { TokenService } from '../utils/token.js'
 
-export function createOrdersRouter(orders: OrderService, messages: MessageService, tokens: TokenService): Router {
+export function createOrdersRouter(
+  orders: OrderService,
+  messages: MessageService,
+  tokens: TokenService,
+  sendLimit: RequestHandler,
+): Router {
   const router = Router()
   router.use(authenticate(tokens))
-
-  // Contra spam e scripts: limite de envio por usuário (o token já foi validado).
-  const sendLimit = rateLimit({
-    windowMs: 60 * 1000,
-    limit: 30,
-    standardHeaders: 'draft-8',
-    legacyHeaders: false,
-    keyGenerator: (req) => `user:${getAuth(req).userId}`,
-    handler: (_req, res) => {
-      res.status(429).json({
-        error: { code: 'RATE_LIMITED', message: 'Muitas mensagens seguidas. Aguarde um pouco e tente de novo.' },
-      })
-    },
-  })
 
   // Total de mensagens não lidas (menu). Precisa vir antes de "/:id".
   router.get('/unread', async (req, res) => {

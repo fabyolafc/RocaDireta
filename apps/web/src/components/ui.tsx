@@ -33,11 +33,14 @@ export function Button({
   )
 }
 
-export function Alert({ tone, children }: { tone: 'error' | 'info'; children: ReactNode }) {
-  const styles =
-    tone === 'error'
-      ? 'border-red-200 bg-red-50 text-red-800'
-      : 'border-amber-200 bg-amber-50 text-amber-900'
+const ALERT_STYLES = {
+  error: 'border-red-200 bg-red-50 text-red-800',
+  info: 'border-amber-200 bg-amber-50 text-amber-900',
+  success: 'border-green-200 bg-green-50 text-green-900',
+} as const
+
+export function Alert({ tone, children }: { tone: keyof typeof ALERT_STYLES; children: ReactNode }) {
+  const styles = ALERT_STYLES[tone]
   return (
     <div role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-sm ${styles}`}>
       {children}

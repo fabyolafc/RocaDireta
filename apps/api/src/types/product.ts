@@ -17,9 +17,17 @@ export interface Category {
 /** Dados públicos mínimos do produtor exibidos junto ao produto. */
 export interface ProductProducer {
   id: string
+  /** Só o primeiro nome: o nome completo não é exposto publicamente. */
+  firstName: string
   farmName: string | null
+  /** Ex.: orgânico, agroecológico (informado pelo produtor). */
+  productionType: string | null
+  /** Apresentação da propriedade, escrita pelo produtor. */
+  about: string | null
   city: string
   state: string
+  /** Quando o produtor entrou no RoçaDireta. */
+  memberSince: Date
 }
 
 /** Referência a uma foto; o arquivo é servido em GET /images/:id. */

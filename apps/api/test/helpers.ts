@@ -3,7 +3,13 @@ import { randomUUID } from 'node:crypto'
 import type { LlmClient } from '../src/ai/llm.js'
 import { createApp } from '../src/app.js'
 import { MAX_IMAGES_PER_PRODUCT } from '../src/domain/imageFiles.js'
-import type { ProductRepository, ProductWriteData, StoredImage } from '../src/repositories/productRepository.js'
+import { cityKey } from '../src/domain/cities.js'
+import {
+  firstName,
+  type ProductRepository,
+  type ProductWriteData,
+  type StoredImage,
+} from '../src/repositories/productRepository.js'
 import {
   EMAIL_IN_USE_MESSAGE,
   type CreateUserData,
@@ -14,6 +20,7 @@ import type { Category, Page, Product } from '../src/types/product.js'
 import { conflict } from '../src/utils/errors.js'
 import { createTokenService } from '../src/utils/token.js'
 import { createInMemoryDemandRepository } from './inMemoryDemands.js'
+import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
 
@@ -35,6 +42,19 @@ export function createInMemoryUserRepository(): UserRepository & { all(): UserWi
     async findById(id) {
       const user = users.get(id)
       return user ? toPublic(user) : null
+    },
+
+    async update(id, { producerProfile, ...data }) {
+      const user = users.get(id)
+      if (!user) throw new Error('usuário inexistente no teste')
+      const updated: UserWithPassword = {
+        ...user,
+        ...data,
+        producerProfile:
+          user.producerProfile && producerProfile ? { ...user.producerProfile, ...producerProfile } : user.producerProfile,
+      }
+      users.set(id, updated)
+      return toPublic(updated)
     },
 
     async create(data: CreateUserData) {
@@ -70,7 +90,22 @@ export function createInMemoryProductRepository(
   const categories = Object.values(CATEGORIES)
   const imagesOf = (productId: string) =>
     [...images.entries()].filter(([, img]) => img.productId === productId).map(([id]) => ({ id }))
-  const withImages = (p: Product): Product => ({ ...p, images: imagesOf(p.id) })
+  // Como o Prisma (join a cada leitura): fotos e dados do produtor vêm do estado atual.
+  function producerOf(producerId: string): Product['producer'] {
+    const producer = users.all().find((u) => u.id === producerId)
+    if (!producer) throw new Error('produtor inexistente no teste')
+    return {
+      id: producer.id,
+      firstName: firstName(producer.name),
+      farmName: producer.producerProfile?.farmName ?? null,
+      productionType: producer.producerProfile?.productionType ?? null,
+      about: producer.producerProfile?.description ?? null,
+      city: producer.city,
+      state: producer.state,
+      memberSince: producer.createdAt,
+    }
+  }
+  const withImages = (p: Product): Product => ({ ...p, images: imagesOf(p.id), producer: producerOf(p.producer.id) })
 
   const category = (id: string) => categories.find((c) => c.id === id)
 
@@ -85,9 +120,8 @@ export function createInMemoryProductRepository(
   }
 
   function build(id: string, producerId: string, data: ProductWriteData, createdAt: Date): Product {
-    const producer = users.all().find((u) => u.id === producerId)
     const cat = category(data.categoryId)
-    if (!producer || !cat) throw new Error('produtor ou categoria inexistente no teste')
+    if (!cat) throw new Error('categoria inexistente no teste')
     return {
       id,
       name: data.name,
@@ -101,12 +135,7 @@ export function createInMemoryProductRepository(
       pickupAvailable: data.pickupAvailable,
       status: data.status,
       images: imagesOf(id),
-      producer: {
-        id: producer.id,
-        farmName: producer.producerProfile?.farmName ?? null,
-        city: producer.city,
-        state: producer.state,
-      },
+      producer: producerOf(producerId),
       createdAt,
       updatedAt: new Date(),
     }
@@ -164,7 +193,7 @@ export function createInMemoryProductRepository(
     async create(producerId, data) {
       const product = build(randomUUID(), producerId, data, new Date())
       products.set(product.id, product)
-      return product
+      return withImages(product)
     },
 
     async update(id, data) {
@@ -172,21 +201,22 @@ export function createInMemoryProductRepository(
       if (!current) throw new Error('produto inexistente no teste')
       const updated = build(id, current.producer.id, { ...toWrite(current), ...data }, current.createdAt)
       products.set(id, updated)
-      return updated
+      return withImages(updated)
     },
 
     async searchPublic(filters) {
       const q = filters.q?.toLowerCase()
-      const items = [...products.values()].filter(
+      const items = [...products.values()].map(withImages).filter(
         (p) =>
           p.status === 'ACTIVE' &&
           Number(p.quantity) > 0 &&
           category(p.category.id)?.active &&
           (!q || p.name.toLowerCase().includes(q)) &&
           (!filters.categoryId || p.category.id === filters.categoryId) &&
-          (!filters.state || p.producer.state === filters.state),
+          (!filters.state || p.producer.state === filters.state) &&
+          (!filters.city || cityKey(p.producer.city) === cityKey(filters.city)),
       )
-      return page(items.map(withImages), filters.page, filters.pageSize)
+      return page(items, filters.page, filters.pageSize)
     },
 
     async listByProducer(producerId, p, size) {
@@ -207,7 +237,8 @@ export function buildTestApp(options: { today?: () => string; llm?: LlmClient | 
     categories: Object.values(CATEGORIES),
   })
   const orders = createInMemoryOrderRepository({ users, products, demands })
-  const messages = createInMemoryMessageRepository({ orders })
+  const conversations = createInMemoryConversationRepository({ users, products, messages: () => messages })
+  const messages = createInMemoryMessageRepository({ orders, conversations })
   const tokens = createTokenService(TEST_SECRET, '15m')
   const app = createApp({
     webOrigin: 'http://localhost:5173',
@@ -216,12 +247,13 @@ export function buildTestApp(options: { today?: () => string; llm?: LlmClient | 
     demands,
     orders,
     messages,
+    conversations,
     tokens,
     today: options.today ?? (() => TEST_TODAY),
     llm: options.llm ?? null,
     aiLogger: () => undefined,
   })
-  return { app, users, products, demands, orders, messages, tokens }
+  return { app, users, products, demands, orders, messages, conversations, tokens }
 }
 
 export const validBuyer = {

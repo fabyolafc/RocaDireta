@@ -18,11 +18,25 @@ export interface CreateUserData {
   } | null
 }
 
+export interface UpdateUserData {
+  name?: string
+  phone?: string | null
+  city?: string
+  state?: string
+  producerProfile?: {
+    farmName?: string
+    description?: string | null
+    productionType?: string | null
+  }
+}
+
 export interface UserRepository {
   findByEmail(email: string): Promise<UserWithPassword | null>
   findById(id: string): Promise<PublicUser | null>
   /** Lança AppError 409 se o e-mail já existir. */
   create(data: CreateUserData): Promise<PublicUser>
+  /** Atualiza os próprios dados (e o perfil de produtor, se houver) numa transação. */
+  update(id: string, data: UpdateUserData): Promise<PublicUser>
 }
 
 export const EMAIL_IN_USE_MESSAGE = 'Este e-mail já está cadastrado.'
@@ -52,6 +66,17 @@ export function createPrismaUserRepository(prisma: PrismaClient): UserRepository
 
     async findById(id) {
       return prisma.user.findUnique({ where: { id }, select: publicSelect })
+    },
+
+    async update(id, { producerProfile, ...user }) {
+      return prisma.user.update({
+        where: { id },
+        data: {
+          ...user,
+          ...(producerProfile ? { producerProfile: { update: producerProfile } } : {}),
+        },
+        select: publicSelect,
+      })
     },
 
     async create({ producerProfile, ...user }) {
