@@ -252,16 +252,37 @@ export function createAssistant(deps: AssistantDeps) {
  * ferramenta nesta conversa (o modelo não pode "inventar" produto ou demanda).
  * O título exibido vem do registro, não do modelo.
  */
+/** Um único bloco ```json ... ``` (ou ``` sem linguagem), com o que vier em volta. */
+const FENCED_JSON = /^[^`]{0,20}```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```\s*$/
+
+/**
+ * Lê o JSON da resposta final. Alguns modelos (o Gemini, sem structured output
+ * junto com ferramentas) às vezes cercam o JSON com um bloco de código Markdown,
+ * às vezes com um caractere solto antes. Aceita só esse formato: um bloco no
+ * fim da resposta, com no máximo 20 caracteres antes. O conteúdo continua
+ * passando pelo schema; texto livre com JSON no meio não é aceito.
+ */
+export function parseJsonText(text: string): unknown {
+  const trimmed = text.trim()
+  try {
+    return JSON.parse(trimmed)
+  } catch {
+    const fenced = FENCED_JSON.exec(trimmed)
+    if (!fenced?.[1]) return undefined
+    try {
+      return JSON.parse(fenced[1])
+    } catch {
+      return undefined
+    }
+  }
+}
+
 export function parseFinal(
   text: string,
   seen: Map<string, SeenEntity>,
 ): { answer: { resposta: string; itens: AssistantItem[]; foraDoEscopo: boolean }; descartados: number } | null {
-  let json: unknown
-  try {
-    json = JSON.parse(text)
-  } catch {
-    return null
-  }
+  const json = parseJsonText(text)
+  if (json === undefined) return null
   const parsed = finalAnswerSchema.safeParse(json)
   if (!parsed.success) return null
 
