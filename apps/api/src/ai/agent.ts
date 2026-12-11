@@ -254,27 +254,29 @@ export function createAssistant(deps: AssistantDeps) {
  */
 /** Um único bloco ```json ... ``` (ou ``` sem linguagem), com o que vier em volta. */
 const FENCED_JSON = /^[^`]{0,20}```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```\s*$/
+/** Objeto JSON com até 20 caracteres soltos antes (ex.: o "." que o Gemini às vezes põe). */
+const PREFIXED_JSON = /^[^{`]{1,20}(\{[\s\S]*\})$/
 
 /**
  * Lê o JSON da resposta final. Alguns modelos (o Gemini, sem structured output
- * junto com ferramentas) às vezes cercam o JSON com um bloco de código Markdown,
- * às vezes com um caractere solto antes. Aceita só esse formato: um bloco no
- * fim da resposta, com no máximo 20 caracteres antes. O conteúdo continua
- * passando pelo schema; texto livre com JSON no meio não é aceito.
+ * junto com ferramentas) às vezes cercam o JSON com um bloco de código Markdown
+ * ou põem um caractere solto antes dele. Aceita só estes formatos: JSON puro,
+ * JSON com no máximo 20 caracteres antes, ou um único bloco no fim da resposta
+ * com no máximo 20 caracteres antes. O conteúdo continua passando pelo schema;
+ * texto livre com JSON no meio não é aceito.
  */
 export function parseJsonText(text: string): unknown {
   const trimmed = text.trim()
-  try {
-    return JSON.parse(trimmed)
-  } catch {
-    const fenced = FENCED_JSON.exec(trimmed)
-    if (!fenced?.[1]) return undefined
+  const candidates = [trimmed, FENCED_JSON.exec(trimmed)?.[1], PREFIXED_JSON.exec(trimmed)?.[1]]
+  for (const candidate of candidates) {
+    if (candidate === undefined) continue
     try {
-      return JSON.parse(fenced[1])
+      return JSON.parse(candidate)
     } catch {
-      return undefined
+      // tenta o próximo formato
     }
   }
+  return undefined
 }
 
 export function parseFinal(
