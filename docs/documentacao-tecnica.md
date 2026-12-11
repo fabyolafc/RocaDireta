@@ -557,9 +557,10 @@ npm run evals:api                          # todos (custa tokens)
 EVAL_ONLY=fora-do-escopo npm run evals:api # um caso
 ```
 
-No CI, o job **Evals** roda os 7 casos com o segredo `AI_API_KEY` do
-repositório (Settings → Secrets and variables → Actions) e falha se ele não
-existir. O modelo pode ser trocado pela variável `AI_MODEL` do repositório.
+No CI, o job **Evals** roda os 7 casos com o Gemini (`gemini-3.5-flash-lite`,
+plano gratuito) e o segredo `AI_API_KEY` do repositório (Settings → Secrets and
+variables → Actions); falha se ele não existir. Para usar o Claude, defina as
+variáveis do repositório `AI_PROVIDER=anthropic` e `AI_MODEL`.
 
 ## Testes e CI
 
