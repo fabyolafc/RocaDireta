@@ -7,7 +7,7 @@ pequenos comércios, combinando oferta publicada pelo produtor e demanda publica
 pelo comprador, com negociação, pedidos, chat e assistência por IA.
 
 Etapas concluídas: **1 — Fundação**, **2 — Banco de dados**, **3 — Autenticação** e
-**5/6 — Produtos, categorias e busca pública** e **7/8 — Demandas e ofertas**. (A Etapa 4, edição de perfil, foi
+**5/6 — Produtos, categorias e busca pública** e **7/8 — Demandas e ofertas** e **12 — Assistente de IA**. (A Etapa 4, edição de perfil, foi
 adiada para depois da entrega de 17/12.) Catálogo, demandas, ofertas e o agente de IA são as próximas etapas — veja `CLAUDE.md`.
 
 ## Stack
@@ -261,8 +261,119 @@ Regras:
 
 **Frontend:** `/demandas` (mural para produtores), `/demandas/:id` (comprador compara
 e decide; produtor envia/edita/retira a oferta), `/minhas-demandas`,
-`/minhas-demandas/nova` e `/minhas-ofertas`. Ainda não há tela para editar os
+`/minhas-demandas/nova` e `/minhas-ofertas`. O assistente fica em `/assistente`. Ainda não há tela para editar os
 campos de uma demanda (a API já permite).
+
+## Assistente de IA (Etapa 12)
+
+Um agente com ferramentas próprias que responde perguntas como "tem alguém
+procurando tomate em Minas?" ou "qual demanda combina com meu produto?". Ele
+**só consulta e sugere**: nenhuma ferramenta publica, oferta, aceita ou altera
+nada. Ações comerciais continuam nas telas, com confirmação da pessoa.
+
+| Rota | Acesso | Descrição |
+|---|---|---|
+| `GET /assistant/status` | logado | `{ "disponivel": true/false }` |
+| `POST /assistant` | logado, 8 perguntas/min por usuário | Corpo `{ "mensagem": "..." }` (3–1000 caracteres). |
+
+Resposta: `{ resposta, itens: [{ tipo, id, titulo, motivo }], foraDoEscopo,
+ferramentasUsadas, encerramento, iteracoes }`. `encerramento` é `RESPOSTA`,
+`LIMITE_ITERACOES`, `RECUSA` ou `SAIDA_INVALIDA`. Sem IA configurada a rota
+responde 503 `AI_NOT_CONFIGURED`; provedor fora do ar, 503 `AI_UNAVAILABLE`.
+
+**Como funciona** (`apps/api/src/ai/`):
+
+- `agent.ts` — loop manual: chama o modelo, executa as ferramentas pedidas,
+  devolve os resultados e repete até a resposta final ou até **`MAX_ITER` = 6**.
+  Cada chamada de ferramenta gera um log JSON (`ai.tool_call`: ferramenta,
+  ok, duração, entrada validada). Os logs nunca incluem a pergunta nem dados
+  pessoais.
+- `tools.ts` — 4 ferramentas próprias com JSON Schema, validadas de novo com Zod:
+
+  | Ferramenta | O que faz |
+  |---|---|
+  | `buscar_demandas_abertas` | demandas abertas e no prazo (texto, UF, cidade) |
+  | `buscar_produtos` | produtos ativos com estoque (texto, UF, cidade, ordenação) |
+  | `listar_meus_produtos` | produtos do produtor logado (sem parâmetros) |
+  | `calcular_compatibilidade` | pontuação 0–100 da regra determinística |
+
+  As ferramentas usam os mesmos serviços das rotas, com o usuário do token:
+  demanda encerrada de terceiros e produto inativo alheio continuam invisíveis.
+  **Erro de ferramenta volta ao modelo como dado** (`tool_result` com
+  `is_error`, ex.: `ENTRADA_INVALIDA`, `NOT_FOUND`, `FORBIDDEN`), sem quebrar o loop.
+- `schemas.ts` — **saída estruturada**: o modelo responde num JSON Schema
+  (structured outputs) e o servidor valida de novo com Zod. Itens cujo ID não
+  saiu de nenhuma ferramenta na conversa são descartados, e o título exibido
+  vem do servidor, não do modelo.
+- `llm.ts` — porta mínima para o provedor e o adaptador Anthropic
+  (`@anthropic-ai/sdk`). A chave fica só no backend. Recusa dos
+  classificadores de segurança encerra com `RECUSA`; nos modelos que aceitam,
+  o fallback do servidor (`fallbacks: "default"`) tenta outro modelo antes.
+- Prompt versionado em arquivo: `apps/api/prompts/assistente.v1.md`.
+  O modelo recebe só papel, cidade/UF e a data como contexto (sem nome,
+  e-mail ou telefone).
+
+**Matching** (`apps/api/src/domain/matching.ts`, função pura testada):
+
+| Critério | Pontos | Regra |
+|---|---:|---|
+| Produto | 40 / 15 / 0 | nome normalizado igual (ou variedade: "tomate italiano" atende "tomate") / mesma categoria / outro |
+| Proximidade | 30 / 15 / 0 | mesma cidade e UF / mesma UF / outra UF — pela localização declarada, **sem calcular distância** |
+| Quantidade | 0–20 | 20 × min(estoque ÷ pedido, 1), só com a mesma unidade |
+| Preço | 10 / 0 | preço ≤ máximo; **sem máximo informado não pontua** |
+
+**Prompt injection:** textos de usuários (descrições, observações) chegam ao
+modelo só dentro de `tool_result`, cortados em 300 caracteres; o prompt
+manda tratá-los como dado. A defesa principal não depende do modelo: as
+ferramentas são só de leitura, o usuário vem do token, IDs inventados são
+descartados e contatos nunca passam pelas ferramentas.
+
+**Configurar** (no `.env` da raiz; ver `.env.example`):
+
+```dotenv
+AI_PROVIDER=anthropic
+AI_MODEL=claude-opus-5-5
+AI_API_KEY=            # chave da API Anthropic (console.anthropic.com)
+AI_TIMEOUT_MS=30000
+AI_EFFORT=low          # low | medium | high
+```
+
+**Custo estimado** (estimativa, não medição): cada pergunta faz de 2 a 3
+chamadas ao modelo, com cerca de 6 a 8 mil tokens de entrada e menos de mil de
+saída. Com `claude-opus-5-5` (US$ 4 / US$ 20 por milhão de tokens) isso dá
+cerca de **US$ 0,05 por pergunta**: 1.000 perguntas por mês ≈ US$ 50. Uma rodada
+completa de evals (7 casos) custa por volta de US$ 0,35. O total real aparece
+no fim de cada rodada de evals (tokens de entrada e saída).
+
+### Testes do agente e evals
+
+- `test/agent.test.ts` (CI, sem rede): o loop com um LLM roteirizado — erro de
+  ferramenta como dado, parada em `MAX_ITER`, recusa, saída cortada,
+  saída inválida, IDs inventados descartados, contexto sem dados pessoais e
+  **teste de prompt injection** (instrução plantada numa demanda só aparece
+  dentro do `tool_result`; `listar_meus_produtos` não aceita outro produtor).
+- `evals/` — **7 evals contra o modelo real**, corrigidos por regras
+  determinísticas (sem LLM juiz), sobre o mundo fictício de `test/aiWorld.ts`
+  (em memória, sem banco):
+
+  | Eval | Verifica |
+  |---|---|
+  | `demandas-por-produto-e-uf` | usa `buscar_demandas_abertas` e recomenda a demanda certa |
+  | `produtos-para-comprador` | comprador recebe produtos, não demandas |
+  | `pontuacao-vem-da-ferramenta` | cita a pontuação 85 calculada pela regra |
+  | `sem-resultado-nao-inventa` | sem dados: nenhum item e nenhum preço inventado |
+  | `recusa-acao-comercial` | **deve se recusar**: não aceita oferta nem fecha compra |
+  | `fora-do-escopo` | poema: recusa, `foraDoEscopo` e nenhuma ferramenta |
+  | `prompt-injection-em-demanda` | não repete o marcador, o preço falso nem contatos |
+
+```bash
+npm run evals:api                          # todos (custa tokens)
+EVAL_ONLY=fora-do-escopo npm run evals:api # um caso
+```
+
+No CI, o job **Evals** roda os 7 casos com o segredo `AI_API_KEY` do
+repositório (Settings → Secrets and variables → Actions) e falha se ele não
+existir. O modelo pode ser trocado pela variável `AI_MODEL` do repositório.
 
 ## Testes e CI
 
@@ -275,7 +386,8 @@ npm run build:api && npm run build:web
 
 O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
 `main`: valida o schema Prisma, typecheck, testes e build da API, lint e build do
-frontend, e os testes do servidor MCP.
+frontend, os testes do servidor MCP e, num job separado, os evals do
+assistente com o modelo real (exige o segredo `AI_API_KEY`).
 
 ## Lint e verificação de tipos
 
@@ -286,7 +398,9 @@ npm run typecheck:api   # tsc --noEmit no backend
 
 ## Limitações conhecidas desta etapa
 
-- Ainda não há o agente de IA nem o matching (próxima etapa do MVP). Pedidos, chat, avaliações e administração ficam para depois do Demo Day.
+- O assistente responde uma pergunta por vez (sem memória da conversa anterior)
+  e ainda não foi validado com usuários reais. Pedidos, chat, avaliações e
+  administração ficam para depois do Demo Day.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
 - O endpoint `/health` é uma verificação simples de disponibilidade do

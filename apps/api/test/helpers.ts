@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import type { LlmClient } from '../src/ai/llm.js'
 import { createApp } from '../src/app.js'
 import type { ProductRepository, ProductWriteData } from '../src/repositories/productRepository.js'
 import {
@@ -171,7 +172,7 @@ export function createInMemoryProductRepository(
 /** Data fixa "de hoje" nos testes, para que prazos não dependam do relógio real. */
 export const TEST_TODAY = '2026-12-11'
 
-export function buildTestApp(options: { today?: () => string } = {}) {
+export function buildTestApp(options: { today?: () => string; llm?: LlmClient | null } = {}) {
   const users = createInMemoryUserRepository()
   const products = createInMemoryProductRepository(users)
   const demands = createInMemoryDemandRepository({
@@ -187,6 +188,8 @@ export function buildTestApp(options: { today?: () => string } = {}) {
     demands,
     tokens,
     today: options.today ?? (() => TEST_TODAY),
+    llm: options.llm ?? null,
+    aiLogger: () => undefined,
   })
   return { app, users, products, demands, tokens }
 }

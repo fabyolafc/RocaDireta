@@ -19,7 +19,8 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "agents:sync": "node .agents/sync.mjs",
-    "test:api": "npm run test -w api"
+    "test:api": "npm run test -w api",
+    "evals:api": "npm run evals -w apps/api"
   },
   "devDependencies": {
     "prisma": "^7.10.0"

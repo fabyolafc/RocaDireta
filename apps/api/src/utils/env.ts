@@ -13,6 +13,11 @@ if (process.env.NODE_ENV !== 'test') {
   dotenv.config({ path: resolve(rootDir, '.env'), quiet: true })
 }
 
+const optionalText = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().optional(),
+)
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3333),
@@ -24,6 +29,14 @@ const envSchema = z.object({
     .string()
     .regex(/^\d+[smhd]$/, 'use número + s|m|h|d, ex.: 8h')
     .default('8h'),
+
+  // IA é opcional: sem provedor, modelo e chave o assistente fica desligado
+  // e o resto da API funciona normalmente. Linha vazia no .env vale como ausente.
+  AI_PROVIDER: optionalText.pipe(z.enum(['anthropic']).optional()),
+  AI_MODEL: optionalText,
+  AI_API_KEY: optionalText,
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
+  AI_EFFORT: optionalText.pipe(z.enum(['low', 'medium', 'high']).default('low')),
 })
 
 const parsed = envSchema.safeParse(process.env)

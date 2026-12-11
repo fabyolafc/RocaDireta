@@ -2,10 +2,15 @@ import cors from 'cors'
 import express, { type Express } from 'express'
 import helmet from 'helmet'
 
+import { createAssistant, type AgentLogger } from './ai/agent.js'
+import type { LlmClient } from './ai/llm.js'
+import { loadAssistantPrompt } from './ai/prompt.js'
+import { ASSISTANT_TOOLS } from './ai/tools.js'
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
 import type { DemandRepository } from './repositories/demandRepository.js'
 import type { ProductRepository } from './repositories/productRepository.js'
 import type { UserRepository } from './repositories/userRepository.js'
+import { createAssistantRouter } from './routes/assistant.js'
 import { createAuthRouter } from './routes/auth.js'
 import { createDemandsRouter, createInterestsRouter } from './routes/demands.js'
 import { healthRouter } from './routes/health.js'
@@ -14,6 +19,7 @@ import { createUsersRouter } from './routes/users.js'
 import { createAuthService } from './services/authService.js'
 import { createDemandService } from './services/demandService.js'
 import { createProductService } from './services/productService.js'
+import { todayIso } from './utils/date.js'
 import type { TokenService } from './utils/token.js'
 
 export interface AppDeps {
@@ -24,17 +30,41 @@ export interface AppDeps {
   tokens: TokenService
   /** Relógio injetável (AAAA-MM-DD em Brasília) para testes de prazo. */
   today?: () => string
+  /** LLM do assistente. Ausente/null: assistente desligado (503), resto da API normal. */
+  llm?: LlmClient | null
+  aiLogger?: AgentLogger
 }
 
 /**
  * Monta o app Express. As dependências chegam por parâmetro para que os
  * testes usem repositórios em memória, sem tocar no banco real.
  */
-export function createApp({ webOrigin, users, products, demands, tokens, today }: AppDeps): Express {
+export function createApp({
+  webOrigin,
+  users,
+  products,
+  demands,
+  tokens,
+  today = todayIso,
+  llm = null,
+  aiLogger,
+}: AppDeps): Express {
   const app = express()
   const authService = createAuthService(users, tokens)
   const productService = createProductService(products)
   const demandService = createDemandService(demands, products, today)
+  const assistant = llm
+    ? createAssistant({
+        llm,
+        tools: ASSISTANT_TOOLS,
+        prompt: loadAssistantPrompt(),
+        products: productService,
+        demands: demandService,
+        users,
+        today,
+        logger: aiLogger,
+      })
+    : null
 
   app.disable('x-powered-by')
   app.use(helmet())
@@ -48,6 +78,7 @@ export function createApp({ webOrigin, users, products, demands, tokens, today }
   app.use('/products', createProductsRouter(productService, tokens))
   app.use('/demands', createDemandsRouter(demandService, tokens))
   app.use('/interests', createInterestsRouter(demandService, tokens))
+  app.use('/assistant', createAssistantRouter(assistant, tokens))
 
   app.use(notFoundHandler)
   app.use(errorHandler)

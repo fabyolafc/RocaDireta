@@ -6,6 +6,8 @@ export type ErrorCode =
   | 'CONFLICT'
   | 'RATE_LIMITED'
   | 'INTERNAL_ERROR'
+  | 'AI_NOT_CONFIGURED'
+  | 'AI_UNAVAILABLE'
 
 export interface ErrorDetail {
   path: string

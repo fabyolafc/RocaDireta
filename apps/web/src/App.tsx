@@ -3,6 +3,7 @@ import { Link, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { AccountPage } from './pages/AccountPage'
+import { AssistantPage } from './pages/AssistantPage'
 import { CatalogPage } from './pages/CatalogPage'
 import { DemandDetailPage } from './pages/DemandDetailPage'
 import { DemandFormPage } from './pages/DemandFormPage'
@@ -40,6 +41,7 @@ function App() {
           <Route path="minha-conta" element={<AccountPage />} />
           <Route path="demandas" element={<DemandsPage />} />
           <Route path="demandas/:id" element={<DemandDetailPage />} />
+          <Route path="assistente" element={<AssistantPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['BUYER']} />}>
           <Route path="minhas-demandas" element={<MyDemandsPage />} />

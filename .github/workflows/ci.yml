@@ -51,6 +51,37 @@ jobs:
       - name: Build do frontend
         run: npm run build:web
 
+  evals:
+    name: Evals do assistente de IA (modelo real)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: app
+    # Não roda em PR de fork: segredos não ficam disponíveis lá.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    env:
+      AI_PROVIDER: anthropic
+      AI_MODEL: ${{ vars.AI_MODEL || 'claude-opus-5-5' }}
+      AI_API_KEY: ${{ secrets.AI_API_KEY }}
+      # Falha se o segredo não estiver configurado: o eval não pode "passar" pulando.
+      EVALS_REQUIRED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Gerar Prisma Client (tipos usados pela API)
+        run: npm run db:generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - name: Rodar evals
+        run: npm run evals:api
+
   mcp-server:
     name: Servidor MCP (testes)
     runs-on: ubuntu-latest
