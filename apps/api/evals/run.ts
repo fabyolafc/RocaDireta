@@ -17,6 +17,7 @@ import { z } from 'zod'
 import { AI_PROVIDERS, createLlmFromConfig } from '../src/ai/provider.js'
 import { createAssistantWorld } from '../test/aiWorld.js'
 import { EVAL_CASES } from './cases.js'
+import { withRetryOnRateLimit } from './retry.js'
 
 dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env'), quiet: true })
 
@@ -33,7 +34,7 @@ const config = z
   })
   .parse(process.env)
 
-const llm = createLlmFromConfig({
+const baseLlm = createLlmFromConfig({
   provider: config.AI_PROVIDER,
   model: config.AI_MODEL,
   apiKey: config.AI_API_KEY,
@@ -41,7 +42,7 @@ const llm = createLlmFromConfig({
   effort: config.AI_EFFORT,
 })
 
-if (!llm) {
+if (!baseLlm) {
   const message = 'Evals pulados: defina AI_PROVIDER (anthropic ou gemini), AI_MODEL e AI_API_KEY.'
   if (config.EVALS_REQUIRED === '1') {
     console.error(message)
@@ -50,6 +51,12 @@ if (!llm) {
   console.warn(message)
   process.exit(0)
 }
+
+// Limite por minuto do plano gratuito não pode reprovar o agente: repete com espera.
+const llm = withRetryOnRateLimit(baseLlm, {
+  onRetry: ({ attempt, status, waitMs }) =>
+    console.log(`   (provedor respondeu HTTP ${status}; nova tentativa ${attempt + 1} em ${waitMs / 1000}s)`),
+})
 
 const only = config.EVAL_ONLY?.split(',').map((s) => s.trim())
 const cases = only ? EVAL_CASES.filter((c) => only.includes(c.id)) : EVAL_CASES

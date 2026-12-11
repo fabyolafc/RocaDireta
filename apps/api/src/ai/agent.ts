@@ -82,6 +82,37 @@ function toolErrorData(error: unknown): { erro: string; mensagem: string; detalh
   return { erro: 'FALHA_INTERNA', mensagem: 'A ferramenta falhou. Responda com o que já tem ou diga que não foi possível.' }
 }
 
+const MAX_LOGGED_IDS = 10
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * Resumo do resultado de uma ferramenta para o log: só números, booleanos e
+ * IDs. Listas viram quantidade + até 10 IDs; objetos com `id` viram só o `id`.
+ * Texto (nomes, descrições, observações, motivos) nunca entra: pode ter dado
+ * pessoal ou conteúdo plantado por outro usuário.
+ */
+export function summarizeToolResult(data: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(data)) return undefined
+  const summary: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value === 'number' || typeof value === 'boolean') {
+      summary[key] = value
+    } else if (Array.isArray(value)) {
+      const ids = value
+        .map((item) => (isRecord(item) && typeof item.id === 'string' ? item.id : undefined))
+        .filter((id): id is string => id !== undefined)
+        .slice(0, MAX_LOGGED_IDS)
+      summary[key] = ids.length > 0 ? { quantidade: value.length, ids } : { quantidade: value.length }
+    } else if (isRecord(value) && typeof value.id === 'string') {
+      summary[key] = { id: value.id }
+    }
+  }
+  return summary
+}
+
 export function createAssistant(deps: AssistantDeps) {
   const log = deps.logger ?? consoleAgentLogger
   const toolsByName = new Map(deps.tools.map((tool) => [tool.definition.name, tool]))
@@ -124,6 +155,8 @@ export function createAssistant(deps: AssistantDeps) {
       duracaoMs: Date.now() - started,
       // Entrada só quando válida: termos de busca e IDs, nunca texto livre longo.
       entrada: ok ? call.input : undefined,
+      // Resultado resumido (contagens, pontuação e IDs), nunca o texto devolvido.
+      resultado: ok ? summarizeToolResult(data) : undefined,
       erro: errorCode,
     })
     return { type: 'tool_result', tool_use_id: call.id, content: JSON.stringify(data), is_error: !ok }

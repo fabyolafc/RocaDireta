@@ -471,9 +471,12 @@ recarrega variáveis de ambiente.
 
 - `agent.ts` — loop manual: chama o modelo, executa as ferramentas pedidas,
   devolve os resultados e repete até a resposta final ou até **`MAX_ITER` = 6**.
-  Cada chamada de ferramenta gera um log JSON (`ai.tool_call`: ferramenta,
-  ok, duração, entrada validada). Os logs nunca incluem a pergunta nem dados
-  pessoais.
+  Cada chamada de ferramenta gera um log JSON (`ai.tool_call`): ferramenta,
+  ok, duração, entrada validada, **resultado resumido** (contagens, pontuação
+  e até 10 IDs, por `summarizeToolResult`) ou o código do erro. Os logs nunca
+  incluem a pergunta, o texto devolvido pelas ferramentas nem dados pessoais.
+  Exemplo:
+  `{"evento":"ai.tool_call","iteracao":1,"ferramenta":"buscar_demandas_abertas","ok":true,"duracaoMs":12,"entrada":{"texto":"tomate","uf":"MG"},"resultado":{"total":2,"demandas":{"quantidade":2,"ids":["…","…"]}}}`
 - `tools.ts` — 4 ferramentas próprias com JSON Schema, validadas de novo com Zod:
 
   | Ferramenta | O que faz |
