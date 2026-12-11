@@ -410,6 +410,29 @@ ferramentasUsadas, encerramento, iteracoes }`. `encerramento` é `RESPOSTA`,
 `LIMITE_ITERACOES`, `RECUSA` ou `SAIDA_INVALIDA`. Sem IA configurada a rota
 responde 503 `AI_NOT_CONFIGURED`; provedor fora do ar, 503 `AI_UNAVAILABLE`.
 
+**Provedores** (`AI_PROVIDER`): `anthropic` ou `gemini`. A escolha fica em
+`apps/api/src/ai/provider.ts`; o loop do agente, as ferramentas e a validação
+são os mesmos nos dois.
+
+- **Gemini (gratuito, com limites):** crie a chave em
+  <https://aistudio.google.com/apikey> e use `AI_PROVIDER=gemini`,
+  `AI_MODEL=gemini-3.5-flash-lite` (ou outro modelo do plano grátis listado no AI
+  Studio) e `AI_API_KEY=<sua chave>`. O adaptador (`ai/gemini.ts`) usa a API
+  REST com `fetch`, sem SDK, e manda a chave no cabeçalho `x-goog-api-key`.
+  - Cota estourada (HTTP 429) ou provedor fora do ar viram 503 `AI_UNAVAILABLE`.
+  - O formato da resposta final vai como instrução no prompt de sistema, não como
+    structured output; o JSON é validado por `parseFinal` como sempre e, se vier
+    inválido, a resposta encerra com `SAIDA_INVALIDA`.
+  - `AI_EFFORT` é ignorado.
+  - No plano grátis, os termos do Google permitem usar o conteúdo enviado para
+    melhorar os produtos deles. O assistente só envia papel, cidade/UF, data e
+    dados de produtos/demandas (sem nome, e-mail ou telefone), mas revise os
+    termos antes de usar com usuários reais.
+- **Anthropic (pago por uso):** `AI_PROVIDER=anthropic` e um modelo Claude.
+
+Depois de mudar o `.env`, reinicie a API (`npm run dev:api`): o `tsx watch` não
+recarrega variáveis de ambiente.
+
 **Como funciona** (`apps/api/src/ai/`):
 
 - `agent.ts` — loop manual: chama o modelo, executa as ferramentas pedidas,

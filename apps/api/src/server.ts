@@ -1,4 +1,4 @@
-import { createAnthropicLlm } from './ai/llm.js'
+import { AI_DISABLED_MESSAGE, createLlmFromConfig } from './ai/provider.js'
 import { createApp } from './app.js'
 import { createPrismaClient } from './lib/prisma.js'
 import { createPrismaDemandRepository } from './repositories/demandRepository.js'
@@ -13,15 +13,13 @@ import { createTokenService } from './utils/token.js'
 const prisma = createPrismaClient(env.DATABASE_URL)
 
 // O assistente só liga com provedor, modelo e chave configurados.
-const llm =
-  env.AI_PROVIDER === 'anthropic' && env.AI_MODEL && env.AI_API_KEY
-    ? createAnthropicLlm({
-        apiKey: env.AI_API_KEY,
-        model: env.AI_MODEL,
-        timeoutMs: env.AI_TIMEOUT_MS,
-        effort: env.AI_EFFORT,
-      })
-    : null
+const llm = createLlmFromConfig({
+  provider: env.AI_PROVIDER,
+  model: env.AI_MODEL,
+  apiKey: env.AI_API_KEY,
+  timeoutMs: env.AI_TIMEOUT_MS,
+  effort: env.AI_EFFORT,
+})
 
 const app = createApp({
   webOrigin: env.WEB_ORIGIN,
@@ -41,8 +39,8 @@ const server = app.listen(env.PORT, () => {
   // eslint-disable-next-line no-console
   console.log(
     llm
-      ? `Assistente de IA ativo (modelo ${env.AI_MODEL}).`
-      : 'Assistente de IA desligado: defina AI_PROVIDER=anthropic, AI_MODEL e AI_API_KEY no .env.',
+      ? `Assistente de IA ativo (${env.AI_PROVIDER}, modelo ${env.AI_MODEL}).`
+      : AI_DISABLED_MESSAGE,
   )
 })
 

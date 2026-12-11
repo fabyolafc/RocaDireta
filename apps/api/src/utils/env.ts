@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
 import { z } from 'zod'
 
+import { AI_PROVIDERS } from '../ai/provider.js'
+
 // O .env fica na raiz do monorepo. Este arquivo está em apps/api/src/utils
 // (ou apps/api/dist/utils após o build): quatro níveis acima é a raiz.
 // Em testes o .env real é ignorado, e as variáveis vêm do vitest.config.ts.
@@ -32,7 +34,7 @@ const envSchema = z.object({
 
   // IA é opcional: sem provedor, modelo e chave o assistente fica desligado
   // e o resto da API funciona normalmente. Linha vazia no .env vale como ausente.
-  AI_PROVIDER: optionalText.pipe(z.enum(['anthropic']).optional()),
+  AI_PROVIDER: optionalText.pipe(z.enum(AI_PROVIDERS).optional()),
   AI_MODEL: optionalText,
   AI_API_KEY: optionalText,
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),

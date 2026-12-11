@@ -4,7 +4,7 @@
  *
  *   npm run evals:api            (na raiz)
  *
- * Precisa de AI_PROVIDER=anthropic, AI_MODEL e AI_API_KEY no ambiente ou no .env
+ * Precisa de AI_PROVIDER (anthropic ou gemini), AI_MODEL e AI_API_KEY no ambiente ou no .env
  * da raiz. Sem configuração, sai com código 0 e um aviso, a menos que
  * EVALS_REQUIRED=1 (então falha). Filtre casos com EVAL_ONLY=id1,id2.
  */
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
 import { z } from 'zod'
 
-import { createAnthropicLlm } from '../src/ai/llm.js'
+import { AI_PROVIDERS, createLlmFromConfig } from '../src/ai/provider.js'
 import { createAssistantWorld } from '../test/aiWorld.js'
 import { EVAL_CASES } from './cases.js'
 
@@ -23,7 +23,7 @@ dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../..
 const blankToUndefined = (value: unknown) => (typeof value === 'string' && value.trim() === '' ? undefined : value)
 const config = z
   .object({
-    AI_PROVIDER: z.preprocess(blankToUndefined, z.literal('anthropic').optional()),
+    AI_PROVIDER: z.preprocess(blankToUndefined, z.enum(AI_PROVIDERS).optional()),
     AI_MODEL: z.preprocess(blankToUndefined, z.string().optional()),
     AI_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
     AI_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
@@ -33,8 +33,16 @@ const config = z
   })
   .parse(process.env)
 
-if (config.AI_PROVIDER !== 'anthropic' || !config.AI_MODEL || !config.AI_API_KEY) {
-  const message = 'Evals pulados: defina AI_PROVIDER=anthropic, AI_MODEL e AI_API_KEY.'
+const llm = createLlmFromConfig({
+  provider: config.AI_PROVIDER,
+  model: config.AI_MODEL,
+  apiKey: config.AI_API_KEY,
+  timeoutMs: config.AI_TIMEOUT_MS,
+  effort: config.AI_EFFORT,
+})
+
+if (!llm) {
+  const message = 'Evals pulados: defina AI_PROVIDER (anthropic ou gemini), AI_MODEL e AI_API_KEY.'
   if (config.EVALS_REQUIRED === '1') {
     console.error(message)
     process.exit(1)
@@ -42,13 +50,6 @@ if (config.AI_PROVIDER !== 'anthropic' || !config.AI_MODEL || !config.AI_API_KEY
   console.warn(message)
   process.exit(0)
 }
-
-const llm = createAnthropicLlm({
-  apiKey: config.AI_API_KEY,
-  model: config.AI_MODEL,
-  timeoutMs: config.AI_TIMEOUT_MS,
-  effort: config.AI_EFFORT,
-})
 
 const only = config.EVAL_ONLY?.split(',').map((s) => s.trim())
 const cases = only ? EVAL_CASES.filter((c) => only.includes(c.id)) : EVAL_CASES
