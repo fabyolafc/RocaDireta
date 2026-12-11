@@ -1,9 +1,18 @@
-// Schema Prisma do RoçaDireta.
-// Etapa 1 (Fundação): apenas datasource e generator configurados.
-// Os models (User, Product, Order, etc.) serão adicionados na Etapa 2 — Banco de dados.
+// Schema Prisma do RoçaDireta — Etapa 2 (Banco de dados).
 //
-// A partir do Prisma 7, a URL de conexão não fica mais no schema: ela é
-// definida em `prisma.config.ts` (lido a partir de DATABASE_URL no .env).
+// Recorte do MVP para a entrega de 17/12: usuários, perfil de produtor,
+// categorias, produtos, demandas e ofertas (interesses). Pedidos, chat,
+// avaliações e favoritos entram em migrations futuras.
+//
+// A partir do Prisma 7, a URL de conexão não fica no schema: ela é definida
+// em `prisma.config.ts` (lida de DATABASE_URL no .env).
+//
+// Convenções:
+// - Dinheiro: Decimal(12, 2). Quantidades: Decimal(12, 3). Nunca Float.
+// - Restrições de valor (quantidade > 0, preço >= 0, UF com 2 letras) ficam
+//   como CHECK constraints no SQL da migration, porque o Prisma não as expressa.
+// - E-mail é gravado já normalizado (trim + minúsculas) pela camada de serviço.
+// - Exclusões usam Restrict por padrão; só o perfil 1:1 do produtor usa Cascade.
 
 generator client {
   provider = "prisma-client-js"
@@ -11,4 +20,184 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  PRODUCER
+  BUYER
+  ADMIN
+}
+
+// Unidades de medida aceitas. Os rótulos em português ficam no frontend.
+enum Unit {
+  KG
+  G
+  UNIT // unidade
+  DOZEN // dúzia
+  BUNCH // maço
+  BOX // caixa
+  SACK // saca
+  LITER
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DemandStatus {
+  OPEN // recebe ofertas
+  CLOSED // comprador escolheu uma oferta ou encerrou
+  CANCELLED // comprador desistiu
+}
+
+enum DemandFrequency {
+  ONCE
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+enum InterestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  WITHDRAWN // produtor retirou a oferta
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(120)
+  email        String   @unique @db.VarChar(254)
+  phone        String?  @db.VarChar(20)
+  passwordHash String
+  role         Role
+  city         String   @db.VarChar(120)
+  state        String   @db.Char(2)
+  // Coordenadas opcionais e nunca expostas publicamente com precisão total.
+  // Sem coordenadas confiáveis, o matching não pontua proximidade.
+  latitude     Decimal? @db.Decimal(9, 6)
+  longitude    Decimal? @db.Decimal(9, 6)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  producerProfile ProducerProfile?
+  products        Product[]
+  demands         Demand[]
+  interests       DemandInterest[]
+
+  @@index([role])
+  @@index([state, city])
+}
+
+model ProducerProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @db.Uuid
+  farmName       String   @db.VarChar(120)
+  description    String?  @db.VarChar(2000)
+  productionType String?  @db.VarChar(120) // ex.: orgânico, convencional, agroecológico
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(60)
+  slug      String   @unique @db.VarChar(60)
+  icon      String?  @db.VarChar(40)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+  demands  Demand[]
+}
+
+model Product {
+  id                String        @id @default(uuid()) @db.Uuid
+  producerId        String        @db.Uuid
+  categoryId        String        @db.Uuid
+  name              String        @db.VarChar(120)
+  description       String?       @db.VarChar(2000)
+  // Estoque ATUAL disponível para venda (não a quantidade inicial).
+  // Será decrementado em transação quando pedidos existirem.
+  quantity          Decimal       @db.Decimal(12, 3)
+  unit              Unit
+  price             Decimal       @db.Decimal(12, 2) // preço por unidade (`unit`), em BRL
+  availableDate     DateTime      @default(now()) @db.Date
+  deliveryAvailable Boolean       @default(false)
+  pickupAvailable   Boolean       @default(true)
+  status            ProductStatus @default(ACTIVE)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  producer  User             @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  category  Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images    ProductImage[]
+  interests DemandInterest[]
+
+  @@index([status, categoryId])
+  @@index([producerId, status])
+}
+
+model ProductImage {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @db.Uuid
+  url       String   @db.VarChar(500)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model Demand {
+  id            String          @id @default(uuid()) @db.Uuid
+  buyerId       String          @db.Uuid
+  productName   String          @db.VarChar(120)
+  categoryId    String?         @db.Uuid
+  quantity      Decimal         @db.Decimal(12, 3)
+  unit          Unit
+  maxPrice      Decimal?        @db.Decimal(12, 2) // por unidade; ausente = sem teto informado
+  neededUntil   DateTime        @db.Date
+  frequency     DemandFrequency @default(ONCE)
+  deliveryCity  String          @db.VarChar(120)
+  deliveryState String          @db.Char(2)
+  notes         String?         @db.VarChar(1000)
+  status        DemandStatus    @default(OPEN)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  buyer     User             @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  category  Category?        @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  interests DemandInterest[]
+
+  @@index([status, deliveryState, deliveryCity])
+  @@index([status, categoryId])
+  @@index([buyerId, status])
+}
+
+// Oferta de um produtor para uma demanda. A quantidade usa a mesma unidade
+// da demanda; o preço é por essa unidade, em BRL.
+model DemandInterest {
+  id              String         @id @default(uuid()) @db.Uuid
+  demandId        String         @db.Uuid
+  producerId      String         @db.Uuid
+  productId       String?        @db.Uuid // produto do catálogo usado na oferta, se houver
+  quantityOffered Decimal        @db.Decimal(12, 3)
+  priceOffered    Decimal        @db.Decimal(12, 2)
+  message         String?        @db.VarChar(1000)
+  status          InterestStatus @default(PENDING)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  demand   Demand   @relation(fields: [demandId], references: [id], onDelete: Restrict)
+  producer User     @relation(fields: [producerId], references: [id], onDelete: Restrict)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  // Um produtor tem no máximo uma oferta por demanda (pode editá-la ou retirá-la).
+  @@unique([demandId, producerId])
+  @@index([producerId, status])
 }
