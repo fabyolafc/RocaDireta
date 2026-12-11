@@ -25,17 +25,30 @@ com um assistente de IA que ajuda a encontrar negócio.
 
 ## O problema
 
-Meus pais são produtores rurais. Eu acompanho de perto o que acontece depois
-da colheita: produzir eles sabem, o difícil é **divulgar** e **vender**.
+Meus pais trabalham com agricultura familiar e produzem mandioca, banana,
+tomate, laranja, hortaliças, amendoim, café, feijão e mais. Produzir eles
+sabem; o difícil é **divulgar** e **vender**. Pedi que eles contassem como é
+hoje ([relato completo](docs/problema-real.md)):
 
-- **Divulgar:** quem poderia comprar (um restaurante, um mercadinho, uma
-  família que quer comida fresca) não sabe que eles existem nem o que têm
-  naquela semana.
-- **Vender:** encontrar comprador leva tempo, e produto fresco não espera: o
-  que não sai a tempo perde valor.
+> "Muitas vezes, os clientes precisam entrar em contato para saber quais
+> produtos estão disponíveis. Não temos uma plataforma própria para divulgar a
+> produção, os preços e as quantidades disponíveis."
 
-O mesmo acontece do outro lado: um restaurante que precisa de 40 kg de tomate
-por semana não tem onde dizer isso para os produtores da região.
+> "Quando há muitos produtos disponíveis e poucos compradores, às vezes é
+> necessário reduzir o preço para evitar que os alimentos estraguem."
+
+**Quanto custa hoje**, nas palavras deles:
+
+| | |
+|---|---|
+| **Tempo** | cerca de **8 horas por semana** com divulgação, conversas, negociação e entregas (estimativa da família): umas 35 horas por mês que poderiam ir para outras atividades da propriedade |
+| **Preço** | quando sobra produto, o preço cai: no exemplo deles, de **R$ 5,00 para R$ 3,50 o quilo**, 30% a menos |
+| **Perda** | alimentos que amadurecem sem comprador a tempo; eles estimam, como hipótese, **cerca de 20 kg de hortaliças e tomates em um mês** |
+
+Hoje eles vendem para conhecidos, vizinhos e pequenos compradores da região,
+sem uma vitrine, e dependem de intermediários para alcançar mais gente. Do
+outro lado, quem compra (um restaurante, um mercadinho) não tem onde dizer o
+que precisa para os produtores perto de si.
 
 ## A solução
 
