@@ -56,7 +56,14 @@ export function OrdersPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3 sm:flex-col sm:items-end">
-                      <OrderStatusBadge status={order.status} />
+                      <div className="flex items-center gap-2">
+                        {order.unreadMessages > 0 && (
+                          <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+                            {order.unreadMessages} {order.unreadMessages === 1 ? 'mensagem nova' : 'mensagens novas'}
+                          </span>
+                        )}
+                        <OrderStatusBadge status={order.status} />
+                      </div>
                       <span className="font-bold text-stone-900">{formatPrice(order.totalPrice)}</span>
                     </div>
                   </Link>

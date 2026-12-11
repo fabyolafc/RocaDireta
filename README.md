@@ -306,6 +306,30 @@ inteira, arredondamento meio para cima); o cliente não envia valores.
 Migration: `prisma/migrations/20261211130000_orders` (só adiciona tabelas e
 tipos). Para aplicar num banco existente: `npx prisma migrate deploy`.
 
+## Chat do pedido (Etapa 10)
+
+Cada pedido tem uma conversa entre comprador e produtor, na página do pedido.
+
+- **Acesso:** só as duas partes leem ou escrevem (404 para os demais). O autor
+  vem do token; o corpo aceita só `content`.
+- **Conteúdo:** texto puro de 1 a 2.000 caracteres, exibido como texto (nunca
+  HTML); caracteres de controle são removidos. CHECK no banco impede mensagem vazia.
+- **Leitura:** abrir a conversa marca como lidas as mensagens recebidas
+  (`readAt`). A lista de pedidos mostra "N mensagens novas" e o menu mostra o
+  total de não lidas.
+- **Atualização:** polling a cada 4 s na conversa e a cada 30 s no menu, só com
+  a aba visível. WebSocket, anexos e notificações por e-mail ficam para depois.
+- **Pedido recusado ou cancelado:** conversa só para leitura (409 ao enviar).
+- **Limite:** 30 mensagens por minuto por usuário (429).
+
+| Método | Rota | Quem |
+|---|---|---|
+| GET | `/orders/:id/messages` | partes do pedido (marca as recebidas como lidas) |
+| POST | `/orders/:id/messages` | partes do pedido |
+| GET | `/orders/unread` | qualquer usuário logado (total das próprias não lidas) |
+
+Migration: `prisma/migrations/20261211150000_chat` (só adiciona a tabela `Message`).
+
 ## Assistente de IA (Etapa 12)
 
 Um agente com ferramentas próprias que responde perguntas como "tem alguém
@@ -490,7 +514,7 @@ npm run typecheck:api   # tsc --noEmit no backend
 
 - O assistente responde uma pergunta por vez (sem memória da conversa anterior)
   e ainda não foi validado com usuários reais.
-- Chat, fotos, avaliações, favoritos, página do produtor e notificações estão em
+- Fotos, avaliações, favoritos, página do produtor e notificações estão em
   desenvolvimento; administração fica para depois do Demo Day.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.

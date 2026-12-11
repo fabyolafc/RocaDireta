@@ -7,6 +7,7 @@ import {
   type OrderActor,
 } from '../domain/orderRules.js'
 import type { DemandRepository } from '../repositories/demandRepository.js'
+import type { MessageRepository } from '../repositories/messageRepository.js'
 import type { OrderRepository, StockEffect } from '../repositories/orderRepository.js'
 import type { ProductRepository } from '../repositories/productRepository.js'
 import type { CreateOrderInput, OrderListInput, UpdateOrderStatusInput } from '../schemas/order.js'
@@ -54,7 +55,12 @@ function stockEffect(order: OrderRecord, to: OrderStatus): StockEffect {
   return 'none'
 }
 
-export function createOrderService(orders: OrderRepository, products: ProductRepository, demands: DemandRepository) {
+export function createOrderService(
+  orders: OrderRepository,
+  products: ProductRepository,
+  demands: DemandRepository,
+  messages: MessageRepository,
+) {
   /** Pedido de quem participa; para os demais, 404 (não revela que existe). */
   async function findForParty(auth: AuthContext, id: string): Promise<{ order: OrderRecord; actor: OrderActor }> {
     const order = await orders.findById(id)
@@ -139,10 +145,17 @@ export function createOrderService(orders: OrderRepository, products: ProductRep
       return detail(order, 'BUYER')
     },
 
-    async list(auth: AuthContext, filters: OrderListInput): Promise<Page<Order>> {
+    async list(auth: AuthContext, filters: OrderListInput): Promise<Page<Order & { unreadMessages: number }>> {
       const role = auth.role === 'PRODUCER' ? 'PRODUCER' : 'BUYER'
       const page = await orders.listForUser(auth.userId, role, filters)
-      return { ...page, items: page.items.map((o) => toPublicOrder(o, role)) }
+      const unread = await messages.countUnread(
+        page.items.map((o) => o.id),
+        auth.userId,
+      )
+      return {
+        ...page,
+        items: page.items.map((o) => ({ ...toPublicOrder(o, role), unreadMessages: unread.get(o.id) ?? 0 })),
+      }
     },
 
     async get(auth: AuthContext, id: string): Promise<OrderDetail> {

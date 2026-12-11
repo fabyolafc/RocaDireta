@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router'
 
 import { useAuth } from '../contexts/authContext'
+import { useUnreadMessages } from '../hooks/useUnreadMessages'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-md px-3 py-2 text-sm font-medium ${
@@ -9,6 +10,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { status, user, logout } = useAuth()
+  const unread = useUnreadMessages(status === 'authenticated')
 
   return (
     <div className="flex min-h-svh flex-col">
@@ -25,6 +27,12 @@ export function Layout() {
               <>
                 <NavLink to="/pedidos" className={navLinkClass}>
                   Pedidos
+                  {unread > 0 && (
+                    <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
+                      {unread}
+                      <span className="sr-only"> mensagens não lidas</span>
+                    </span>
+                  )}
                 </NavLink>
                 <NavLink to="/assistente" className={navLinkClass}>
                   Assistente

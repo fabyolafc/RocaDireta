@@ -8,6 +8,7 @@ import { loadAssistantPrompt } from './ai/prompt.js'
 import { ASSISTANT_TOOLS } from './ai/tools.js'
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
 import type { DemandRepository } from './repositories/demandRepository.js'
+import type { MessageRepository } from './repositories/messageRepository.js'
 import type { OrderRepository } from './repositories/orderRepository.js'
 import type { ProductRepository } from './repositories/productRepository.js'
 import type { UserRepository } from './repositories/userRepository.js'
@@ -20,6 +21,7 @@ import { createCategoriesRouter, createProductsRouter } from './routes/products.
 import { createUsersRouter } from './routes/users.js'
 import { createAuthService } from './services/authService.js'
 import { createDemandService } from './services/demandService.js'
+import { createMessageService } from './services/messageService.js'
 import { createOrderService } from './services/orderService.js'
 import { createProductService } from './services/productService.js'
 import { todayIso } from './utils/date.js'
@@ -31,6 +33,7 @@ export interface AppDeps {
   products: ProductRepository
   demands: DemandRepository
   orders: OrderRepository
+  messages: MessageRepository
   tokens: TokenService
   /** Relógio injetável (AAAA-MM-DD em Brasília) para testes de prazo. */
   today?: () => string
@@ -51,6 +54,7 @@ export function createApp({
   products,
   demands,
   orders,
+  messages,
   tokens,
   today = todayIso,
   llm = null,
@@ -61,7 +65,8 @@ export function createApp({
   const authService = createAuthService(users, tokens)
   const productService = createProductService(products)
   const demandService = createDemandService(demands, products, today)
-  const orderService = createOrderService(orders, products, demands)
+  const orderService = createOrderService(orders, products, demands, messages)
+  const messageService = createMessageService(orders, messages)
   const assistant = llm
     ? createAssistant({
         llm,
@@ -87,7 +92,7 @@ export function createApp({
   app.use('/products', createProductsRouter(productService, tokens))
   app.use('/demands', createDemandsRouter(demandService, tokens))
   app.use('/interests', createInterestsRouter(demandService, tokens))
-  app.use('/orders', createOrdersRouter(orderService, tokens))
+  app.use('/orders', createOrdersRouter(orderService, messageService, tokens))
   app.use('/assistant', createAssistantRouter(assistant, tokens))
 
   app.use(notFoundHandler)

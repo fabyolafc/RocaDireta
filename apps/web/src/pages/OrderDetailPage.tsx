@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
+import { ChatPanel } from '../components/ChatPanel'
 import { ContactCard } from '../components/ContactCard'
 import { TextField } from '../components/FormField'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
@@ -122,6 +123,10 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
       )}
 
       <OrderActions order={order} onChange={onChange} />
+      <ChatPanel
+        orderId={order.id}
+        otherLabel={isBuyer ? (other.farmName ?? other.name) : other.name}
+      />
       <Timeline order={order} />
     </div>
   )

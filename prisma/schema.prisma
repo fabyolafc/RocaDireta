@@ -2,7 +2,8 @@
 //
 // Recorte do MVP para a entrega de 17/12: usuários, perfil de produtor,
 // categorias, produtos, demandas e ofertas (interesses) e, na Etapa 9, pedidos
-// com histórico de status. Chat, avaliações e favoritos vêm em migrations futuras.
+// com histórico de status, e, na Etapa 10, o chat do pedido. Avaliações e
+// favoritos vêm em migrations futuras.
 //
 // A partir do Prisma 7, a URL de conexão não fica no schema: ela é definida
 // em `prisma.config.ts` (lida de DATABASE_URL no .env).
@@ -103,6 +104,7 @@ model User {
   ordersAsBuyer    Order[]          @relation("OrderBuyer")
   ordersAsProducer Order[]          @relation("OrderProducer")
   orderEvents      OrderEvent[]
+  messages         Message[]
 
   @@index([role])
   @@index([state, city])
@@ -249,6 +251,7 @@ model Order {
   product  Product?        @relation(fields: [productId], references: [id], onDelete: Restrict)
   interest DemandInterest? @relation(fields: [interestId], references: [id], onDelete: Restrict)
   events   OrderEvent[]
+  messages Message[]
 
   @@index([buyerId, status])
   @@index([producerId, status])
@@ -267,4 +270,23 @@ model OrderEvent {
   actor User  @relation(fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([orderId, createdAt])
+}
+
+// Mensagem do chat de um pedido. O destinatário é sempre a outra parte do
+// pedido (comprador ou produtor), por isso não há receiverId. readAt marca
+// quando o destinatário abriu a conversa.
+model Message {
+  id        String    @id @default(uuid()) @db.Uuid
+  orderId   String    @db.Uuid
+  senderId  String    @db.Uuid
+  content   String    @db.VarChar(2000)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  order  Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  sender User  @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([orderId, createdAt])
+  // Contagem de não lidas por pedido.
+  @@index([orderId, readAt])
 }

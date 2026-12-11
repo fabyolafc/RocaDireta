@@ -1,4 +1,4 @@
-import type { CreateOrderPayload, Order, OrderDetail, OrderStatus } from '../types/order'
+import type { CreateOrderPayload, OrderDetail, OrderListItem, OrderStatus } from '../types/order'
 import type { Page } from '../types/product'
 import { httpClient } from './httpClient'
 
@@ -8,10 +8,10 @@ export const orderService = {
   create: (payload: CreateOrderPayload) => httpClient.post<{ order: OrderDetail }>('/orders', payload),
 
   list: (status?: OrderStatus) =>
-    httpClient.get<Page<Order>>(`/orders?pageSize=50${status ? `&status=${enc(status)}` : ''}`),
+    httpClient.get<Page<OrderListItem>>(`/orders?pageSize=50${status ? `&status=${enc(status)}` : ''}`),
 
   /** Pedido gerado por uma oferta, se já existir. */
-  byInterest: (interestId: string) => httpClient.get<Page<Order>>(`/orders?interestId=${enc(interestId)}`),
+  byInterest: (interestId: string) => httpClient.get<Page<OrderListItem>>(`/orders?interestId=${enc(interestId)}`),
 
   get: (id: string) => httpClient.get<{ order: OrderDetail }>(`/orders/${enc(id)}`),
 

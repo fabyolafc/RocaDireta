@@ -13,6 +13,7 @@ import type { Category, Page, Product } from '../src/types/product.js'
 import { conflict } from '../src/utils/errors.js'
 import { createTokenService } from '../src/utils/token.js'
 import { createInMemoryDemandRepository } from './inMemoryDemands.js'
+import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
 
 export const TEST_SECRET = 'test-secret-with-at-least-32-characters!!'
@@ -182,6 +183,7 @@ export function buildTestApp(options: { today?: () => string; llm?: LlmClient | 
     categories: Object.values(CATEGORIES),
   })
   const orders = createInMemoryOrderRepository({ users, products, demands })
+  const messages = createInMemoryMessageRepository({ orders })
   const tokens = createTokenService(TEST_SECRET, '15m')
   const app = createApp({
     webOrigin: 'http://localhost:5173',
@@ -189,12 +191,13 @@ export function buildTestApp(options: { today?: () => string; llm?: LlmClient | 
     products,
     demands,
     orders,
+    messages,
     tokens,
     today: options.today ?? (() => TEST_TODAY),
     llm: options.llm ?? null,
     aiLogger: () => undefined,
   })
-  return { app, users, products, demands, orders, tokens }
+  return { app, users, products, demands, orders, messages, tokens }
 }
 
 export const validBuyer = {

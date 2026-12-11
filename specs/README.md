@@ -12,6 +12,7 @@ real) e, para regras que não aparecem na tela, os testes da API em
 | [produtos.md](produtos.md) | publicação e catálogo público |
 | [demandas-ofertas.md](demandas-ofertas.md) | demanda do comprador, ofertas e aceite |
 | [pedidos.md](pedidos.md) | pedidos, estoque e histórico de status |
+| [chat.md](chat.md) | conversa entre comprador e produtor no pedido |
 | [assistente.md](assistente.md) | assistente de IA (consulta, nunca ação) |
 
 Padrões EARS usados:

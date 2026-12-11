@@ -44,6 +44,9 @@ export interface OrderEvent {
 
 export type OrderDetail = Order & { events: OrderEvent[]; contact?: Contact }
 
+/** Item da lista de pedidos: inclui mensagens não lidas do chat. */
+export type OrderListItem = Order & { unreadMessages: number }
+
 export type CreateOrderPayload =
   | { productId: string; quantity: string; deliveryMethod: DeliveryMethod; notes?: string }
   | { interestId: string; deliveryMethod: DeliveryMethod; notes?: string }
