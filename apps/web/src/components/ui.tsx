@@ -14,14 +14,14 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex min-h-11 items-center justify-center rounded-xl border border-ink/10 px-5 py-2.5 text-base font-bold ' +
+    'inline-flex min-h-11 items-center justify-center rounded-xl border px-5 py-2.5 text-base font-bold ' +
     'shadow-feira-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 ' +
     'hover:-translate-y-px hover:shadow-feira active:translate-y-0 ' +
     'disabled:cursor-not-allowed disabled:opacity-60 disabled:translate-y-0'
   const styles =
     variant === 'primary'
-      ? 'bg-brand-800 text-white hover:bg-brand-900 focus-visible:outline-brand-800'
-      : 'bg-amber-300 text-ink hover:bg-amber-200 focus-visible:outline-stone-700'
+      ? 'border-transparent bg-brand-800 text-white hover:bg-brand-900 focus-visible:outline-brand-800'
+      : 'border-stone-300 bg-white text-stone-900 hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-stone-700'
   return (
     <button
       className={`${base} ${styles} ${className}`}

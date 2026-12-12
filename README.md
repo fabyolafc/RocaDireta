@@ -68,15 +68,48 @@ entrega.
 
 ## Veja funcionando
 
-![Navegação pelo site: página inicial, catálogo, busca e página do produto](docs/images/demo.gif)
+![Navegação de quem compra: página inicial, catálogo, busca por tomate, página do produto, pedido com chat e assistente](docs/images/demo.gif)
 
 <sub>Gravado com dados de demonstração.</sub>
 
 ## Telas
 
-| Catálogo com filtros | Cadastro com foto e slogan | Celular |
+<sub>Todas as capturas usam contas e produtos de demonstração, marcados
+"(demonstração)", no ambiente de testes (API com dados em memória). Por isso
+os produtos aparecem sem foto e a resposta do assistente vem de um modelo
+roteirizado, não do Gemini.</sub>
+
+### Para todo mundo
+
+| Página inicial | Catálogo com busca e filtros |
+|---|---|
+| ![Página inicial com toldo listrado, busca e foto da colheita](docs/images/home.webp) | ![Catálogo com categorias, filtros de UF e cidade e preços em plaquinhas](docs/images/catalogo.webp) |
+| **Página do produto** | **Criar conta** |
+| ![Página do Tomate italiano com preço, estoque, local e formulário de pedido](docs/images/produto.webp) | ![Cadastro com escolha entre comprar e vender e foto de perfil](docs/images/cadastro.webp) |
+| **Entrar** | **Assistente com IA** |
+| ![Tela de entrar com e-mail e senha](docs/images/entrar.webp) | ![Assistente respondendo quais produtos estão à venda, com links para cada um](docs/images/assistente.webp) |
+
+### Para quem compra
+
+| Ofertas recebidas numa demanda | Pedido com chat e histórico |
+|---|---|
+| ![Demanda de alface com duas ofertas de produtores para aceitar ou recusar](docs/images/demanda-ofertas.webp) | ![Pedido de tomate aceito, com contato do produtor, conversa e histórico](docs/images/pedido.webp) |
+
+### Para quem produz
+
+| Demandas de compradores | Pedidos recebidos |
+|---|---|
+| ![Lista de demandas abertas de restaurantes e mercados](docs/images/demandas.webp) | ![Pedidos recebidos com status e total de cada um](docs/images/pedidos.webp) |
+| **Conversa antes do pedido** | **Meus produtos** |
+| ![Conversa sobre o queijo minas entre o mercadinho e a produtora](docs/images/conversa.webp) | ![Lista dos produtos da produtora com editar e desativar](docs/images/meus-produtos.webp) |
+| **Novo produto** | **Minha conta** |
+| ![Formulário de novo produto com fotos, categoria, preço e quantidade](docs/images/novo-produto.webp) | ![Dados da conta da produtora](docs/images/minha-conta.webp) |
+
+### No celular
+
+| Página inicial | Catálogo | Pedido |
 |---|---|---|
-| ![Catálogo](docs/images/catalogo.webp) | ![Cadastro](docs/images/cadastro.webp) | ![Versão para celular](docs/images/mobile.webp) |
+| ![Página inicial no celular](docs/images/mobile.webp) | ![Catálogo no celular](docs/images/mobile-catalogo.webp) | ![Detalhe do pedido no celular](docs/images/mobile-pedido.webp) |
 
 ## Funcionalidades
 
