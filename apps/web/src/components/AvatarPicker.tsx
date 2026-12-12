@@ -53,12 +53,12 @@ export function AvatarPicker({
           <img
             src={previewUrl}
             alt="Sua foto de perfil"
-            className="size-20 shrink-0 rounded-full bg-stone-100 object-cover ring-4 ring-green-50"
+            className="size-20 shrink-0 rounded-full bg-stone-100 object-cover ring-4 ring-brand-50"
           />
         ) : (
           <span
             aria-hidden="true"
-            className="flex size-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-green-700 to-emerald-500 text-3xl font-bold text-white ring-4 ring-green-50"
+            className="flex size-20 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-500 text-3xl font-bold text-white ring-4 ring-brand-50"
           >
             {name.trim().charAt(0).toUpperCase() || '📷'}
           </span>
@@ -68,7 +68,7 @@ export function AvatarPicker({
             {/* O label é o botão: abre o seletor de arquivos e funciona por teclado pelo input. */}
             <label
               htmlFor={inputId}
-              className={`inline-flex cursor-pointer items-center rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm transition hover:bg-stone-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green-700 ${
+              className={`inline-flex cursor-pointer items-center rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 shadow-sm transition hover:bg-stone-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${
                 disabled ? 'pointer-events-none opacity-60' : ''
               }`}
             >

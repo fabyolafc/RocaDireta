@@ -20,7 +20,7 @@ export function ProductDetailPage() {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
         <p className="mb-2 font-semibold text-stone-800">Produto não encontrado ou indisponível.</p>
-        <Link to="/produtos" className="text-green-800 underline">
+        <Link to="/produtos" className="text-brand-800 underline">
           Ver outros produtos
         </Link>
       </div>
@@ -35,7 +35,7 @@ export function ProductDetailPage() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <Link to="/produtos" className="self-start text-sm font-medium text-green-800 hover:underline">
+      <Link to="/produtos" className="self-start text-sm font-medium text-brand-800 hover:underline">
         ← Voltar aos produtos
       </Link>
 
@@ -50,11 +50,11 @@ export function ProductDetailPage() {
 
       <div className="flex flex-col gap-4">
       <Card>
-        <p className="inline-block rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-900">
+        <p className="inline-block rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-900">
           {product.category.name}
         </p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-stone-900">{product.name}</h1>
-        <p className="mt-3 text-4xl font-extrabold tracking-tight text-green-900">
+        <p className="mt-3 text-4xl font-extrabold tracking-tight text-brand-900">
           {formatPricePerUnit(product.price, product.unit)}
         </p>
 
@@ -92,7 +92,7 @@ export function ProductDetailPage() {
         {isOwner && (
           <Link
             to={`/meus-produtos/${product.id}/editar`}
-            className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-green-800 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-green-900"
+            className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-brand-800 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-900"
           >
             Editar produto
           </Link>

@@ -9,9 +9,8 @@ import '@fontsource/poppins/latin-500.css'
 import '@fontsource/poppins/latin-600.css'
 import '@fontsource/poppins/latin-700.css'
 import '@fontsource/poppins/latin-800.css'
-// Fraunces (serifada, variável) nos títulos: dá o tom acolhedor e artesanal.
-// O CSS declara os subconjuntos por unicode-range; o navegador baixa só o latino.
-import '@fontsource-variable/fraunces'
+// Alfa Slab One nos títulos: letra grossa de placa de feira (19 KB, só latino).
+import '@fontsource/alfa-slab-one/latin-400.css'
 
 import App from './App.tsx'
 import { AuthProvider } from './contexts/AuthProvider.tsx'

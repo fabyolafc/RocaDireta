@@ -85,7 +85,7 @@ export function NewProductPhotos({
               className="aspect-square w-full rounded-lg bg-stone-100 object-cover"
             />
             {index === 0 && (
-              <span className="absolute left-1 top-1 rounded bg-green-800 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+              <span className="absolute left-1 top-1 rounded bg-brand-800 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                 Capa
               </span>
             )}
@@ -104,7 +104,7 @@ export function NewProductPhotos({
           <li>
             <label
               htmlFor={inputId}
-              className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-stone-300 text-center text-sm font-medium text-stone-600 hover:border-green-700 hover:text-green-800 focus-within:outline-2 focus-within:outline-green-800"
+              className="flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-stone-300 text-center text-sm font-medium text-stone-600 hover:border-brand-700 hover:text-brand-800 focus-within:outline-2 focus-within:outline-brand-800"
             >
               <span aria-hidden="true" className="text-2xl">
                 +

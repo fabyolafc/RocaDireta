@@ -1,68 +1,79 @@
 @import 'tailwindcss';
 
-/* Tema rural e acolhedor: verde de folha, tons de terra, amarelo de colheita e
-   fundo de papel creme. As escalas green/emerald/stone do Tailwind são
-   redefinidas aqui, então todas as telas mudam juntas sem trocar classes.
-   Contraste conferido (WCAG AA): branco sobre green-800 10,1:1; green-800 sobre
-   cream 8,9:1; stone-500 sobre branco 5,3:1 e sobre cream 4,7:1.
+/* Tema "feira de rua": terracota das barracas, mostarda das plaquinhas de preço,
+   verde-musgo da lousa e papel creme. Bordas escuras marcadas e sombra sólida
+   deslocada dão o ar de banca e de placa pintada à mão.
+   A cor da marca é a escala `brand` (terracota); `moss` fica para estados de
+   sucesso (pedido concluído, aviso de êxito, produto ativo).
+   Contraste conferido (WCAG AA): branco sobre brand-800 6,1:1; tinta sobre
+   mostarda 8,4:1; creme sobre moss-900 9,8:1; stone-500 sobre o creme 4,7:1.
    As fontes são servidas pelo próprio site (main.tsx), com font-display: swap. */
 @theme {
   --font-sans:
     'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
-  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-display: 'Alfa Slab One', 'Rockwell', Georgia, serif;
 
-  --color-cream: #f7f0e1;
-  --color-cream-deep: #efe4cc;
-  --color-terra: #b4532a;
+  --color-cream: #f5e9d0;
+  --color-cream-deep: #ecdbb8;
+  --color-ink: #2a1d14;
 
-  /* Verde de folha, puxado para o oliva. */
-  --color-green-50: #f2f6ec;
-  --color-green-100: #e2ebd3;
-  --color-green-200: #c6d7aa;
-  --color-green-300: #a3bd7b;
-  --color-green-400: #7fa055;
-  --color-green-500: #62843b;
-  --color-green-600: #4c6b2d;
-  --color-green-700: #3d5826;
-  --color-green-800: #314820;
-  --color-green-900: #283b1b;
-  --color-green-950: #15210e;
+  /* Terracota: a cor da marca. */
+  --color-brand-50: #fdf1ea;
+  --color-brand-100: #fadfcf;
+  --color-brand-200: #f3bfa2;
+  --color-brand-300: #e99a73;
+  --color-brand-400: #dd7a4c;
+  --color-brand-500: #cd6133;
+  --color-brand-600: #c05427;
+  --color-brand-700: #b84b22;
+  --color-brand-800: #a8421d;
+  --color-brand-900: #8a3517;
+  --color-brand-950: #4a1c0c;
 
-  /* Emerald acompanha o verde de folha (gradientes e detalhes). */
-  --color-emerald-300: #b5cc8a;
-  --color-emerald-400: #8fae5e;
-  --color-emerald-500: #6f9142;
-  --color-emerald-600: #567a32;
-  --color-emerald-700: #44622a;
+  /* Mostarda: plaquinhas de preço e destaques. */
+  --color-amber-50: #fdf7e3;
+  --color-amber-100: #fbecbd;
+  --color-amber-200: #f7dc8a;
+  --color-amber-300: #f2c955;
+  --color-amber-400: #e8b225;
+  --color-amber-500: #d0971a;
+  --color-amber-600: #a97514;
+  --color-amber-700: #855a13;
+  --color-amber-800: #6b4814;
+  --color-amber-900: #573b14;
+  --color-amber-950: #31200a;
+
+  /* Verde-musgo: lousa e estados de sucesso. */
+  --color-moss-50: #f1f4e6;
+  --color-moss-100: #e0e8c8;
+  --color-moss-200: #c3d39a;
+  --color-moss-300: #a3b96e;
+  --color-moss-600: #5a6e2a;
+  --color-moss-700: #4a5b22;
+  --color-moss-800: #3d4b1d;
+  --color-moss-900: #313c18;
 
   /* Neutros quentes, cor de terra e palha. */
-  --color-stone-50: #fbf7ef;
-  --color-stone-100: #f4ece0;
-  --color-stone-200: #e7dbc8;
-  --color-stone-300: #d4c4aa;
+  --color-stone-50: #fbf6ec;
+  --color-stone-100: #f4ebdb;
+  --color-stone-200: #e7d8bf;
+  --color-stone-300: #d4c09f;
   --color-stone-400: #a08a6a;
   --color-stone-500: #7d6850;
   --color-stone-600: #65523e;
   --color-stone-700: #524232;
   --color-stone-800: #3e3126;
-  --color-stone-900: #2e241a;
-  --color-stone-950: #1c150e;
+  --color-stone-900: #2a1d14;
+  --color-stone-950: #1a120c;
+
+  /* Sombra sólida deslocada, como placa pregada na banca. */
+  --shadow-feira: 4px 4px 0 var(--color-ink);
+  --shadow-feira-sm: 2px 2px 0 var(--color-ink);
+  --shadow-feira-lg: 6px 6px 0 var(--color-ink);
 
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-bounce-dot: bounce-dot 1.2s ease-in-out infinite;
-  /* Aproximação lenta da foto do topo da página inicial. */
-  --animate-hero-zoom: hero-zoom 18s ease-out both;
-
-  @keyframes hero-zoom {
-    from {
-      transform: scale(1.08);
-    }
-    to {
-      transform: scale(1);
-    }
-  }
-
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -94,17 +105,38 @@ body {
      quentes de sol e de folha. */
   background-image:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(60rem 30rem at 100% -10%, rgb(226 235 211 / 0.7), transparent 60%),
-    radial-gradient(50rem 25rem at -10% 110%, rgb(253 230 178 / 0.5), transparent 60%);
+    radial-gradient(60rem 30rem at 100% -10%, rgb(250 223 207 / 0.55), transparent 60%),
+    radial-gradient(50rem 25rem at -10% 110%, rgb(247 220 138 / 0.35), transparent 60%);
   background-attachment: fixed;
 }
 
-/* Títulos na serifada Fraunces (só o eixo de peso: 37 KB no subconjunto latino). */
+/* Títulos de letreiro: Alfa Slab One tem um peso só, então desligo o negrito
+   sintético (ficaria borrado). Os h3 seguem em Poppins forte, mais legíveis. */
 h1,
-h2,
-h3 {
+h2 {
   font-family: var(--font-display);
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.005em;
+}
+h3 {
+  font-weight: 800;
+}
+.font-display {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* Toldo listrado de barraca de feira, com a borda de baixo recortada em ondas. */
+.toldo {
+  height: 2.25rem;
+  background: repeating-linear-gradient(90deg, var(--color-brand-700) 0 2.5rem, var(--color-cream) 2.5rem 5rem);
+  -webkit-mask:
+    radial-gradient(1.25rem 1.1rem at 1.25rem 0, #000 98%, transparent) 0 100% / 2.5rem 1.1rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.1rem) no-repeat;
+  mask:
+    radial-gradient(1.25rem 1.1rem at 1.25rem 0, #000 98%, transparent) 0 100% / 2.5rem 1.1rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.1rem) no-repeat;
 }
 
 /* Some com a barra de rolagem de listas horizontais (chips), mantendo a rolagem. */
@@ -117,7 +149,7 @@ h3 {
 
 /* Foco visível e consistente em tudo que recebe teclado. */
 :focus-visible {
-  outline-color: var(--color-green-800);
+  outline-color: var(--color-brand-800);
 }
 
 @media (prefers-reduced-motion: reduce) {

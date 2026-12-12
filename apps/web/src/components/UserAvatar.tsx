@@ -28,7 +28,7 @@ export function UserAvatar({
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-green-700 to-emerald-500 font-bold text-white ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-500 font-bold text-white ${className}`}
     >
       {name.trim().charAt(0).toUpperCase() || '?'}
     </span>

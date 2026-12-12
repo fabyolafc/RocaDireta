@@ -60,7 +60,7 @@ export function ResetPasswordPage() {
           <Alert tone="error">Este link é inválido ou expirou. Os links valem por 30 minutos e só funcionam uma vez.</Alert>
           <Link
             to="/esqueci-senha"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-800 px-5 py-2.5 font-semibold text-white hover:bg-green-900"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-800 px-5 py-2.5 font-semibold text-white hover:bg-brand-900"
           >
             Pedir um novo link
           </Link>

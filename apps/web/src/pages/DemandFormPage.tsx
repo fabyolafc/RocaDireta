@@ -103,7 +103,7 @@ export function DemandFormPage() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <Link to="/minhas-demandas" className="text-sm text-green-800 underline">
+      <Link to="/minhas-demandas" className="text-sm text-brand-800 underline">
         ← Minhas demandas
       </Link>
       <div className="mt-3">
@@ -220,7 +220,7 @@ export function DemandFormPage() {
                 rows={3}
                 maxLength={1000}
                 placeholder="Variedade, ponto de maturação, horário de entrega…"
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-900 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/30"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 value={form.notes}
                 onChange={(e) => set('notes', e.target.value)}
               />

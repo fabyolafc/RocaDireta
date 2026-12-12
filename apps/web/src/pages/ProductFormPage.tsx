@@ -175,7 +175,7 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
 
   return (
     <div className="mx-auto max-w-xl">
-      <Link to="/meus-produtos" className="text-sm text-green-800 underline">
+      <Link to="/meus-produtos" className="text-sm text-brand-800 underline">
         ← Meus produtos
       </Link>
       <div className="mt-3 flex flex-col gap-4">
@@ -272,7 +272,7 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
               <label className="flex items-center gap-2 text-stone-800">
                 <input
                   type="checkbox"
-                  className="size-4 accent-green-800"
+                  className="size-4 accent-brand-800"
                   checked={form.pickupAvailable}
                   onChange={(e) => set('pickupAvailable', e.target.checked)}
                 />
@@ -281,7 +281,7 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
               <label className="flex items-center gap-2 text-stone-800">
                 <input
                   type="checkbox"
-                  className="size-4 accent-green-800"
+                  className="size-4 accent-brand-800"
                   checked={form.deliveryAvailable}
                   onChange={(e) => set('deliveryAvailable', e.target.checked)}
                 />
@@ -301,7 +301,7 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
                 rows={4}
                 maxLength={2000}
                 placeholder="Como foi produzido, variedade, validade…"
-                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-900 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/30"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base text-stone-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
                 value={form.description}
                 onChange={(e) => set('description', e.target.value)}
               />

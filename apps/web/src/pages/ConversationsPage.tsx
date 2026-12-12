@@ -40,7 +40,7 @@ export function ConversationsPage() {
           ) : (
             <>
               Na página de um produto, toque em <strong>Converse com o vendedor</strong>.{' '}
-              <Link to="/produtos" className="font-semibold text-green-800 underline">
+              <Link to="/produtos" className="font-semibold text-brand-800 underline">
                 Ver produtos
               </Link>
             </>
@@ -53,7 +53,7 @@ export function ConversationsPage() {
             <li key={c.id}>
               <Link
                 to={`/conversas/${c.id}`}
-                className="flex items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-green-800"
+                className="flex items-center gap-4 rounded-2xl border-2 border-ink bg-white p-3 shadow-feira transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-brand-800"
               >
                 <ProductPhoto
                   image={c.product.coverImageId ? { id: c.product.coverImageId } : undefined}

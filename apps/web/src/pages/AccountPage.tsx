@@ -154,7 +154,7 @@ function ProfileForm({ user, onDone }: { user: User; onDone: (message: string | 
               rows={4}
               maxLength={2000}
               placeholder="Conte como você produz, há quanto tempo, o que torna sua produção especial…"
-              className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base text-stone-900 shadow-sm focus:border-green-700 focus:outline-none focus:ring-4 focus:ring-green-700/15"
+              className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-base text-stone-900 shadow-sm focus:border-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-700/15"
               value={form.description}
               onChange={(e) => set('description')(e.target.value)}
             />
@@ -331,7 +331,7 @@ function ChangePasswordCard() {
           </div>
           <p className="text-sm text-stone-600">
             Esqueceu a senha atual?{' '}
-            <Link to="/esqueci-senha" className="font-semibold text-green-800 underline">
+            <Link to="/esqueci-senha" className="font-semibold text-brand-800 underline">
               Receber link por e-mail
             </Link>
           </p>
@@ -435,7 +435,7 @@ export function AccountPage() {
               to={to}
               className={
                 index === 0
-                  ? 'rounded-xl bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900'
+                  ? 'rounded-xl bg-brand-800 px-4 py-2.5 font-semibold text-white hover:bg-brand-900'
                   : 'rounded-xl border border-stone-300 bg-white px-4 py-2.5 font-semibold text-stone-800 hover:bg-stone-100'
               }
             >

@@ -36,7 +36,7 @@ export function MyProductsPage() {
         <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Meus produtos</h1>
         <Link
           to="/meus-produtos/novo"
-          className="rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"
+          className="rounded-lg bg-brand-800 px-4 py-2.5 font-semibold text-white hover:bg-brand-900"
         >
           + Novo produto
         </Link>
@@ -58,7 +58,7 @@ export function MyProductsPage() {
             return (
               <li
                 key={product.id}
-                className="flex flex-col gap-3 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-4 shadow-feira sm:flex-row sm:items-center"
               >
                 <ProductPhoto
                   image={product.images[0]}
@@ -72,7 +72,7 @@ export function MyProductsPage() {
                     </Link>
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        active ? 'bg-green-100 text-green-900' : 'bg-stone-200 text-stone-700'
+                        active ? 'bg-moss-100 text-moss-900' : 'bg-stone-200 text-stone-700'
                       }`}
                     >
                       {active ? 'Ativo' : 'Desativado'}
