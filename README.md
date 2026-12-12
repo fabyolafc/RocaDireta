@@ -64,8 +64,6 @@ O objetivo é provar que pessoas conseguem fechar negócios reais e
 recorrentes, e não só mostrar telas: do anúncio à conversa, do pedido à
 entrega.
 
-> Projeto de portfólio, com entrega e Demo Day em 17/12/2026.
-
 ## Veja funcionando
 
 ![Navegação de quem compra: página inicial, catálogo, busca por tomate, página do produto, pedido com chat e assistente](docs/images/demo.gif)
@@ -246,81 +244,6 @@ uma metodologia que mantém a pessoa no controle e cada mudança verificável:
 - **Servidor MCP próprio:** [`meu-mcp-server/`](meu-mcp-server/README.md)
   expõe o cálculo de compatibilidade como ferramenta para agentes externos.
 - **Decisões registradas** em ADRs ([`docs/adr/`](docs/adr)).
-
-## Qualidade
-
-| Verificação | Cobertura |
-|---|---|
-| Testes da API (Vitest + Supertest, sem banco) | 303 testes |
-| Testes ponta a ponta (Playwright no Chrome) | 35 testes, ligados aos critérios de `specs/` |
-| Evals do assistente (modelo real) | 7 casos |
-| CI (GitHub Actions) | schema, tipos, lint, testes, build, evals, e2e e scan de segredos (gitleaks) em todo pull request |
-| Revisão | agente `revisor` comenta em cada pull request |
-
-Algumas decisões de segurança:
-- senhas com `scrypt`;
-- fotos conferidas pelo conteúdo real e gravadas sem metadados de GPS;
-- link de redefinição de senha de uso único, com só o hash do token guardado;
-- limite de tentativas no login e na troca de senha;
-- recurso de outra pessoa responde 404, sem confirmar que ele existe.
-
-## Custo por mês
-
-Hoje o projeto roda **sem custo**, nos planos gratuitos:
-
-| Serviço | Uso | Custo hoje | Limite que importa |
-|---|---|---|---|
-| Vercel (Hobby) | site | R$ 0 | uso pessoal, sem fins comerciais |
-| Render (Free) | API | R$ 0 | dorme após 15 min sem uso; a primeira requisição demora cerca de 1 min |
-| Neon (Free) | banco PostgreSQL | R$ 0 | armazenamento e horas de computação limitados |
-| Google Gemini (plano gratuito) | assistente, evals e revisão de PR | R$ 0 | limite de requisições por minuto e por dia |
-| Gmail (SMTP) | e-mail de redefinição de senha | R$ 0 | limite diário de envios |
-| GitHub Actions | CI | R$ 0 | gratuito em repositório público |
-
-**Consumo medido do assistente:** na rodada de evals do CI, as 7 perguntas
-usaram 22.595 tokens de entrada e 1.315 de saída, cerca de **3,2 mil de entrada
-e 190 de saída por pergunta**. Em um plano pago, o custo do assistente cresce
-com o número de perguntas; com o Claude Opus, a estimativa é de US$ 0,05 por
-pergunta (detalhes na [documentação técnica](docs/documentacao-tecnica.md)).
-Para um piloto com usuários reais, o primeiro gasto seria tirar a API do plano
-gratuito, para ela não dormir.
-
-## Como rodar localmente
-
-Pré-requisitos: Node.js 22 e um banco PostgreSQL (o projeto usa o
-[Neon](https://neon.tech)).
-
-```bash
-git clone https://github.com/fabyolafc/RocaDireta.git
-cd RocaDireta
-npm install
-cp .env.example .env          # preencha DATABASE_URL e JWT_SECRET
-npx prisma migrate deploy
-npm run dev:api               # API em http://localhost:3333
-npm run dev:web               # site em http://localhost:5173
-```
-
-O assistente de IA e o envio de e-mail são opcionais. Sem as variáveis `AI_*`
-e `SMTP_*`, o resto do app funciona normalmente. Rotas, regras, comandos e
-deploy estão na [documentação técnica](docs/documentacao-tecnica.md).
-
-## Próximos passos
-
-- Avaliações depois do pedido concluído e produtores favoritos
-- Painel de administração e moderação
-- Notificações e memória de conversa no assistente
-- Piloto regional com produtores e compradores reais
-
-## Quem fez o quê
-
-Projeto individual de **Fabyola Campos**:
-
-- **Produto:** o problema (vindo da experiência dos meus pais), o escopo do MVP
-  e os critérios de aceite em `specs/`.
-- **Front-end, back-end e agente:** todo o código, com o Claude Code como par
-  de programação. Cada mudança passa por mim e pelo CI e, desde a PR #12,
-  também pelo agente revisor.
-- **Deploy e operação:** Vercel, Render e Neon.
 
 ## Autora
 
