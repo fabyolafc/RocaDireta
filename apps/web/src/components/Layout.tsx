@@ -103,7 +103,7 @@ function AssistantFab() {
         <span className="absolute inset-0 animate-ping rounded-full bg-emerald-300/30 [animation-duration:2.5s]" />
         <svg viewBox="0 0 24 24" className="relative h-6 w-6 fill-current">
           <path d="M12 3c4.97 0 9 3.36 9 7.5S16.97 18 12 18c-.9 0-1.77-.1-2.6-.3L5 20l1.2-3.6C4.2 15 3 12.9 3 10.5 3 6.36 7.03 3 12 3z" opacity="0.95" />
-          <path fill="#166534" d="M12 6.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
+          <path fill="#314820" d="M12 6.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
         </svg>
       </span>
       <span className="hidden text-sm font-semibold sm:inline">Assistente</span>
@@ -381,8 +381,8 @@ export function Layout() {
           <div className="flex flex-col gap-3">
             <span className="flex items-center gap-2">
               <LogoMark />
-              <span className="text-lg font-extrabold text-white">
-                Roça<span className="text-emerald-400">Direta</span>
+              <span className="font-display text-lg font-bold text-white">
+                Roça<span className="font-semibold text-amber-300">Direta</span>
               </span>
             </span>
             <p className="max-w-xs text-sm">

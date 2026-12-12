@@ -21,7 +21,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <LogoMark className="h-12 w-12" />
         </span>
         <div className="relative">
-          <p className="text-3xl font-extrabold leading-tight tracking-tight">Do produtor para quem compra.</p>
+          <p className="font-display text-3xl font-bold leading-tight tracking-tight">Do produtor para quem compra.</p>
           <ul className="mt-6 flex flex-col gap-3 text-green-50/90">
             {POINTS.map((point) => (
               <li key={point} className="flex gap-3">
