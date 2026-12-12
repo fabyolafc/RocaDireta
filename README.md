@@ -68,14 +68,14 @@ entrega.
 
 ![Navegação de quem compra: página inicial, catálogo, busca por tomate, página do produto, pedido com chat e assistente](docs/images/demo.gif)
 
-<sub>Gravado com dados de demonstração.</sub>
+*Gravado com dados de demonstração.*
 
 ## Telas
 
-<sub>Todas as capturas usam contas e produtos de demonstração, marcados
+*Todas as capturas usam contas e produtos de demonstração, marcados
 "(demonstração)", no ambiente de testes (API com dados em memória). Por isso
 os produtos aparecem sem foto e a resposta do assistente vem de um modelo
-roteirizado, não do Gemini.</sub>
+roteirizado, não do Gemini.*
 
 ### Para todo mundo
 
