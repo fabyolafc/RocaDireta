@@ -26,8 +26,8 @@ export function ProductGallery({ product }: { product: Product }) {
                 onClick={() => setSelected(index)}
                 aria-label={`Ver foto ${index + 1} de ${images.length}`}
                 aria-current={index === selected || undefined}
-                className={`block overflow-hidden rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-green-800 ${
-                  index === selected ? 'border-green-800' : 'border-transparent'
+                className={`block overflow-hidden rounded-lg border-2 focus-visible:outline-2 focus-visible:outline-brand-800 ${
+                  index === selected ? 'border-brand-800' : 'border-transparent'
                 }`}
               >
                 <ProductPhoto image={image} name={product.name} className="h-16 w-16" />

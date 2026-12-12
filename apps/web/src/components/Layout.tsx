@@ -47,13 +47,13 @@ function Badge({ count }: { count: number }) {
 }
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
-  `relative flex items-center rounded-full px-3.5 py-2 text-sm font-medium transition ${
-    isActive ? 'bg-white text-green-900 shadow-sm ring-1 ring-stone-200' : 'text-stone-600 hover:bg-white/70 hover:text-green-900'
+  `relative flex items-center rounded-lg border-2 px-3.5 py-1.5 text-sm font-bold transition ${
+    isActive ? 'border-transparent bg-amber-300 text-ink shadow-feira-sm' : 'border-transparent text-stone-700 hover:border-ink/10 hover:bg-white'
   }`
 
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   `flex items-center rounded-2xl px-4 py-3 text-base font-medium transition ${
-    isActive ? 'bg-green-800 text-white shadow-sm' : 'text-stone-800 hover:bg-green-50'
+    isActive ? 'border border-ink/10 bg-amber-300 font-bold text-ink' : 'border border-transparent text-stone-800 hover:bg-brand-50'
   }`
 
 const ROLE_LABELS: Record<User['role'], string> = {
@@ -97,16 +97,16 @@ function AssistantFab() {
     <Link
       to="/assistente"
       aria-label="Assistente de IA"
-      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-gradient-to-br from-green-700 to-emerald-600 p-1.5 pr-1.5 text-white shadow-lg shadow-green-900/30 ring-4 ring-white/70 transition hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-green-800 sm:right-6 sm:pr-5"
+      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full border border-ink/10 bg-brand-800 p-1.5 pr-1.5 text-white shadow-feira transition hover:-translate-y-0.5 hover:shadow-feira-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800 sm:right-6 sm:pr-5"
     >
       <span aria-hidden="true" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
-        <span className="absolute inset-0 animate-ping rounded-full bg-emerald-300/30 [animation-duration:2.5s]" />
+        <span className="absolute inset-0 animate-ping rounded-full bg-amber-300/40 [animation-duration:2.5s]" />
         <svg viewBox="0 0 24 24" className="relative h-6 w-6 fill-current">
           <path d="M12 3c4.97 0 9 3.36 9 7.5S16.97 18 12 18c-.9 0-1.77-.1-2.6-.3L5 20l1.2-3.6C4.2 15 3 12.9 3 10.5 3 6.36 7.03 3 12 3z" opacity="0.95" />
-          <path fill="#166534" d="M12 6.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
+          <path fill="#a8421d" d="M12 6.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
         </svg>
       </span>
-      <span className="hidden text-sm font-semibold sm:inline">Assistente</span>
+      <span className="hidden text-sm font-bold sm:inline">Assistente</span>
     </Link>
   )
 }
@@ -150,8 +150,8 @@ function AccountMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
         aria-controls={panelId}
         aria-label={`${user.name}, menu da conta`}
         onClick={() => setOpen((value) => !value)}
-        className={`flex max-w-56 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 ${
-          open ? 'bg-green-50 text-green-900 ring-1 ring-green-200' : 'text-stone-800 hover:bg-stone-100'
+        className={`flex max-w-56 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 ${
+          open ? 'bg-brand-50 text-brand-900 ring-1 ring-brand-200' : 'text-stone-800 hover:bg-stone-100'
         }`}
       >
         <UserAvatar avatarId={user.avatarId} name={user.name} />
@@ -182,7 +182,7 @@ function AccountMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
               <Link
                 to="/minha-conta"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-stone-800 hover:bg-green-50 hover:text-green-900"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-stone-800 hover:bg-brand-50 hover:text-brand-900"
               >
                 <span aria-hidden="true">👤</span> Acessar conta
               </Link>
@@ -247,17 +247,17 @@ export function Layout() {
         Pular para o conteúdo
       </a>
       <header
-        className={`sticky top-0 z-40 border-b bg-white/85 backdrop-blur-md transition-shadow ${
-          scrolled ? 'border-stone-200 shadow-md shadow-stone-900/5' : 'border-transparent'
+        className={`sticky top-0 z-40 border-b border-ink/10 bg-cream transition-shadow ${
+          scrolled ? 'shadow-[0_4px_0_rgb(42_29_20_/_0.12)]' : ''
         }`}
       >
-        <div aria-hidden="true" className="h-1 bg-gradient-to-r from-green-800 via-emerald-500 to-amber-400" />
+        <div aria-hidden="true" className="h-1.5 bg-brand-800" />
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/" aria-label="RoçaDireta, página inicial" className="shrink-0 rounded-lg transition hover:opacity-80">
             <Logo />
           </Link>
 
-          <nav aria-label="Principal" className="hidden items-center gap-1 rounded-full bg-stone-100/80 p-1 lg:flex">
+          <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
             {items.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === '/'} className={desktopLink}>
                 {item.label}
@@ -273,12 +273,12 @@ export function Layout() {
               </>
             ) : (
               <>
-                <NavLink to="/entrar" className="rounded-full px-4 py-2 text-sm font-semibold text-stone-700 transition hover:bg-stone-100">
+                <NavLink to="/entrar" className="rounded-lg border border-transparent px-4 py-1.5 text-sm font-bold text-stone-800 transition hover:border-ink/10 hover:bg-white">
                   Entrar
                 </NavLink>
                 <Link
                   to="/cadastro"
-                  className="rounded-full bg-green-800 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-green-900/20 transition hover:-translate-y-px hover:bg-green-900"
+                  className="rounded-lg border border-ink/10 bg-brand-800 px-4 py-1.5 text-sm font-bold text-white shadow-feira-sm transition hover:-translate-y-px hover:bg-brand-900 hover:shadow-feira"
                 >
                   Criar conta
                 </Link>
@@ -291,8 +291,8 @@ export function Layout() {
             onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
             aria-expanded={menuOpen}
             aria-controls="menu-celular"
-            className={`relative flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition lg:hidden ${
-              menuOpen ? 'border-green-800 bg-green-800 text-white' : 'border-stone-300 bg-white text-stone-800'
+            className={`relative flex h-11 items-center gap-2 rounded-lg border border-ink/10 px-4 text-sm font-bold shadow-feira-sm transition lg:hidden ${
+              menuOpen ? 'bg-brand-800 text-white' : 'bg-white text-stone-900'
             }`}
           >
             <span aria-hidden="true" className="text-lg leading-none">
@@ -309,7 +309,7 @@ export function Layout() {
           <nav
             id="menu-celular"
             aria-label="Menu"
-            className="animate-fade-up border-t border-stone-200 bg-white px-4 pb-5 pt-3 shadow-xl lg:hidden"
+            className="animate-fade-up border-t border-ink/10 bg-cream px-4 pb-5 pt-3 lg:hidden"
           >
             {signedIn && (
               <div className="mb-3 flex items-center gap-3 rounded-2xl bg-cream p-3">
@@ -353,11 +353,11 @@ export function Layout() {
                 <li className="mt-3 grid grid-cols-2 gap-2">
                   <Link
                     to="/entrar"
-                    className="rounded-2xl border border-stone-300 px-4 py-3 text-center font-semibold text-stone-800"
+                    className="rounded-xl border border-ink/10 bg-white px-4 py-3 text-center font-bold text-stone-900"
                   >
                     Entrar
                   </Link>
-                  <Link to="/cadastro" className="rounded-2xl bg-green-800 px-4 py-3 text-center font-semibold text-white">
+                  <Link to="/cadastro" className="rounded-xl border border-ink/10 bg-brand-800 px-4 py-3 text-center font-bold text-white shadow-feira-sm">
                     Criar conta
                   </Link>
                 </li>
@@ -373,16 +373,14 @@ export function Layout() {
 
       {!pathname.startsWith('/assistente') && <AssistantFab />}
 
-      <footer className="relative mt-12 overflow-hidden bg-green-950 text-green-100/80">
-        <div aria-hidden="true" className="h-1 bg-gradient-to-r from-green-700 via-emerald-400 to-amber-400" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
+      <footer className="relative mt-12 overflow-hidden border-t-[6px] border-amber-700 bg-moss-900 text-cream/85">
 
         <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           <div className="flex flex-col gap-3">
             <span className="flex items-center gap-2">
               <LogoMark />
-              <span className="text-lg font-extrabold text-white">
-                Roça<span className="text-emerald-400">Direta</span>
+              <span className="font-display text-xl text-cream">
+                Roça<span className="text-amber-300">Direta</span>
               </span>
             </span>
             <p className="max-w-xs text-sm">
@@ -392,7 +390,7 @@ export function Layout() {
           </div>
 
           <nav aria-label="Rodapé" className="flex flex-col gap-3 text-sm">
-            <h2 className="font-semibold uppercase tracking-wider text-white">Explorar</h2>
+            <h2 className="text-lg text-amber-300">Explorar</h2>
             <Link to="/produtos" className="w-fit transition hover:text-amber-300">
               Produtos
             </Link>
@@ -411,8 +409,8 @@ export function Layout() {
           </nav>
 
           <div className="flex flex-col gap-3 text-sm">
-            <h2 className="font-semibold uppercase tracking-wider text-white">Desenvolvido por</h2>
-            <p className="font-medium text-white">Fabyola Campos</p>
+            <h2 className="text-lg text-amber-300">Desenvolvido por</h2>
+            <p className="font-medium text-cream">Fabyola Campos</p>
             <ul className="flex gap-2">
               {DEVELOPER_LINKS.map((link) => (
                 <li key={link.label}>
@@ -434,16 +432,16 @@ export function Layout() {
           </div>
         </div>
 
-        <div className="relative border-t border-white/10">
-          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-green-100/60 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative border-t-2 border-dashed border-cream/20">
+          <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-cream/70 sm:flex-row sm:items-center sm:justify-between">
             <p>© {CURRENT_YEAR} RoçaDireta. Projeto de portfólio.</p>
             <p>
-              Desenvolvido com <span aria-label="carinho">💚</span> por{' '}
+              Desenvolvido com <span aria-label="carinho">🧡</span> por{' '}
               <a
                 href="https://fabyola.netlify.app/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-semibold text-green-100/90 underline-offset-2 hover:text-amber-300 hover:underline"
+                className="font-semibold text-cream underline-offset-2 hover:text-amber-300 hover:underline"
               >
                 Fabyola Campos
               </a>

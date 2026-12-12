@@ -144,8 +144,8 @@ export function RegisterPage() {
               ).map(([value, title, subtitle]) => (
                 <label
                   key={value}
-                  className={`cursor-pointer rounded-lg border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-green-700 ${
-                    role === value ? 'border-green-800 bg-green-50' : 'border-stone-300 bg-white'
+                  className={`cursor-pointer rounded-lg border p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-700 ${
+                    role === value ? 'border-brand-800 bg-brand-50' : 'border-stone-300 bg-white'
                   }`}
                 >
                   <input
@@ -254,7 +254,7 @@ export function RegisterPage() {
 
         <p className="mt-6 text-center text-sm text-stone-600">
           Já tem conta?{' '}
-          <Link to="/entrar" className="font-semibold text-green-800 underline">
+          <Link to="/entrar" className="font-semibold text-brand-800 underline">
             Entrar
           </Link>
         </p>

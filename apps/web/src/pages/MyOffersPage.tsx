@@ -14,7 +14,7 @@ export function MyOffersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">Minhas ofertas</h1>
-        <Link to="/demandas" className="rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900">
+        <Link to="/demandas" className="rounded-lg bg-brand-800 px-4 py-2.5 font-semibold text-white hover:bg-brand-900">
           Ver demandas abertas
         </Link>
       </div>
@@ -29,7 +29,7 @@ export function MyOffersPage() {
       {state.status === 'success' && state.data.items.length > 0 && (
         <ul className="flex flex-col gap-3">
           {state.data.items.map((offer) => (
-            <li key={offer.id} className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm">
+            <li key={offer.id} className="rounded-2xl border border-ink/10 bg-white p-4 shadow-feira">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <Link to={`/demandas/${offer.demand.id}`} className="font-semibold text-stone-900 underline-offset-2 hover:underline">
@@ -45,7 +45,7 @@ export function MyOffersPage() {
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                    offer.status === 'ACCEPTED' ? 'bg-green-100 text-green-900' : 'bg-stone-100 text-stone-700'
+                    offer.status === 'ACCEPTED' ? 'bg-moss-100 text-moss-900' : 'bg-stone-100 text-stone-700'
                   }`}
                 >
                   {INTEREST_STATUS_LABELS[offer.status]}

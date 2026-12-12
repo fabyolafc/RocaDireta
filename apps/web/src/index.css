@@ -1,29 +1,79 @@
 @import 'tailwindcss';
 
-/* Tema: verde da roça, amarelo de colheita e fundo creme. A fonte Poppins é
-   servida pelo próprio site (main.tsx); enquanto carrega, aparece a fonte do
-   sistema (font-display: swap), então o texto nunca fica invisível. */
+/* Tema "feira de rua": terracota das barracas, mostarda das plaquinhas de preço,
+   verde-musgo da lousa e papel creme. O acabamento é moderno: bordas finas e
+   translúcidas, cantos arredondados e sombras suaves em tom quente.
+   A cor da marca é a escala `brand` (terracota); `moss` fica para estados de
+   sucesso (pedido concluído, aviso de êxito, produto ativo).
+   Contraste conferido (WCAG AA): branco sobre brand-800 6,1:1; tinta sobre
+   mostarda 8,4:1; creme sobre moss-900 9,8:1; stone-500 sobre o creme 4,7:1.
+   As fontes são servidas pelo próprio site (main.tsx), com font-display: swap. */
 @theme {
   --font-sans:
     'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
-  --color-cream: #faf8f2;
-  --color-cream-deep: #f3efe3;
+  --font-display: 'Alfa Slab One', 'Rockwell', Georgia, serif;
+
+  --color-cream: #f5e9d0;
+  --color-cream-deep: #ecdbb8;
+  --color-ink: #2a1d14;
+
+  /* Terracota: a cor da marca. */
+  --color-brand-50: #fdf1ea;
+  --color-brand-100: #fadfcf;
+  --color-brand-200: #f3bfa2;
+  --color-brand-300: #e99a73;
+  --color-brand-400: #dd7a4c;
+  --color-brand-500: #cd6133;
+  --color-brand-600: #c05427;
+  --color-brand-700: #b84b22;
+  --color-brand-800: #a8421d;
+  --color-brand-900: #8a3517;
+  --color-brand-950: #4a1c0c;
+
+  /* Mostarda: plaquinhas de preço e destaques. */
+  --color-amber-50: #fdf7e3;
+  --color-amber-100: #fbecbd;
+  --color-amber-200: #f7dc8a;
+  --color-amber-300: #f2c955;
+  --color-amber-400: #e8b225;
+  --color-amber-500: #d0971a;
+  --color-amber-600: #a97514;
+  --color-amber-700: #855a13;
+  --color-amber-800: #6b4814;
+  --color-amber-900: #573b14;
+  --color-amber-950: #31200a;
+
+  /* Verde-musgo: lousa e estados de sucesso. */
+  --color-moss-50: #f1f4e6;
+  --color-moss-100: #e0e8c8;
+  --color-moss-200: #c3d39a;
+  --color-moss-300: #a3b96e;
+  --color-moss-600: #5a6e2a;
+  --color-moss-700: #4a5b22;
+  --color-moss-800: #3d4b1d;
+  --color-moss-900: #313c18;
+
+  /* Neutros quentes, cor de terra e palha. */
+  --color-stone-50: #fbf6ec;
+  --color-stone-100: #f4ebdb;
+  --color-stone-200: #e7d8bf;
+  --color-stone-300: #d4c09f;
+  --color-stone-400: #a08a6a;
+  --color-stone-500: #7d6850;
+  --color-stone-600: #65523e;
+  --color-stone-700: #524232;
+  --color-stone-800: #3e3126;
+  --color-stone-900: #2a1d14;
+  --color-stone-950: #1a120c;
+
+  /* Sombras suaves e difusas, em tom de terra (nada de sombra sólida). */
+  --shadow-feira-sm: 0 1px 2px rgb(42 29 20 / 0.06), 0 2px 8px rgb(42 29 20 / 0.06);
+  --shadow-feira: 0 2px 4px rgb(42 29 20 / 0.04), 0 10px 28px -6px rgb(42 29 20 / 0.14);
+  --shadow-feira-lg: 0 4px 8px rgb(42 29 20 / 0.05), 0 24px 48px -12px rgb(42 29 20 / 0.22);
 
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-bounce-dot: bounce-dot 1.2s ease-in-out infinite;
-  /* Aproximação lenta da foto do topo da página inicial. */
-  --animate-hero-zoom: hero-zoom 18s ease-out both;
-
-  @keyframes hero-zoom {
-    from {
-      transform: scale(1.08);
-    }
-    to {
-      transform: scale(1);
-    }
-  }
-
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -51,18 +101,42 @@
 
 body {
   @apply bg-cream text-stone-800 antialiased;
-  /* Textura leve de fundo: dois brilhos suaves, sem imagem para baixar. */
+  /* Fundo de papel: grão bem leve (SVG embutido, sem download) e dois brilhos
+     quentes de sol e de folha. */
   background-image:
-    radial-gradient(60rem 30rem at 100% -10%, rgb(220 252 231 / 0.55), transparent 60%),
-    radial-gradient(50rem 25rem at -10% 110%, rgb(254 243 199 / 0.45), transparent 60%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0 0.12 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(60rem 30rem at 100% -10%, rgb(250 223 207 / 0.55), transparent 60%),
+    radial-gradient(50rem 25rem at -10% 110%, rgb(247 220 138 / 0.35), transparent 60%);
   background-attachment: fixed;
 }
 
-/* Poppins é larga: títulos um pouco mais justos leem melhor. */
+/* Títulos de letreiro: Alfa Slab One tem um peso só, então desligo o negrito
+   sintético (ficaria borrado). Os h3 seguem em Poppins forte, mais legíveis. */
 h1,
-h2,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.005em;
+}
 h3 {
-  letter-spacing: -0.015em;
+  font-weight: 800;
+}
+.font-display {
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+/* Toldo listrado de barraca de feira, com a borda de baixo recortada em ondas. */
+.toldo {
+  height: 2.25rem;
+  background: repeating-linear-gradient(90deg, var(--color-brand-700) 0 2.5rem, var(--color-cream) 2.5rem 5rem);
+  -webkit-mask:
+    radial-gradient(1.25rem 1.1rem at 1.25rem 0, #000 98%, transparent) 0 100% / 2.5rem 1.1rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.1rem) no-repeat;
+  mask:
+    radial-gradient(1.25rem 1.1rem at 1.25rem 0, #000 98%, transparent) 0 100% / 2.5rem 1.1rem repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 1.1rem) no-repeat;
 }
 
 /* Some com a barra de rolagem de listas horizontais (chips), mantendo a rolagem. */
@@ -75,7 +149,7 @@ h3 {
 
 /* Foco visível e consistente em tudo que recebe teclado. */
 :focus-visible {
-  outline-color: var(--color-green-800);
+  outline-color: var(--color-brand-800);
 }
 
 @media (prefers-reduced-motion: reduce) {

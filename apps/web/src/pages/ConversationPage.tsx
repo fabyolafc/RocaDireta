@@ -22,7 +22,7 @@ export function ConversationPage() {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
         <p className="mb-2 font-semibold text-stone-800">Conversa não encontrada.</p>
-        <Link to="/conversas" className="text-green-800 underline">
+        <Link to="/conversas" className="text-brand-800 underline">
           Ver minhas conversas
         </Link>
       </div>
@@ -36,11 +36,11 @@ export function ConversationPage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <Link to="/conversas" className="self-start text-sm font-medium text-green-800 hover:underline">
+      <Link to="/conversas" className="self-start text-sm font-medium text-brand-800 hover:underline">
         ← Conversas
       </Link>
 
-      <div className="flex items-center gap-4 rounded-2xl border border-stone-200/80 bg-white p-3 shadow-sm">
+      <div className="flex items-center gap-4 rounded-2xl border border-ink/10 bg-white p-3 shadow-feira">
         <ProductPhoto
           image={conversation.product.coverImageId ? { id: conversation.product.coverImageId } : undefined}
           name={conversation.product.name}
@@ -52,7 +52,7 @@ export function ConversationPage() {
         </div>
         <Link
           to={`/produtos/${conversation.product.id}`}
-          className="shrink-0 rounded-xl bg-green-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-900"
+          className="shrink-0 rounded-xl bg-brand-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
         >
           {isBuyer ? 'Ver produto e pedir' : 'Ver produto'}
         </Link>

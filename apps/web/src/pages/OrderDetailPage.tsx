@@ -40,7 +40,7 @@ export function OrderDetailPage() {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
         <p className="mb-2 font-semibold text-stone-800">Pedido não encontrado.</p>
-        <Link to="/pedidos" className="text-green-800 underline">
+        <Link to="/pedidos" className="text-brand-800 underline">
           Ver meus pedidos
         </Link>
       </div>
@@ -57,14 +57,14 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-4">
-      <Link to="/pedidos" className="text-sm text-green-800 underline">
+      <Link to="/pedidos" className="text-sm text-brand-800 underline">
         ← Voltar aos pedidos
       </Link>
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-green-800">
+            <p className="text-xs font-medium uppercase tracking-wide text-brand-800">
               Pedido {order.interestId ? 'de oferta aceita' : 'pelo catálogo'}
             </p>
             <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-stone-900">{order.productName}</h1>
@@ -104,7 +104,7 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
         )}
 
         {order.demandId && (
-          <Link to={`/demandas/${order.demandId}`} className="mt-4 inline-block text-sm text-green-800 underline">
+          <Link to={`/demandas/${order.demandId}`} className="mt-4 inline-block text-sm text-brand-800 underline">
             Ver a demanda de origem
           </Link>
         )}
@@ -191,10 +191,10 @@ function Timeline({ order }: { order: OrderDetail }) {
   return (
     <section aria-label="Histórico do pedido">
       <h2 className="mb-3 font-bold text-stone-900">Histórico</h2>
-      <ol className="flex flex-col gap-3 border-l-2 border-green-200 pl-4">
+      <ol className="flex flex-col gap-3 border-l-2 border-brand-200 pl-4">
         {order.events.map((event, index) => (
           <li key={index} className="relative">
-            <span className="absolute -left-[1.4rem] top-1.5 h-3 w-3 rounded-full bg-green-700" aria-hidden />
+            <span className="absolute -left-[1.4rem] top-1.5 h-3 w-3 rounded-full bg-brand-700" aria-hidden />
             <p className="text-sm font-semibold text-stone-900">{ORDER_STATUS_LABELS[event.status]}</p>
             <p className="text-xs text-stone-500">
               {who(event.actor)} · {dateTime.format(new Date(event.createdAt))}

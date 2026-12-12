@@ -72,7 +72,7 @@ export function ForgotPasswordPage() {
       )}
       <p className="mt-6 text-center text-sm text-stone-600">
         Lembrou a senha?{' '}
-        <Link to="/entrar" className="font-semibold text-green-800 underline">
+        <Link to="/entrar" className="font-semibold text-brand-800 underline">
           Entrar
         </Link>
       </p>

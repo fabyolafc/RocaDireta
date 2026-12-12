@@ -27,7 +27,7 @@ export function OfferOrderPanel({ interestId }: { interestId: string }) {
     return (
       <Link
         to={`/pedidos/${existing.id}`}
-        className="inline-block rounded-lg bg-green-800 px-4 py-2.5 font-semibold text-white hover:bg-green-900"
+        className="inline-block rounded-lg bg-brand-800 px-4 py-2.5 font-semibold text-white hover:bg-brand-900"
       >
         Ver pedido
       </Link>

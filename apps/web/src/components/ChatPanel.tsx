@@ -126,7 +126,7 @@ export function ChatPanel({
             <li key={m.id} className={`flex flex-col ${m.fromMe ? 'items-end' : 'items-start'}`}>
               <p
                 className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                  m.fromMe ? 'rounded-br-sm bg-green-800 text-white' : 'rounded-bl-sm bg-white text-stone-900'
+                  m.fromMe ? 'rounded-br-sm bg-brand-800 text-white' : 'rounded-bl-sm bg-white text-stone-900'
                 }`}
               >
                 {m.content}
@@ -155,7 +155,7 @@ export function ChatPanel({
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Escreva uma mensagem…"
-              className="min-h-11 flex-1 resize-none rounded-lg border border-stone-300 px-3 py-2 text-base focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/30"
+              className="min-h-11 flex-1 resize-none rounded-lg border border-stone-300 px-3 py-2 text-base focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
             />
             <Button type="submit" loading={sending} disabled={!draft.trim()}>
               Enviar

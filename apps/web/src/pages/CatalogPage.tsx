@@ -94,12 +94,15 @@ export function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-green-900 to-emerald-700 px-6 py-8 text-white sm:px-8">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 text-[8rem] leading-none opacity-15">
+      <div className="relative overflow-hidden rounded-2xl border border-ink/10 bg-brand-800 text-white shadow-feira">
+        <div aria-hidden="true" className="toldo" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-4 right-4 text-[7rem] leading-none opacity-20">
           🧺
         </div>
-        <h1 className="relative text-3xl font-extrabold sm:text-4xl">Produtos do campo</h1>
-        <p className="relative mt-1 text-green-50/90">Direto de quem produz, com preço, quantidade e forma de entrega.</p>
+        <div className="relative px-6 pb-8 pt-4 sm:px-8">
+        <h1 className="text-3xl sm:text-5xl">Produtos do campo</h1>
+        <p className="mt-2 text-brand-50">Direto de quem produz, com preço, quantidade e forma de entrega.</p>
+        </div>
       </div>
 
       <form onSubmit={handleSearch} role="search" className="flex gap-2">
@@ -157,7 +160,7 @@ export function CatalogPage() {
             type="checkbox"
             checked={filters.delivery}
             onChange={(e) => setFilter('delivery', e.target.checked ? 'true' : '')}
-            className="size-4 accent-green-800"
+            className="size-4 accent-brand-800"
           />
           Com entrega
         </label>
@@ -180,7 +183,7 @@ export function CatalogPage() {
           <button
             type="button"
             onClick={clearFilters}
-            className="rounded-full px-3 py-1.5 font-semibold text-green-800 hover:bg-green-50"
+            className="rounded-full px-3 py-1.5 font-semibold text-brand-800 hover:bg-brand-50"
           >
             Limpar tudo
           </button>
@@ -250,34 +253,34 @@ function CategoryChip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`group flex shrink-0 items-center gap-2 rounded-xl border p-2 pr-3 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800 sm:pr-2 ${
+      className={`group flex shrink-0 items-center gap-2 rounded-xl border border-ink/10 p-2 pr-3 text-left shadow-feira-sm transition hover:-translate-y-px hover:shadow-feira focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 sm:pr-2 ${
         active
-          ? 'border-green-800 bg-green-800 text-white'
-          : 'border-stone-200/80 bg-white text-stone-800 hover:border-green-700/40'
+          ? 'bg-amber-300 text-ink'
+          : 'bg-white text-stone-800'
       }`}
     >
       <span
         aria-hidden="true"
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg transition group-hover:scale-110 ${
-          active ? 'bg-white/15' : 'bg-green-50'
+          active ? 'bg-white/60' : 'bg-cream'
         }`}
       >
         {emoji}
       </span>
-      <span className="whitespace-nowrap text-xs font-semibold leading-tight sm:whitespace-normal">{children}</span>
+      <span className="whitespace-nowrap text-xs font-bold leading-tight sm:whitespace-normal">{children}</span>
     </button>
   )
 }
 
 function ActiveFilter({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-green-100 py-1 pl-3 pr-1 font-medium text-green-900">
+    <span className="inline-flex items-center gap-1 rounded-full bg-brand-100 py-1 pl-3 pr-1 font-medium text-brand-900">
       {label}
       <button
         type="button"
         onClick={onRemove}
         aria-label={`Remover filtro ${label}`}
-        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-green-200"
+        className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-brand-200"
       >
         <span aria-hidden="true">×</span>
       </button>

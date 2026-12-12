@@ -20,7 +20,7 @@ export function ProductPhoto({
     return (
       <div
         aria-hidden="true"
-        className={`flex items-center justify-center bg-gradient-to-br from-green-50 to-amber-50 text-4xl font-bold text-green-800/40 ${className}`}
+        className={`flex items-center justify-center bg-gradient-to-br from-brand-50 to-amber-50 text-4xl font-bold text-brand-800/40 ${className}`}
       >
         {name.trim().charAt(0).toUpperCase() || '?'}
       </div>

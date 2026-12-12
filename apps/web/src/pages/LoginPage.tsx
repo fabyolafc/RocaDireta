@@ -85,7 +85,7 @@ export function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Link to="/esqueci-senha" className="-mt-2 self-end text-sm font-semibold text-green-800 hover:underline">
+          <Link to="/esqueci-senha" className="-mt-2 self-end text-sm font-semibold text-brand-800 hover:underline">
             Esqueci minha senha
           </Link>
 
@@ -96,7 +96,7 @@ export function LoginPage() {
 
         <p className="mt-6 text-center text-sm text-stone-600">
           Ainda não tem conta?{' '}
-          <Link to="/cadastro" className="font-semibold text-green-800 underline">
+          <Link to="/cadastro" className="font-semibold text-brand-800 underline">
             Criar conta
           </Link>
         </p>

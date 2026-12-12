@@ -7,7 +7,7 @@ export function LoadingView({ label = 'Carregando…' }: { label?: string }) {
     <div role="status" className="flex flex-col items-center gap-3 py-12 text-stone-600">
       <span
         aria-hidden="true"
-        className="h-9 w-9 animate-spin rounded-full border-4 border-green-200 border-t-green-800"
+        className="h-9 w-9 animate-spin rounded-full border-4 border-amber-200 border-t-brand-800"
       />
       {label}
     </div>
@@ -24,7 +24,7 @@ export function ProductGridSkeleton({ count = 8, label = 'Carregando produtos…
       <span className="sr-only">{label}</span>
       <ul aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: count }, (_, i) => (
-          <li key={i} className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+          <li key={i} className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-feira">
             <div className="aspect-[4/3] animate-pulse bg-stone-200/70" />
             <div className="flex flex-col gap-2 p-4">
               <div className="h-5 w-3/4 animate-pulse rounded bg-stone-200/70" />
@@ -53,11 +53,11 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry?: () 
 
 export function EmptyView({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-3xl border border-dashed border-stone-300 bg-white px-4 py-12 text-center">
-      <span aria-hidden="true" className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-green-50 text-2xl">
+    <div className="flex flex-col items-center rounded-2xl border-2 border-dashed border-stone-500 bg-white/70 px-4 py-12 text-center">
+      <span aria-hidden="true" className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-2xl">
         🌱
       </span>
-      <p className="text-lg font-semibold text-stone-800">{title}</p>
+      <p className="font-display text-xl text-stone-900">{title}</p>
       {children && <div className="mt-2 text-sm text-stone-600">{children}</div>}
     </div>
   )

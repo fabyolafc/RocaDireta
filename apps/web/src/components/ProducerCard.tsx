@@ -42,7 +42,7 @@ export function ProducerCard({ product }: { product: Product }) {
             {producer.firstName}
             {producer.farmName && <span className="font-normal text-stone-600"> · {producer.farmName}</span>}
           </p>
-          {producer.slogan && <p className="text-sm italic text-green-800">“{producer.slogan}”</p>}
+          {producer.slogan && <p className="text-sm italic text-brand-800">“{producer.slogan}”</p>}
           <p className="text-sm text-stone-600">
             {producer.city}–{producer.state} · no RoçaDireta desde {sinceFormat.format(new Date(producer.memberSince))}
           </p>
@@ -65,7 +65,7 @@ export function ProducerCard({ product }: { product: Product }) {
           )}
           {!user && (
             <p className="text-sm text-stone-600">
-              <Link to="/entrar" state={{ from: `/produtos/${product.id}` }} className="font-semibold text-green-800 underline">
+              <Link to="/entrar" state={{ from: `/produtos/${product.id}` }} className="font-semibold text-brand-800 underline">
                 Entre
               </Link>{' '}
               como comprador para conversar com o vendedor antes de pedir.

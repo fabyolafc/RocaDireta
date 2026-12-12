@@ -32,7 +32,7 @@ export function OrdersPage() {
             {isProducer ? (
               'Quando um comprador pedir um dos seus produtos, ele aparece aqui.'
             ) : (
-              <Link to="/produtos" className="text-green-800 underline">
+              <Link to="/produtos" className="text-brand-800 underline">
                 Ver produtos à venda
               </Link>
             )}
@@ -45,7 +45,7 @@ export function OrdersPage() {
                 <li key={order.id}>
                   <Link
                     to={`/pedidos/${order.id}`}
-                    className="flex flex-col gap-2 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm transition hover:border-green-700 hover:shadow sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-2xl border border-ink/10 bg-white p-4 shadow-feira transition hover:border-brand-700 hover:shadow sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="font-semibold text-stone-900">

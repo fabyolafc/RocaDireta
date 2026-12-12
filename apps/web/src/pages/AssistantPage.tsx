@@ -111,7 +111,7 @@ function Conversation() {
   return (
     <>
       {history.length === 0 && !asking && suggestions.length > 0 && (
-        <section aria-labelledby="assistant-suggestions" className="rounded-3xl border border-stone-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <section aria-labelledby="assistant-suggestions" className="rounded-2xl border border-ink/10 bg-white p-5 shadow-feira sm:p-6">
           <h2 id="assistant-suggestions" className="font-semibold text-stone-900">
             Comece por uma destas
           </h2>
@@ -121,7 +121,7 @@ function Conversation() {
                 key={s}
                 type="button"
                 onClick={() => void ask(s)}
-                className="flex items-start gap-2 rounded-2xl border border-stone-200 bg-cream px-4 py-3 text-left text-sm text-stone-800 transition hover:border-green-700/40 hover:bg-green-50 focus-visible:outline-2 focus-visible:outline-green-700"
+                className="flex items-start gap-2 rounded-2xl border border-stone-200 bg-cream px-4 py-3 text-left text-sm text-stone-800 transition hover:border-brand-700/40 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-700"
               >
                 <span aria-hidden="true">💬</span>
                 {s}
@@ -137,7 +137,7 @@ function Conversation() {
 
       {pending && (
         <div className="flex flex-col gap-2">
-          <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-green-800 px-4 py-2.5 text-white shadow-sm">{pending}</p>
+          <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand-800 px-4 py-2.5 text-white shadow-sm">{pending}</p>
           <div className="flex items-center gap-3" role="status">
             <LogoMark className="h-8 w-8 shrink-0" />
             <span className="flex items-center gap-1 rounded-2xl rounded-bl-md border border-stone-200 bg-white px-4 py-3 shadow-sm">
@@ -145,7 +145,7 @@ function Conversation() {
                 <span
                   key={i}
                   aria-hidden="true"
-                  className="h-2 w-2 animate-bounce-dot rounded-full bg-green-700"
+                  className="h-2 w-2 animate-bounce-dot rounded-full bg-brand-700"
                   style={{ animationDelay: `${i * 0.15}s` }}
                 />
               ))}
@@ -175,7 +175,7 @@ function Conversation() {
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Ex.: tem alguém procurando tomate em Minas?"
-            className="min-h-12 w-full resize-none rounded-2xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 focus:border-green-700 focus:outline-none focus:ring-2 focus:ring-green-700/30"
+            className="min-h-12 w-full resize-none rounded-2xl border border-stone-300 bg-white px-4 py-3 text-base text-stone-900 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/30"
           />
           <Button type="submit" loading={asking} className="shrink-0">
             Perguntar
@@ -185,7 +185,7 @@ function Conversation() {
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-stone-500">
           <span>Enter envia · Shift+Enter pula linha</span>
           {history.length > 0 && !asking && (
-            <button type="button" onClick={restart} className="rounded-full px-2 py-1 font-semibold text-green-800 hover:bg-green-50">
+            <button type="button" onClick={restart} className="rounded-full px-2 py-1 font-semibold text-brand-800 hover:bg-brand-50">
               Nova conversa
             </button>
           )}
@@ -201,7 +201,7 @@ function AnswerCard({ exchange }: { exchange: Exchange }) {
 
   return (
     <section className="flex animate-fade-up flex-col gap-2" aria-label="Pergunta e resposta">
-      <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-green-800 px-4 py-2.5 text-white shadow-sm">{question}</p>
+      <p className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand-800 px-4 py-2.5 text-white shadow-sm">{question}</p>
       <div className="flex items-start gap-3">
         <LogoMark className="mt-1 h-8 w-8 shrink-0" />
         <div className="min-w-0 flex-1 rounded-2xl rounded-tl-md border border-stone-200 bg-white p-4 shadow-sm">
@@ -212,7 +212,7 @@ function AnswerCard({ exchange }: { exchange: Exchange }) {
                 <li key={item.id} className="flex flex-col gap-1 rounded-xl border border-stone-200 bg-cream p-3">
                   <span
                     className={`self-start rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      item.tipo === 'DEMANDA' ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-green-900'
+                      item.tipo === 'DEMANDA' ? 'bg-amber-100 text-amber-900' : 'bg-brand-100 text-brand-900'
                     }`}
                   >
                     <span aria-hidden="true">{item.tipo === 'DEMANDA' ? '📋 ' : '🧺 '}</span>
@@ -221,7 +221,7 @@ function AnswerCard({ exchange }: { exchange: Exchange }) {
                   <Link
                     to={item.tipo === 'DEMANDA' ? `/demandas/${item.id}` : `/produtos/${item.id}`}
                     aria-label={`${item.tipo === 'DEMANDA' ? 'Demanda' : 'Produto'}: ${item.titulo}`}
-                    className="font-semibold text-green-800 hover:underline"
+                    className="font-semibold text-brand-800 hover:underline"
                   >
                     {item.titulo} →
                   </Link>
