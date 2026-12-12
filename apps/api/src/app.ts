@@ -20,6 +20,7 @@ import { createAssistantRouter } from './routes/assistant.js'
 import { createAuthRouter } from './routes/auth.js'
 import { createConversationsRouter } from './routes/conversations.js'
 import { createDemandsRouter, createInterestsRouter } from './routes/demands.js'
+import { createDocsRouter } from './routes/docs.js'
 import { healthRouter } from './routes/health.js'
 import { createLocationsRouter } from './routes/locations.js'
 import { createOrdersRouter } from './routes/orders.js'
@@ -119,6 +120,7 @@ export function createApp({
   app.use(express.json({ limit: '100kb' }))
 
   app.use(healthRouter)
+  app.use(createDocsRouter(webOrigin))
   app.use('/auth', createAuthRouter(authService, passwordService, authRateLimit))
   app.use('/users', createUsersRouter(authService, passwordService, tokens))
   app.use('/locations', createLocationsRouter())

@@ -8,7 +8,7 @@ Marketplace rural que liga quem planta a quem compra, sem intermediário,
 com um assistente de IA que ajuda a encontrar negócio.
 
 [**Acessar o site**](https://roca-direta.vercel.app) ·
-[API](https://rocadireta.onrender.com/health) ·
+[API e Swagger](https://rocadireta.onrender.com) ·
 [Documentação técnica](docs/documentacao-tecnica.md)
 
 ![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
