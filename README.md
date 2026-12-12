@@ -285,43 +285,6 @@ pergunta (detalhes na [documentação técnica](docs/documentacao-tecnica.md)).
 Para um piloto com usuários reais, o primeiro gasto seria tirar a API do plano
 gratuito, para ela não dormir.
 
-## Como rodar localmente
-
-Pré-requisitos: Node.js 22 e um banco PostgreSQL (o projeto usa o
-[Neon](https://neon.tech)).
-
-```bash
-git clone https://github.com/fabyolafc/RocaDireta.git
-cd RocaDireta
-npm install
-cp .env.example .env          # preencha DATABASE_URL e JWT_SECRET
-npx prisma migrate deploy
-npm run dev:api               # API em http://localhost:3333
-npm run dev:web               # site em http://localhost:5173
-```
-
-O assistente de IA e o envio de e-mail são opcionais. Sem as variáveis `AI_*`
-e `SMTP_*`, o resto do app funciona normalmente. Rotas, regras, comandos e
-deploy estão na [documentação técnica](docs/documentacao-tecnica.md).
-
-## Próximos passos
-
-- Avaliações depois do pedido concluído e produtores favoritos
-- Painel de administração e moderação
-- Notificações e memória de conversa no assistente
-- Piloto regional com produtores e compradores reais
-
-## Quem fez o quê
-
-Projeto individual de **Fabyola Campos**:
-
-- **Produto:** o problema (vindo da experiência dos meus pais), o escopo do MVP
-  e os critérios de aceite em `specs/`.
-- **Front-end, back-end e agente:** todo o código, com o Claude Code como par
-  de programação. Cada mudança passa por mim e pelo CI e, desde a PR #12,
-  também pelo agente revisor.
-- **Deploy e operação:** Vercel, Render e Neon.
-
 ## Autora
 
 Desenvolvido com 💚 por **Fabyola Campos**.
