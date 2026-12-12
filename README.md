@@ -64,8 +64,6 @@ O objetivo é provar que pessoas conseguem fechar negócios reais e
 recorrentes, e não só mostrar telas: do anúncio à conversa, do pedido à
 entrega.
 
-> Projeto de portfólio, com entrega e Demo Day em 17/12/2026.
-
 ## Veja funcionando
 
 ![Navegação de quem compra: página inicial, catálogo, busca por tomate, página do produto, pedido com chat e assistente](docs/images/demo.gif)
