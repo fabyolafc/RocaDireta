@@ -58,7 +58,7 @@ export function MyProductsPage() {
             return (
               <li
                 key={product.id}
-                className="flex flex-col gap-3 rounded-2xl border-2 border-ink bg-white p-4 shadow-feira sm:flex-row sm:items-center"
+                className="flex flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-4 shadow-feira sm:flex-row sm:items-center"
               >
                 <ProductPhoto
                   image={product.images[0]}

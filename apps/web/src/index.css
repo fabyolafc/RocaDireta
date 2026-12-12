@@ -1,8 +1,8 @@
 @import 'tailwindcss';
 
 /* Tema "feira de rua": terracota das barracas, mostarda das plaquinhas de preço,
-   verde-musgo da lousa e papel creme. Bordas escuras marcadas e sombra sólida
-   deslocada dão o ar de banca e de placa pintada à mão.
+   verde-musgo da lousa e papel creme. O acabamento é moderno: bordas finas e
+   translúcidas, cantos arredondados e sombras suaves em tom quente.
    A cor da marca é a escala `brand` (terracota); `moss` fica para estados de
    sucesso (pedido concluído, aviso de êxito, produto ativo).
    Contraste conferido (WCAG AA): branco sobre brand-800 6,1:1; tinta sobre
@@ -67,10 +67,10 @@
   --color-stone-900: #2a1d14;
   --color-stone-950: #1a120c;
 
-  /* Sombra sólida deslocada, como placa pregada na banca. */
-  --shadow-feira: 4px 4px 0 var(--color-ink);
-  --shadow-feira-sm: 2px 2px 0 var(--color-ink);
-  --shadow-feira-lg: 6px 6px 0 var(--color-ink);
+  /* Sombras suaves e difusas, em tom de terra (nada de sombra sólida). */
+  --shadow-feira-sm: 0 1px 2px rgb(42 29 20 / 0.06), 0 2px 8px rgb(42 29 20 / 0.06);
+  --shadow-feira: 0 2px 4px rgb(42 29 20 / 0.04), 0 10px 28px -6px rgb(42 29 20 / 0.14);
+  --shadow-feira-lg: 0 4px 8px rgb(42 29 20 / 0.05), 0 24px 48px -12px rgb(42 29 20 / 0.22);
 
   --animate-fade-up: fade-up 0.35s ease-out both;
   --animate-bounce-dot: bounce-dot 1.2s ease-in-out infinite;

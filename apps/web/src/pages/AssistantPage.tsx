@@ -111,7 +111,7 @@ function Conversation() {
   return (
     <>
       {history.length === 0 && !asking && suggestions.length > 0 && (
-        <section aria-labelledby="assistant-suggestions" className="rounded-2xl border-2 border-ink bg-white p-5 shadow-feira sm:p-6">
+        <section aria-labelledby="assistant-suggestions" className="rounded-2xl border border-ink/10 bg-white p-5 shadow-feira sm:p-6">
           <h2 id="assistant-suggestions" className="font-semibold text-stone-900">
             Comece por uma destas
           </h2>

@@ -45,7 +45,7 @@ export function OrdersPage() {
                 <li key={order.id}>
                   <Link
                     to={`/pedidos/${order.id}`}
-                    className="flex flex-col gap-2 rounded-2xl border-2 border-ink bg-white p-4 shadow-feira transition hover:border-brand-700 hover:shadow sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-2xl border border-ink/10 bg-white p-4 shadow-feira transition hover:border-brand-700 hover:shadow sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="font-semibold text-stone-900">

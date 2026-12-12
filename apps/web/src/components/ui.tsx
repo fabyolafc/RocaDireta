@@ -14,10 +14,10 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    'inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-ink px-5 py-2.5 text-base font-bold ' +
+    'inline-flex min-h-11 items-center justify-center rounded-xl border border-ink/10 px-5 py-2.5 text-base font-bold ' +
     'shadow-feira-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 ' +
-    'hover:-translate-x-px hover:-translate-y-px hover:shadow-feira active:translate-x-0.5 active:translate-y-0.5 active:shadow-none ' +
-    'disabled:cursor-not-allowed disabled:opacity-60 disabled:translate-none disabled:shadow-feira-sm'
+    'hover:-translate-y-px hover:shadow-feira active:translate-y-0 ' +
+    'disabled:cursor-not-allowed disabled:opacity-60 disabled:translate-y-0'
   const styles =
     variant === 'primary'
       ? 'bg-brand-800 text-white hover:bg-brand-900 focus-visible:outline-brand-800'
@@ -51,7 +51,7 @@ export function Alert({ tone, children }: { tone: keyof typeof ALERT_STYLES; chi
 
 export function Card({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-2xl border-2 border-ink bg-white p-5 shadow-feira sm:p-8">
+    <div className="rounded-2xl border border-ink/10 bg-white p-5 shadow-feira sm:p-8">
       {children}
     </div>
   )

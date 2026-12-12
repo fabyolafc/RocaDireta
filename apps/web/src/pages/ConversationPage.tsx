@@ -40,7 +40,7 @@ export function ConversationPage() {
         ← Conversas
       </Link>
 
-      <div className="flex items-center gap-4 rounded-2xl border-2 border-ink bg-white p-3 shadow-feira">
+      <div className="flex items-center gap-4 rounded-2xl border border-ink/10 bg-white p-3 shadow-feira">
         <ProductPhoto
           image={conversation.product.coverImageId ? { id: conversation.product.coverImageId } : undefined}
           name={conversation.product.name}

@@ -29,7 +29,7 @@ export function MyOffersPage() {
       {state.status === 'success' && state.data.items.length > 0 && (
         <ul className="flex flex-col gap-3">
           {state.data.items.map((offer) => (
-            <li key={offer.id} className="rounded-2xl border-2 border-ink bg-white p-4 shadow-feira">
+            <li key={offer.id} className="rounded-2xl border border-ink/10 bg-white p-4 shadow-feira">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <Link to={`/demandas/${offer.demand.id}`} className="font-semibold text-stone-900 underline-offset-2 hover:underline">

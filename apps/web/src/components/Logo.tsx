@@ -22,7 +22,7 @@ export function LogoMark({ className = 'h-8 w-8' }: { className?: string }) {
           <stop offset="1" stopColor="#e8b225" />
         </radialGradient>
       </defs>
-      <rect x="1" y="1" width="38" height="38" rx="10" fill={`url(#${bg})`} stroke="#2a1d14" strokeWidth="2" />
+      <rect width="40" height="40" rx="12" fill={`url(#${bg})`} />
       {/* brilho suave no canto */}
       <path d="M0 12A12 12 0 0 1 12 0h16L0 26z" fill="#ffffff" opacity="0.07" />
       {/* sol nascendo atrás do broto */}

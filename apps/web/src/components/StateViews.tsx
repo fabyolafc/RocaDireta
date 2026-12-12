@@ -24,7 +24,7 @@ export function ProductGridSkeleton({ count = 8, label = 'Carregando produtos…
       <span className="sr-only">{label}</span>
       <ul aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: count }, (_, i) => (
-          <li key={i} className="overflow-hidden rounded-2xl border-2 border-ink bg-white shadow-feira">
+          <li key={i} className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-feira">
             <div className="aspect-[4/3] animate-pulse bg-stone-200/70" />
             <div className="flex flex-col gap-2 p-4">
               <div className="h-5 w-3/4 animate-pulse rounded bg-stone-200/70" />

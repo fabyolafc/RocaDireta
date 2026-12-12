@@ -11,11 +11,11 @@ const POINTS = [
 /** Moldura das telas de entrar e criar conta: marca ao lado, formulário em destaque. */
 export function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl border-2 border-ink bg-white shadow-feira lg:grid-cols-[1fr_1.1fr]">
-      <aside className="relative hidden overflow-hidden border-r-2 border-ink bg-brand-800 text-white lg:flex lg:flex-col">
+    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-feira lg:grid-cols-[1fr_1.1fr]">
+      <aside className="relative hidden overflow-hidden border-r border-ink/10 bg-brand-800 text-white lg:flex lg:flex-col">
         <div aria-hidden="true" className="toldo" />
         <div className="flex flex-1 flex-col justify-between p-10 pt-6">
-        <span className="relative w-fit rounded-2xl border-2 border-ink bg-cream p-2 shadow-feira-sm">
+        <span className="relative w-fit rounded-2xl border border-ink/10 bg-cream p-2 shadow-feira-sm">
           <LogoMark className="h-12 w-12" />
         </span>
         <div className="relative">
@@ -25,7 +25,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               <li key={point} className="flex gap-3">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-amber-400 text-xs font-bold text-amber-950"
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-amber-400 text-xs font-bold text-amber-950"
                 >
                   ✓
                 </span>

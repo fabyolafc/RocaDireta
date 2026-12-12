@@ -29,9 +29,9 @@ const PRODUCER_STEPS = [
 
 /** O que a plataforma faz de verdade hoje; nada de números inventados. */
 const HIGHLIGHTS = [
-  ['🤝', 'Sem intermediário', 'O preço é combinado direto entre quem produz e quem compra.', 'bg-amber-300 -rotate-1'],
-  ['💬', 'Converse antes', 'Tire dúvidas com o produtor no chat antes de fechar o pedido.', 'bg-brand-100 rotate-1'],
-  ['📦', 'Pedido acompanhado', 'Do aceite à entrega, cada etapa fica registrada no pedido.', 'bg-moss-100 -rotate-1'],
+  ['🤝', 'Sem intermediário', 'O preço é combinado direto entre quem produz e quem compra.', 'bg-amber-300'],
+  ['💬', 'Converse antes', 'Tire dúvidas com o produtor no chat antes de fechar o pedido.', 'bg-brand-100'],
+  ['📦', 'Pedido acompanhado', 'Do aceite à entrega, cada etapa fica registrada no pedido.', 'bg-moss-100'],
 ] as const
 
 /** O que uma demanda pede, escrito como na lousa da banca (modelo, não dado real). */
@@ -40,7 +40,7 @@ const DEMAND_TEMPLATE = ['o que você precisa', 'quanto', 'até quando', 'onde e
 function Steps({ title, steps, tone }: { title: string; steps: readonly (readonly [string, string])[]; tone: 'brand' | 'amber' }) {
   const number = tone === 'brand' ? 'bg-brand-800 text-white' : 'bg-amber-400 text-ink'
   return (
-    <div className="rounded-2xl border-2 border-ink bg-white p-6 shadow-feira sm:p-8">
+    <div className="rounded-2xl border border-ink/10 bg-white p-6 shadow-feira sm:p-8">
       <h3 className="text-xl text-stone-900">{title}</h3>
       <ol className="mt-6 flex flex-col">
         {steps.map(([name, text], index) => (
@@ -53,7 +53,7 @@ function Steps({ title, steps, tone }: { title: string; steps: readonly (readonl
             )}
             <span
               aria-hidden="true"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink font-display text-lg ${number}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-ink/10 font-display text-lg ${number}`}
             >
               {index + 1}
             </span>
@@ -81,7 +81,7 @@ function SectionHeader({ id, title, subtitle, link }: { id: string; title: strin
       {link && (
         <Link
           to={link.to}
-          className="shrink-0 rounded-lg border-2 border-ink bg-white px-3 py-1.5 text-sm font-bold text-stone-900 shadow-feira-sm transition hover:-translate-x-px hover:-translate-y-px hover:shadow-feira"
+          className="shrink-0 rounded-lg border border-ink/10 bg-white px-3 py-1.5 text-sm font-bold text-stone-900 shadow-feira-sm transition hover:-translate-y-px hover:shadow-feira"
         >
           {link.label} →
         </Link>
@@ -101,11 +101,11 @@ function Categories() {
           <li key={category.id}>
             <Link
               to={`/produtos?categoryId=${category.id}`}
-              className="group flex h-full flex-col items-center gap-2 rounded-2xl border-2 border-ink bg-white px-3 pb-4 pt-5 text-center shadow-feira-sm transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-amber-50 hover:shadow-feira focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
+              className="group flex h-full flex-col items-center gap-2 rounded-2xl border border-ink/10 bg-white px-3 pb-4 pt-5 text-center shadow-feira-sm transition hover:-translate-y-0.5 hover:bg-amber-50 hover:shadow-feira focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800"
             >
               <span
                 aria-hidden="true"
-                className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-ink bg-cream text-3xl transition group-hover:-rotate-6 group-hover:scale-110"
+                className="flex h-14 w-14 items-center justify-center rounded-full border border-ink/10 bg-cream text-3xl transition group-hover:scale-110"
               >
                 {categoryEmoji(category.icon)}
               </span>
@@ -133,7 +133,7 @@ function OpenDemands() {
         <div role="status" className="grid gap-4 md:grid-cols-3">
           <span className="sr-only">Carregando demandas…</span>
           {[0, 1, 2].map((i) => (
-            <div key={i} aria-hidden="true" className="h-44 animate-pulse rounded-2xl border-2 border-ink bg-stone-200/70" />
+            <div key={i} aria-hidden="true" className="h-44 animate-pulse rounded-2xl border border-ink/10 bg-stone-200/70" />
           ))}
         </div>
       )}
@@ -156,11 +156,11 @@ function OpenDemands() {
 
 /**
  * Para visitantes e compradores: convite para publicar uma demanda, desenhado
- * como a lousa de giz das bancas, com moldura de madeira.
+ * como a lousa das bancas.
  */
 function DemandInvite({ loggedBuyer }: { loggedBuyer: boolean }) {
   return (
-    <section className="rounded-3xl border-[10px] border-amber-800 bg-moss-900 p-6 text-cream shadow-feira-lg sm:p-10">
+    <section className="rounded-3xl bg-moss-900 p-6 text-cream shadow-feira-lg sm:p-10">
       <div className="grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
         <div>
           <p className="text-sm font-bold uppercase tracking-[0.2em] text-amber-300">Demanda reversa</p>
@@ -171,14 +171,14 @@ function DemandInvite({ loggedBuyer }: { loggedBuyer: boolean }) {
           </p>
           <Link
             to={loggedBuyer ? '/minhas-demandas/nova' : '/cadastro'}
-            className="mt-6 inline-flex rounded-xl border-2 border-ink bg-amber-400 px-5 py-3 font-bold text-ink shadow-feira transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-amber-300"
+            className="mt-6 inline-flex rounded-xl border border-ink/10 bg-amber-400 px-5 py-3 font-bold text-ink shadow-feira transition hover:-translate-y-0.5 hover:bg-amber-300"
           >
             {loggedBuyer ? 'Publicar uma demanda' : 'Criar conta e publicar'}
           </Link>
         </div>
         <div
           aria-hidden="true"
-          className="hidden -rotate-2 rounded-xl border-2 border-dashed border-cream/40 p-6 font-display text-xl leading-relaxed text-cream/90 md:block"
+          className="hidden rounded-xl border-2 border-dashed border-cream/40 p-6 font-display text-xl leading-relaxed text-cream/90 md:block"
         >
           <p className="text-2xl text-amber-300">Procura-se:</p>
           {DEMAND_TEMPLATE.map((line) => (
@@ -208,11 +208,11 @@ export function HomePage() {
   return (
     <div className="flex flex-col gap-16">
       {/* Topo: uma barraca de feira, com toldo listrado, letreiro e a foto da colheita. */}
-      <section className="overflow-hidden rounded-3xl border-2 border-ink bg-cream-deep shadow-feira-lg">
+      <section className="overflow-hidden rounded-3xl border border-ink/10 bg-cream-deep shadow-feira-lg">
         <div aria-hidden="true" className="toldo" />
         <div className="grid items-center gap-10 px-5 pb-12 pt-6 sm:px-10 lg:grid-cols-[1.15fr_1fr] lg:pb-14">
           <div className="animate-fade-up min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-lg border-2 border-ink bg-moss-900 px-3 py-1 text-sm font-bold text-cream shadow-feira-sm">
+            <p className="inline-flex items-center gap-2 rounded-lg border border-ink/10 bg-moss-900 px-3 py-1 text-sm font-bold text-cream shadow-feira-sm">
               <span aria-hidden="true">🌱</span> Do produtor para quem compra
             </p>
             <h1 className="mt-6 text-balance text-[2.5rem] leading-[1.05] text-stone-900 sm:text-6xl lg:text-7xl">
@@ -226,7 +226,7 @@ export function HomePage() {
             <form
               onSubmit={handleSearch}
               role="search"
-              className="mt-8 flex max-w-xl gap-2 rounded-2xl border-2 border-ink bg-white p-2 shadow-feira"
+              className="mt-8 flex max-w-xl gap-2 rounded-2xl border border-ink/10 bg-white p-2 shadow-feira"
             >
               <label htmlFor="home-search" className="sr-only">
                 O que você procura?
@@ -244,7 +244,7 @@ export function HomePage() {
               />
               <button
                 type="submit"
-                className="shrink-0 rounded-xl border-2 border-ink bg-amber-400 px-4 py-3 font-bold text-ink transition hover:bg-amber-300 sm:px-5"
+                className="shrink-0 rounded-xl border border-ink/10 bg-amber-400 px-4 py-3 font-bold text-ink transition hover:bg-amber-300 sm:px-5"
               >
                 Buscar
               </button>
@@ -254,7 +254,7 @@ export function HomePage() {
               {loggedIn ? (
                 <Link
                   to={user.role === 'PRODUCER' ? '/meus-produtos' : '/pedidos'}
-                  className="rounded-xl border-2 border-ink bg-brand-800 px-4 py-2.5 text-white shadow-feira-sm transition hover:-translate-x-px hover:-translate-y-px hover:shadow-feira"
+                  className="rounded-xl border border-ink/10 bg-brand-800 px-4 py-2.5 text-white shadow-feira-sm transition hover:-translate-y-px hover:shadow-feira"
                 >
                   {user.role === 'PRODUCER' ? 'Ir para meus produtos →' : 'Ver meus pedidos →'}
                 </Link>
@@ -262,13 +262,13 @@ export function HomePage() {
                 <>
                   <Link
                     to="/cadastro"
-                    className="rounded-xl border-2 border-ink bg-brand-800 px-4 py-2.5 text-white shadow-feira-sm transition hover:-translate-x-px hover:-translate-y-px hover:shadow-feira"
+                    className="rounded-xl border border-ink/10 bg-brand-800 px-4 py-2.5 text-white shadow-feira-sm transition hover:-translate-y-px hover:shadow-feira"
                   >
                     Criar conta grátis
                   </Link>
                   <Link
                     to="/entrar"
-                    className="rounded-xl border-2 border-ink bg-white px-4 py-2.5 text-stone-900 shadow-feira-sm transition hover:-translate-x-px hover:-translate-y-px hover:shadow-feira"
+                    className="rounded-xl border border-ink/10 bg-white px-4 py-2.5 text-stone-900 shadow-feira-sm transition hover:-translate-y-px hover:shadow-feira"
                   >
                     Já tenho conta
                   </Link>
@@ -286,13 +286,13 @@ export function HomePage() {
               alt=""
               fetchPriority="high"
               decoding="async"
-              className="aspect-[4/5] w-full rotate-2 rounded-2xl border-2 border-ink object-cover object-[70%_center] shadow-feira-lg"
+              className="aspect-[4/5] w-full rounded-2xl border border-ink/10 object-cover object-[70%_center] shadow-feira-lg"
             />
-            <p className="absolute -left-3 top-6 -rotate-6 rounded-lg border-2 border-ink bg-amber-400 px-4 py-2 font-display text-xl text-ink shadow-feira">
+            <p className="absolute -left-3 top-6 -rotate-3 rounded-lg border border-ink/10 bg-amber-400 px-4 py-2 font-display text-xl text-ink shadow-feira">
               Sem atravessador
             </p>
             {total !== null && total > 0 && (
-              <p className="absolute -bottom-4 right-4 rotate-3 rounded-lg border-2 border-ink bg-white px-4 py-2 text-sm font-bold text-stone-900 shadow-feira">
+              <p className="absolute -bottom-4 right-4 rounded-lg border border-ink/10 bg-white px-4 py-2 text-sm font-bold text-stone-900 shadow-feira">
                 <span className="font-display text-2xl text-brand-800">{total}</span>{' '}
                 {total === 1 ? 'produto publicado' : 'produtos publicados'}
               </p>
@@ -303,10 +303,10 @@ export function HomePage() {
 
       <ul className="grid gap-5 sm:grid-cols-3">
         {HIGHLIGHTS.map(([icon, title, text, style]) => (
-          <li key={title} className={`flex gap-3 rounded-2xl border-2 border-ink p-5 shadow-feira ${style}`}>
+          <li key={title} className={`flex gap-3 rounded-2xl border border-ink/10 p-5 shadow-feira ${style}`}>
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-white text-2xl"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-ink/10 bg-white text-2xl"
             >
               {icon}
             </span>
@@ -353,11 +353,11 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-3xl border-2 border-ink bg-amber-300 shadow-feira-lg">
+      <section className="overflow-hidden rounded-3xl border border-ink/10 bg-amber-300 shadow-feira-lg">
         <div className="grid gap-6 p-6 sm:p-10 md:grid-cols-[auto_1fr] md:items-start">
           <span
             aria-hidden="true"
-            className="flex h-16 w-16 -rotate-6 items-center justify-center rounded-2xl border-2 border-ink bg-white text-4xl shadow-feira-sm"
+            className="flex h-16 w-16 items-center justify-center rounded-2xl border border-ink/10 bg-white text-4xl shadow-feira-sm"
           >
             💬
           </span>
@@ -375,7 +375,7 @@ export function HomePage() {
                 <li key={example}>
                   <Link
                     to={assistantLink(example)}
-                    className="inline-flex rounded-xl border-2 border-ink bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:-translate-y-px hover:bg-cream"
+                    className="inline-flex rounded-xl border border-ink/10 bg-white px-4 py-2 text-sm font-semibold text-ink transition hover:-translate-y-px hover:bg-cream"
                   >
                     “{example}”
                   </Link>
@@ -384,7 +384,7 @@ export function HomePage() {
             </ul>
             <Link
               to="/assistente"
-              className="self-start rounded-xl border-2 border-ink bg-brand-800 px-5 py-3 font-bold text-white shadow-feira transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-brand-900"
+              className="self-start rounded-xl border border-ink/10 bg-brand-800 px-5 py-3 font-bold text-white shadow-feira transition hover:-translate-y-0.5 hover:bg-brand-900"
             >
               Falar com o assistente
             </Link>

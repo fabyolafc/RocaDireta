@@ -48,12 +48,12 @@ function Badge({ count }: { count: number }) {
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
   `relative flex items-center rounded-lg border-2 px-3.5 py-1.5 text-sm font-bold transition ${
-    isActive ? 'border-ink bg-amber-300 text-ink shadow-feira-sm' : 'border-transparent text-stone-700 hover:border-ink hover:bg-white'
+    isActive ? 'border-transparent bg-amber-300 text-ink shadow-feira-sm' : 'border-transparent text-stone-700 hover:border-ink/10 hover:bg-white'
   }`
 
 const mobileLink = ({ isActive }: { isActive: boolean }) =>
   `flex items-center rounded-2xl px-4 py-3 text-base font-medium transition ${
-    isActive ? 'border-2 border-ink bg-amber-300 font-bold text-ink' : 'border-2 border-transparent text-stone-800 hover:bg-brand-50'
+    isActive ? 'border border-ink/10 bg-amber-300 font-bold text-ink' : 'border border-transparent text-stone-800 hover:bg-brand-50'
   }`
 
 const ROLE_LABELS: Record<User['role'], string> = {
@@ -97,7 +97,7 @@ function AssistantFab() {
     <Link
       to="/assistente"
       aria-label="Assistente de IA"
-      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full border-2 border-ink bg-brand-800 p-1.5 pr-1.5 text-white shadow-feira transition hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-feira-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800 sm:right-6 sm:pr-5"
+      className="group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full border border-ink/10 bg-brand-800 p-1.5 pr-1.5 text-white shadow-feira transition hover:-translate-y-0.5 hover:shadow-feira-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-800 sm:right-6 sm:pr-5"
     >
       <span aria-hidden="true" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white/15">
         <span className="absolute inset-0 animate-ping rounded-full bg-amber-300/40 [animation-duration:2.5s]" />
@@ -247,7 +247,7 @@ export function Layout() {
         Pular para o conteúdo
       </a>
       <header
-        className={`sticky top-0 z-40 border-b-2 border-ink bg-cream transition-shadow ${
+        className={`sticky top-0 z-40 border-b border-ink/10 bg-cream transition-shadow ${
           scrolled ? 'shadow-[0_4px_0_rgb(42_29_20_/_0.12)]' : ''
         }`}
       >
@@ -273,12 +273,12 @@ export function Layout() {
               </>
             ) : (
               <>
-                <NavLink to="/entrar" className="rounded-lg border-2 border-transparent px-4 py-1.5 text-sm font-bold text-stone-800 transition hover:border-ink hover:bg-white">
+                <NavLink to="/entrar" className="rounded-lg border border-transparent px-4 py-1.5 text-sm font-bold text-stone-800 transition hover:border-ink/10 hover:bg-white">
                   Entrar
                 </NavLink>
                 <Link
                   to="/cadastro"
-                  className="rounded-lg border-2 border-ink bg-brand-800 px-4 py-1.5 text-sm font-bold text-white shadow-feira-sm transition hover:-translate-x-px hover:-translate-y-px hover:bg-brand-900 hover:shadow-feira"
+                  className="rounded-lg border border-ink/10 bg-brand-800 px-4 py-1.5 text-sm font-bold text-white shadow-feira-sm transition hover:-translate-y-px hover:bg-brand-900 hover:shadow-feira"
                 >
                   Criar conta
                 </Link>
@@ -291,7 +291,7 @@ export function Layout() {
             onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
             aria-expanded={menuOpen}
             aria-controls="menu-celular"
-            className={`relative flex h-11 items-center gap-2 rounded-lg border-2 border-ink px-4 text-sm font-bold shadow-feira-sm transition lg:hidden ${
+            className={`relative flex h-11 items-center gap-2 rounded-lg border border-ink/10 px-4 text-sm font-bold shadow-feira-sm transition lg:hidden ${
               menuOpen ? 'bg-brand-800 text-white' : 'bg-white text-stone-900'
             }`}
           >
@@ -309,7 +309,7 @@ export function Layout() {
           <nav
             id="menu-celular"
             aria-label="Menu"
-            className="animate-fade-up border-t-2 border-ink bg-cream px-4 pb-5 pt-3 lg:hidden"
+            className="animate-fade-up border-t border-ink/10 bg-cream px-4 pb-5 pt-3 lg:hidden"
           >
             {signedIn && (
               <div className="mb-3 flex items-center gap-3 rounded-2xl bg-cream p-3">
@@ -353,11 +353,11 @@ export function Layout() {
                 <li className="mt-3 grid grid-cols-2 gap-2">
                   <Link
                     to="/entrar"
-                    className="rounded-xl border-2 border-ink bg-white px-4 py-3 text-center font-bold text-stone-900"
+                    className="rounded-xl border border-ink/10 bg-white px-4 py-3 text-center font-bold text-stone-900"
                   >
                     Entrar
                   </Link>
-                  <Link to="/cadastro" className="rounded-xl border-2 border-ink bg-brand-800 px-4 py-3 text-center font-bold text-white shadow-feira-sm">
+                  <Link to="/cadastro" className="rounded-xl border border-ink/10 bg-brand-800 px-4 py-3 text-center font-bold text-white shadow-feira-sm">
                     Criar conta
                   </Link>
                 </li>

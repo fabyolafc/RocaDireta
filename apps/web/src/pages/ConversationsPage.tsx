@@ -53,7 +53,7 @@ export function ConversationsPage() {
             <li key={c.id}>
               <Link
                 to={`/conversas/${c.id}`}
-                className="flex items-center gap-4 rounded-2xl border-2 border-ink bg-white p-3 shadow-feira transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-brand-800"
+                className="flex items-center gap-4 rounded-2xl border border-ink/10 bg-white p-3 shadow-feira transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-brand-800"
               >
                 <ProductPhoto
                   image={c.product.coverImageId ? { id: c.product.coverImageId } : undefined}

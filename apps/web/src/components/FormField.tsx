@@ -1,7 +1,7 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 
 const controlClass =
-  'min-h-12 w-full rounded-xl border-2 border-ink bg-white px-4 py-2.5 text-base text-stone-900 ' +
+  'min-h-12 w-full rounded-xl border border-stone-400 bg-white px-4 py-2.5 text-base text-stone-900 ' +
   'transition-colors placeholder:text-stone-500 ' +
   'focus:border-brand-800 focus:outline-none focus:ring-4 focus:ring-amber-300 ' +
   'aria-[invalid=true]:border-red-600'

@@ -94,7 +94,7 @@ export function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="relative overflow-hidden rounded-2xl border-2 border-ink bg-brand-800 text-white shadow-feira">
+      <div className="relative overflow-hidden rounded-2xl border border-ink/10 bg-brand-800 text-white shadow-feira">
         <div aria-hidden="true" className="toldo" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-4 right-4 text-[7rem] leading-none opacity-20">
           🧺
@@ -253,7 +253,7 @@ function CategoryChip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`group flex shrink-0 items-center gap-2 rounded-xl border-2 border-ink p-2 pr-3 text-left shadow-feira-sm transition hover:-translate-x-px hover:-translate-y-px hover:shadow-feira focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 sm:pr-2 ${
+      className={`group flex shrink-0 items-center gap-2 rounded-xl border border-ink/10 p-2 pr-3 text-left shadow-feira-sm transition hover:-translate-y-px hover:shadow-feira focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 sm:pr-2 ${
         active
           ? 'bg-amber-300 text-ink'
           : 'bg-white text-stone-800'
