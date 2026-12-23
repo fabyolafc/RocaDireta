@@ -76,8 +76,10 @@ export interface PasswordServiceDeps {
 const defaultBackground = (task: () => Promise<void>) => {
   task().catch((error: unknown) => {
     // Sem e-mail, token ou dados do usuário no log.
+    // O status HTTP (quando houver, ex.: Brevo) ajuda a diagnosticar sem expor nada.
+    const status = error instanceof Error && 'status' in error && typeof error.status === 'number' ? error.status : undefined
     // eslint-disable-next-line no-console
-    console.error(JSON.stringify({ evento: 'password_reset.send_failed', erro: error instanceof Error ? error.name : 'desconhecido' }))
+    console.error(JSON.stringify({ evento: 'password_reset.send_failed', erro: error instanceof Error ? error.name : 'desconhecido', status }))
   })
 }
 

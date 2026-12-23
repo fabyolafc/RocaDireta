@@ -1,5 +1,6 @@
 import { AI_DISABLED_MESSAGE, createLlmFromConfig } from './ai/provider.js'
 import { createApp } from './app.js'
+import { createBrevoMailer } from './mail/brevoMailer.js'
 import { createConsoleMailer, createSmtpMailer, type Mailer } from './mail/mailer.js'
 import { createPrismaClient } from './lib/prisma.js'
 import { createPrismaDemandRepository } from './repositories/demandRepository.js'
@@ -23,9 +24,13 @@ const llm = createLlmFromConfig({
   effort: env.AI_EFFORT,
 })
 
-// E-mail: SMTP se configurado; sem SMTP, só em desenvolvimento o e-mail vai
-// para o terminal. Em produção sem SMTP, a recuperação de senha responde 503.
+// E-mail: Brevo (API HTTP) tem prioridade; depois SMTP. Sem nenhum, só em
+// desenvolvimento o e-mail vai para o terminal. Em produção sem nenhum, a
+// recuperação de senha responde 503.
 function createMailer(): Mailer | null {
+  if (env.BREVO_API_KEY && env.MAIL_FROM) {
+    return createBrevoMailer({ apiKey: env.BREVO_API_KEY, from: env.MAIL_FROM })
+  }
   if (env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD && env.MAIL_FROM) {
     return createSmtpMailer({
       host: env.SMTP_HOST,
@@ -65,7 +70,9 @@ const server = app.listen(env.PORT, () => {
   )
   // eslint-disable-next-line no-console
   console.log(
-    env.SMTP_HOST
+    env.BREVO_API_KEY
+      ? 'E-mail via API HTTP do Brevo.'
+      : env.SMTP_HOST
       ? `E-mail via SMTP (${env.SMTP_HOST}).`
       : mailer
         ? 'E-mail não configurado: links de redefinição de senha aparecem neste terminal (só em desenvolvimento).'

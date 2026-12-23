@@ -188,8 +188,13 @@ migration corretiva.
     plano, para o tempo de resposta também não revelar;
   - a troca usa um update condicional numa transação: dois envios do mesmo link
     não trocam a senha duas vezes.
-- **E-mail:** SMTP via `nodemailer` (Gmail com senha de app funciona). Sem SMTP,
-  em desenvolvimento o e-mail é impresso no terminal da API.
+- **E-mail:** API HTTP do Brevo (`BREVO_API_KEY` + `MAIL_FROM`, `fetch` nativo,
+  porta 443) tem prioridade; senão, SMTP via `nodemailer` (Gmail com senha de
+  app funciona localmente). A Render gratuita bloqueia as portas SMTP (25, 465
+  e 587), por isso em produção usa-se o Brevo. Sem nenhum dos dois, em
+  desenvolvimento o e-mail é impresso no terminal da API. Falhas de envio vão
+  para o log como `password_reset.send_failed` com o nome do erro e o status
+  HTTP, sem e-mail, token ou chave.
 - **Troca de senha logado:** em "Minha conta", com a senha atual; invalida
   links de redefinição pendentes.
 - **Limitação:** sessões (JWT) já abertas continuam válidas até expirar depois
@@ -201,7 +206,9 @@ migration corretiva.
 - **API:** Render (Web Service, Node 22), Root Directory vazio (monorepo).
   Build: `npm ci --include=dev && npx prisma generate && npx prisma migrate deploy && npm run build:api`;
   start: `npm run start -w api`; health check em `/health`. Em produção use
-  `TRUST_PROXY=1` e `WEB_ORIGIN` com a URL exata do site.
+  `TRUST_PROXY=1` e `WEB_ORIGIN` com a URL exata do site. Para a recuperação
+  de senha, defina `BREVO_API_KEY` e `MAIL_FROM` (remetente verificado no
+  Brevo) e deixe `SMTP_HOST` vazio.
 - **Site:** Vercel, Root Directory `apps/web`, install
   `npm install --prefix ../.. --include=dev`, variável `VITE_API_URL` com a URL
   da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`.
