@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client'
 
 import type { ProductSearchInput } from '../schemas/product.js'
 import { isImageType, MAX_IMAGES_PER_PRODUCT, type StoredImage } from '../domain/imageFiles.js'
-import type { Category, Page, Product, ProductImageRef, ProductStatus, Unit } from '../types/product.js'
+import type { Category, Page, Product, ProductImageRef, ProductProducer, ProductStatus, Unit } from '../types/product.js'
 import { dbDateToIso, isoDateToDb } from '../utils/date.js'
 
 export interface ProductWriteData {
@@ -27,6 +27,8 @@ export interface ProductRepository {
   /** Catálogo público: só ativos, com estoque e de categoria ativa. */
   searchPublic(filters: ProductSearchInput): Promise<Page<Product>>
   listByProducer(producerId: string, page: number, pageSize: number): Promise<Page<Product>>
+  /** Dados públicos de um produtor; null se o usuário não existe ou não é produtor. */
+  findProducer(id: string): Promise<ProductProducer | null>
   /**
    * Grava uma foto. Devolve 'LIMIT' se o produto já tem MAX_IMAGES_PER_PRODUCT
    * (checado de forma atômica, para dois envios simultâneos não passarem do limite).
@@ -58,6 +60,7 @@ export function buildPublicSearchWhere(filters: ProductSearchInput): Prisma.Prod
     ]
   }
   if (filters.categoryId) where.categoryId = filters.categoryId
+  if (filters.producerId) where.producerId = filters.producerId
   if (filters.state || filters.city) {
     where.producer = {
       ...(filters.state ? { state: filters.state } : {}),
@@ -89,28 +92,45 @@ export function buildPublicSearchOrderBy(
 // Implementação Prisma
 // ---------------------------------------------------------------------------
 
+/** Campos do produtor que podem ser exibidos publicamente (sem e-mail nem telefone). */
+export const producerSelect = {
+  id: true,
+  name: true,
+  city: true,
+  state: true,
+  createdAt: true,
+  producerProfile: { select: { farmName: true, description: true, productionType: true, slogan: true } },
+  avatar: { select: { id: true } },
+} satisfies Prisma.UserSelect
+
 const productInclude = {
   category: { select: { id: true, name: true, slug: true } },
   // Só os ids: os bytes nunca vêm junto com o produto.
   images: { select: { id: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
-  producer: {
-    select: {
-      id: true,
-      name: true,
-      city: true,
-      state: true,
-      createdAt: true,
-      producerProfile: { select: { farmName: true, description: true, productionType: true, slogan: true } },
-      avatar: { select: { id: true } },
-    },
-  },
+  producer: { select: producerSelect },
 } satisfies Prisma.ProductInclude
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>
+type ProducerRow = Prisma.UserGetPayload<{ select: typeof producerSelect }>
 
 /** Primeiro nome, para exibir o produtor sem expor o nome completo. */
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? ''
+}
+
+export function toProducer(row: ProducerRow): ProductProducer {
+  return {
+    id: row.id,
+    firstName: firstName(row.name),
+    farmName: row.producerProfile?.farmName ?? null,
+    productionType: row.producerProfile?.productionType ?? null,
+    about: row.producerProfile?.description ?? null,
+    slogan: row.producerProfile?.slogan ?? null,
+    avatarId: row.avatar?.id ?? null,
+    city: row.city,
+    state: row.state,
+    memberSince: row.createdAt,
+  }
 }
 
 function toProduct(row: ProductRow): Product {
@@ -127,18 +147,7 @@ function toProduct(row: ProductRow): Product {
     pickupAvailable: row.pickupAvailable,
     status: row.status,
     images: row.images,
-    producer: {
-      id: row.producer.id,
-      firstName: firstName(row.producer.name),
-      farmName: row.producer.producerProfile?.farmName ?? null,
-      productionType: row.producer.producerProfile?.productionType ?? null,
-      about: row.producer.producerProfile?.description ?? null,
-      slogan: row.producer.producerProfile?.slogan ?? null,
-      avatarId: row.producer.avatar?.id ?? null,
-      city: row.producer.city,
-      state: row.producer.state,
-      memberSince: row.producer.createdAt,
-    },
+    producer: toProducer(row.producer),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   }
@@ -263,6 +272,11 @@ export function createPrismaProductRepository(prisma: PrismaClient): ProductRepo
         prisma.product.count({ where }),
       ])
       return toPage(rows.map(toProduct), total, page, pageSize)
+    },
+
+    async findProducer(id) {
+      const row = await prisma.user.findFirst({ where: { id, role: 'PRODUCER' }, select: producerSelect })
+      return row ? toProducer(row) : null
     },
   }
 }

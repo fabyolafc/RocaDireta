@@ -10,9 +10,11 @@ import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js'
 import { createMessageRateLimit } from './middlewares/messageRateLimit.js'
 import type { ConversationRepository } from './repositories/conversationRepository.js'
 import type { DemandRepository } from './repositories/demandRepository.js'
+import type { FavoriteRepository } from './repositories/favoriteRepository.js'
 import type { MessageRepository } from './repositories/messageRepository.js'
 import type { OrderRepository } from './repositories/orderRepository.js'
 import type { ProductRepository } from './repositories/productRepository.js'
+import type { ReviewRepository } from './repositories/reviewRepository.js'
 import type { Mailer } from './mail/mailer.js'
 import type { PasswordRepository } from './repositories/passwordRepository.js'
 import type { UserRepository } from './repositories/userRepository.js'
@@ -24,6 +26,7 @@ import { createDocsRouter } from './routes/docs.js'
 import { healthRouter } from './routes/health.js'
 import { createLocationsRouter } from './routes/locations.js'
 import { createOrdersRouter } from './routes/orders.js'
+import { createFavoritesRouter, createProducersRouter } from './routes/producers.js'
 import { createCategoriesRouter, createImagesRouter, createProductsRouter } from './routes/products.js'
 import { createAvatarsRouter, createUsersRouter } from './routes/users.js'
 import { createAuthService } from './services/authService.js'
@@ -32,6 +35,8 @@ import { createDemandService } from './services/demandService.js'
 import { createMessageService } from './services/messageService.js'
 import { createOrderService } from './services/orderService.js'
 import { createPasswordService, type PasswordServiceDeps } from './services/passwordService.js'
+import { createProducerService } from './services/producerService.js'
+import { createReviewService } from './services/reviewService.js'
 import { createProductService } from './services/productService.js'
 import { todayIso } from './utils/date.js'
 import type { TokenService } from './utils/token.js'
@@ -44,6 +49,8 @@ export interface AppDeps {
   orders: OrderRepository
   messages: MessageRepository
   conversations: ConversationRepository
+  reviews: ReviewRepository
+  favorites: FavoriteRepository
   tokens: TokenService
   passwords: PasswordRepository
   /** Envio de e-mail (redefinição de senha). null: recuperação indisponível (503). */
@@ -79,6 +86,8 @@ export function createApp({
   orders,
   messages,
   conversations,
+  reviews,
+  favorites,
   tokens,
   passwords,
   mailer,
@@ -99,6 +108,8 @@ export function createApp({
   const orderService = createOrderService(orders, products, demands, messages)
   const messageService = createMessageService(orders, messages)
   const conversationService = createConversationService(conversations, products, messages)
+  const reviewService = createReviewService(orders, reviews)
+  const producerService = createProducerService(products, reviews, favorites)
   // Um limite de envio para os dois chats: alternar entre eles não dobra o limite.
   const messageSendLimit = createMessageRateLimit()
   const assistant = llm
@@ -130,7 +141,9 @@ export function createApp({
   app.use('/avatars', createAvatarsRouter(authService))
   app.use('/demands', createDemandsRouter(demandService, tokens))
   app.use('/interests', createInterestsRouter(demandService, tokens))
-  app.use('/orders', createOrdersRouter(orderService, messageService, tokens, messageSendLimit))
+  app.use('/orders', createOrdersRouter(orderService, messageService, reviewService, tokens, messageSendLimit))
+  app.use('/producers', createProducersRouter(producerService, tokens))
+  app.use('/favorites', createFavoritesRouter(producerService, tokens))
   app.use('/conversations', createConversationsRouter(conversationService, tokens, messageSendLimit))
   app.use('/assistant', createAssistantRouter(assistant, tokens))
 

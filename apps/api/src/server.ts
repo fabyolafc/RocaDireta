@@ -4,11 +4,13 @@ import { createBrevoMailer } from './mail/brevoMailer.js'
 import { createConsoleMailer, createSmtpMailer, type Mailer } from './mail/mailer.js'
 import { createPrismaClient } from './lib/prisma.js'
 import { createPrismaDemandRepository } from './repositories/demandRepository.js'
+import { createPrismaFavoriteRepository } from './repositories/favoriteRepository.js'
 import { createPrismaConversationRepository } from './repositories/conversationRepository.js'
 import { createPrismaMessageRepository } from './repositories/messageRepository.js'
 import { createPrismaOrderRepository } from './repositories/orderRepository.js'
 import { createPrismaPasswordRepository } from './repositories/passwordRepository.js'
 import { createPrismaProductRepository } from './repositories/productRepository.js'
+import { createPrismaReviewRepository } from './repositories/reviewRepository.js'
 import { createPrismaUserRepository } from './repositories/userRepository.js'
 import { env } from './utils/env.js'
 import { createTokenService } from './utils/token.js'
@@ -52,6 +54,8 @@ const app = createApp({
   orders: createPrismaOrderRepository(prisma),
   messages: createPrismaMessageRepository(prisma),
   conversations: createPrismaConversationRepository(prisma),
+  reviews: createPrismaReviewRepository(prisma),
+  favorites: createPrismaFavoriteRepository(prisma),
   tokens: createTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN),
   passwords: createPrismaPasswordRepository(prisma),
   mailer,

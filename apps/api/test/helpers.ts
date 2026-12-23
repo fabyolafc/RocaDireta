@@ -24,6 +24,7 @@ import { createInMemoryDemandRepository } from './inMemoryDemands.js'
 import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
+import { createInMemoryFavoriteRepository, createInMemoryReviewRepository } from './inMemoryReputation.js'
 import { createBackgroundQueue, createInMemoryPasswordRepository, createMemoryMailer } from './inMemoryPasswords.js'
 
 export const TEST_SECRET = 'test-secret-with-at-least-32-characters!!'
@@ -261,6 +262,7 @@ export function createInMemoryProductRepository(
           category(p.category.id)?.active &&
           (!q || p.name.toLowerCase().includes(q)) &&
           (!filters.categoryId || p.category.id === filters.categoryId) &&
+          (!filters.producerId || p.producer.id === filters.producerId) &&
           (!filters.state || p.producer.state === filters.state) &&
           (!filters.city || cityKey(p.producer.city) === cityKey(filters.city)),
       )
@@ -269,6 +271,11 @@ export function createInMemoryProductRepository(
 
     async listByProducer(producerId, p, size) {
       return page([...products.values()].filter((x) => x.producer.id === producerId).map(withImages), p, size)
+    },
+
+    async findProducer(id) {
+      const user = users.all().find((u) => u.id === id)
+      return user?.role === 'PRODUCER' ? producerOf(id) : null
     },
   }
 }
@@ -295,6 +302,8 @@ export function buildTestApp(
   const orders = createInMemoryOrderRepository({ users, products, demands })
   const conversations = createInMemoryConversationRepository({ users, products, messages: () => messages })
   const messages = createInMemoryMessageRepository({ orders, conversations })
+  const reviews = createInMemoryReviewRepository(users)
+  const favorites = createInMemoryFavoriteRepository(products)
   const tokens = createTokenService(TEST_SECRET, '15m')
   const passwords = createInMemoryPasswordRepository(users)
   const mailer = options.mailer === undefined ? createMemoryMailer() : options.mailer
@@ -307,6 +316,8 @@ export function buildTestApp(
     orders,
     messages,
     conversations,
+    reviews,
+    favorites,
     tokens,
     passwords,
     mailer,
@@ -317,7 +328,7 @@ export function buildTestApp(
     aiLogger: () => undefined,
     trustProxy: options.trustProxy,
   })
-  return { app, users, products, demands, orders, messages, conversations, tokens, passwords, mailer, background }
+  return { app, users, products, demands, orders, messages, conversations, reviews, favorites, tokens, passwords, mailer, background }
 }
 
 export const validBuyer = {

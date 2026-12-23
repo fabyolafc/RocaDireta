@@ -74,6 +74,8 @@ export const PRODUCT_SORTS = ['recent', 'price_asc', 'price_desc'] as const
 export const productSearchSchema = paginationSchema.extend({
   q: z.string().trim().max(80, 'Busca longa demais.').optional(),
   categoryId: z.uuid({ error: 'Categoria inválida.' }).optional(),
+  // Produtos ativos de um produtor (perfil público).
+  producerId: z.uuid({ error: 'Produtor inválido.' }).optional(),
   state: z
     .string()
     .trim()

@@ -17,6 +17,7 @@ import { createInMemoryDemandRepository } from './inMemoryDemands.js'
 import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
+import { createInMemoryFavoriteRepository, createInMemoryReviewRepository } from './inMemoryReputation.js'
 import { createInMemoryPasswordRepository, createMemoryMailer } from './inMemoryPasswords.js'
 import { finalTurn, toolTurn } from './scriptedLlm.js'
 
@@ -72,6 +73,8 @@ const app = createApp({
   orders,
   messages,
   conversations,
+  reviews: createInMemoryReviewRepository(users),
+  favorites: createInMemoryFavoriteRepository(products),
   tokens: createTokenService(TEST_SECRET, '1h'),
   passwords: createInMemoryPasswordRepository(users),
   mailer,

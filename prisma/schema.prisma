@@ -109,6 +109,10 @@ model User {
   conversationsAsProducer Conversation[]       @relation("ConversationProducer")
   passwordResetTokens     PasswordResetToken[]
   avatar                  UserAvatar?
+  reviewsGiven            Review[]             @relation("ReviewAuthor")
+  reviewsReceived         Review[]             @relation("ReviewTarget")
+  favorites               Favorite[]           @relation("FavoriteBuyer")
+  favoritedBy             Favorite[]           @relation("FavoriteProducer")
 
   @@index([role])
   @@index([state, city])
@@ -292,6 +296,7 @@ model Order {
   interest DemandInterest? @relation(fields: [interestId], references: [id], onDelete: Restrict)
   events   OrderEvent[]
   messages Message[]
+  reviews  Review[]
 
   @@index([buyerId, status])
   @@index([producerId, status])
@@ -353,4 +358,39 @@ model Message {
   @@index([conversationId, createdAt])
   // Contagem de não lidas por pedido.
   @@index([orderId, readAt])
+}
+
+// Avaliação de um pedido concluído: cada parte avalia a outra uma única vez
+// (único por pedido e autor). Nota de 1 a 5 e autor diferente do avaliado
+// também são garantidos por CHECK na migration.
+model Review {
+  id             String   @id @default(uuid()) @db.Uuid
+  orderId        String   @db.Uuid
+  reviewerId     String   @db.Uuid
+  reviewedUserId String   @db.Uuid
+  rating         Int      @db.SmallInt
+  comment        String?  @db.VarChar(1000)
+  createdAt      DateTime @default(now())
+
+  order        Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  reviewer     User  @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Restrict)
+  reviewedUser User  @relation("ReviewTarget", fields: [reviewedUserId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, reviewerId])
+  // Perfil público: avaliações recebidas, das mais novas para as mais antigas.
+  @@index([reviewedUserId, createdAt])
+}
+
+// Produtor salvo por um comprador. Lista pessoal: some junto com o usuário.
+model Favorite {
+  id         String   @id @default(uuid()) @db.Uuid
+  buyerId    String   @db.Uuid
+  producerId String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  buyer    User @relation("FavoriteBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  producer User @relation("FavoriteProducer", fields: [producerId], references: [id], onDelete: Cascade)
+
+  @@unique([buyerId, producerId])
+  @@index([buyerId, createdAt])
 }
