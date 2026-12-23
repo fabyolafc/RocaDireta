@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { ChatPanel, orderChat } from '../components/ChatPanel'
 import { ContactCard } from '../components/ContactCard'
 import { TextField } from '../components/FormField'
+import { OrderReviewPanel } from '../components/OrderReviewPanel'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
@@ -92,7 +93,14 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
           <div className="sm:col-span-2">
             <dt className="text-stone-500">{isBuyer ? 'Produtor' : 'Comprador'}</dt>
             <dd className="font-medium text-stone-900">
-              {isBuyer ? (other.farmName ?? other.name) : other.name} · {other.city}–{other.state}
+              {isBuyer ? (
+                <Link to={`/produtores/${other.id}`} className="text-brand-800 underline">
+                  {other.farmName ?? other.name}
+                </Link>
+              ) : (
+                other.name
+              )}{' '}
+              · {other.city}–{other.state}
             </dd>
           </div>
         </dl>
@@ -123,6 +131,9 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
       )}
 
       <OrderActions order={order} onChange={onChange} />
+      {order.status === 'COMPLETED' && (
+        <OrderReviewPanel key={order.id} orderId={order.id} otherLabel={isBuyer ? (other.farmName ?? other.name) : other.name} />
+      )}
       <ChatPanel
         key={order.id}
         source={orderChat(order.id)}

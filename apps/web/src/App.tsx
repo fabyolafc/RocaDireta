@@ -8,6 +8,7 @@ import { CatalogPage } from './pages/CatalogPage'
 import { DemandDetailPage } from './pages/DemandDetailPage'
 import { DemandFormPage } from './pages/DemandFormPage'
 import { DemandsPage } from './pages/DemandsPage'
+import { FavoritesPage } from './pages/FavoritesPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -18,6 +19,7 @@ import { ConversationPage } from './pages/ConversationPage'
 import { ConversationsPage } from './pages/ConversationsPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { OrdersPage } from './pages/OrdersPage'
+import { ProducerPage } from './pages/ProducerPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { ProductFormPage } from './pages/ProductFormPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -45,6 +47,7 @@ function App() {
         <Route path="redefinir-senha" element={<ResetPasswordPage />} />
         <Route path="produtos" element={<CatalogPage />} />
         <Route path="produtos/:id" element={<ProductDetailPage />} />
+        <Route path="produtores/:id" element={<ProducerPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="minha-conta" element={<AccountPage />} />
           <Route path="demandas" element={<DemandsPage />} />
@@ -58,6 +61,7 @@ function App() {
         <Route element={<ProtectedRoute roles={['BUYER']} />}>
           <Route path="minhas-demandas" element={<MyDemandsPage />} />
           <Route path="minhas-demandas/nova" element={<DemandFormPage />} />
+          <Route path="favoritos" element={<FavoritesPage />} />
         </Route>
         <Route element={<ProtectedRoute roles={['PRODUCER']} />}>
           <Route path="meus-produtos" element={<MyProductsPage />} />

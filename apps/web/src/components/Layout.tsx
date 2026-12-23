@@ -31,7 +31,9 @@ function navItems(user: User | null, unread: UnreadCounts): NavItem[] {
       { to: '/meus-produtos', label: 'Meus produtos' },
     )
   }
-  if (user.role === 'BUYER') items.push({ to: '/minhas-demandas', label: 'Minhas demandas' })
+  if (user.role === 'BUYER') {
+    items.push({ to: '/minhas-demandas', label: 'Minhas demandas' }, { to: '/favoritos', label: 'Favoritos' })
+  }
   // O assistente fica no botão flutuante (AssistantFab), não no menu.
   return items
 }

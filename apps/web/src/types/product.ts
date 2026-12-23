@@ -74,6 +74,8 @@ export interface ProductPayload {
 export interface ProductSearchParams {
   q?: string
   categoryId?: string
+  /** Só os produtos de um produtor (perfil público). */
+  producerId?: string
   state?: string
   city?: string
   delivery?: boolean
