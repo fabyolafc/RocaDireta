@@ -95,7 +95,8 @@ Coloque a connection string em `DATABASE_URL` no `.env` da raiz — nunca no
 | `Demand` | Necessidade publicada pelo comprador. |
 | `DemandInterest` | Oferta de um produtor para uma demanda (máx. 1 por produtor/demanda). |
 
-Pedidos, chat, avaliações e favoritos entram em migrations futuras.
+Pedidos, chat, avaliações (`Review`) e favoritos (`Favorite`) vieram em
+migrations seguintes.
 
 ### Decisões de modelagem
 
@@ -434,6 +435,43 @@ A página do produto mostra também **Sobre o produtor**: primeiro nome,
 propriedade, tipo de produção, apresentação, cidade/UF e "no RoçaDireta desde".
 O catálogo filtra por **UF e cidade**.
 
+## Avaliações, perfil do produtor e favoritos (Etapa 11)
+
+| Método | Rota | Acesso | Descrição |
+|---|---|---|---|
+| GET | `/orders/:id/reviews` | partes do pedido | `{ reviews: { mine, theirs, canReview } }`. |
+| POST | `/orders/:id/reviews` | partes do pedido | Avalia a outra parte: `{ rating: 1..5, comment? }`. |
+| GET | `/producers/:id` | público | Perfil público, nota média e `isFavorite` (comprador logado). |
+| GET | `/producers/:id/reviews` | público | Avaliações recebidas, paginadas, mais novas primeiro. |
+| GET | `/products?producerId=` | público | Produtos ativos do produtor. |
+| GET | `/favorites` | comprador | Produtores salvos. |
+| POST / DELETE | `/favorites/:producerId` | comprador | Salva / remove (idempotentes, 204). |
+
+Regras:
+
+- Só pedido **concluído** pode ser avaliado (409 antes disso). Cada parte avalia
+  a outra **uma vez** por pedido: índice único `(orderId, reviewerId)`; um
+  segundo envio, mesmo simultâneo, responde 409.
+- O avaliado sai do pedido (a outra parte), nunca do corpo da requisição.
+  Quem não participa do pedido recebe 404.
+- Nota inteira de 1 a 5 e "ninguém avalia a si mesmo" também são `CHECK` no
+  banco. Comentário opcional, até 1000 caracteres, exibido como texto puro.
+- O perfil público mostra só dados mínimos: primeiro nome, propriedade, cidade/UF,
+  apresentação, foto e nota. Sem e-mail, telefone ou nome completo. As
+  avaliações aparecem com o primeiro nome do autor. Só as avaliações recebidas
+  por **produtores** são públicas; a que o comprador recebe aparece só para ele,
+  no pedido.
+- A média é arredondada para uma casa decimal e é só informativa: não garante
+  qualidade nem disponibilidade.
+- Favoritos são uma lista pessoal do comprador (apagada junto com a conta) e só
+  aceitam usuários com papel de produtor (404 para os demais).
+
+Migration: `prisma/migrations/20261223120000_reviews_favorites` (só adiciona).
+
+No site: página pública `/produtores/:id` (link em "Sobre o produtor" e no
+pedido), painel "Avaliação" no pedido concluído e página `/favoritos` no menu do
+comprador.
+
 ## Assistente de IA (Etapa 12)
 
 Um agente com ferramentas próprias que responde perguntas como "tem alguém
@@ -654,8 +692,8 @@ npm run typecheck:api   # tsc --noEmit no backend
 
 - O assistente responde uma pergunta por vez (sem memória da conversa anterior)
   e ainda não foi validado com usuários reais.
-- Avaliações, favoritos, página do produtor e notificações estão em
-  desenvolvimento; administração fica para depois do Demo Day.
+- Notificações por e-mail (nova oferta, mudança de status) e administração
+  ainda não foram implementadas.
 - `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
   existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
 - O endpoint `/health` é uma verificação simples de disponibilidade do

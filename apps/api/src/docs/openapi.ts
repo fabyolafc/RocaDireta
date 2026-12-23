@@ -20,6 +20,7 @@ import {
 import { sendMessageSchema } from '../schemas/message.js'
 import { createOrderSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
 import { createProductSchema, productSearchSchema, updateProductSchema } from '../schemas/product.js'
+import { createReviewSchema } from '../schemas/reputation.js'
 
 /**
  * Especificação OpenAPI 3.1 da API, servida em /openapi.json e no Swagger
@@ -145,6 +146,8 @@ export function buildOpenApiSpec() {
       { name: 'Ofertas', description: 'Respostas dos produtores às demandas' },
       { name: 'Pedidos', description: 'Pedidos, status e chat do pedido' },
       { name: 'Conversas', description: 'Dúvidas sobre um produto antes do pedido' },
+      { name: 'Produtores', description: 'Perfil público do produtor e avaliações recebidas' },
+      { name: 'Favoritos', description: 'Produtores salvos pelo comprador' },
       { name: 'Assistente', description: 'Assistente de IA (só consulta e sugere)' },
     ],
     components: {
@@ -449,6 +452,69 @@ export function buildOpenApiSpec() {
           parameters: [idParam],
           requestBody: jsonBody(sendMessageSchema),
           responses: { ...ok('`{ message }`', '201'), ...errors.validation, ...errors.notFound, ...errors.rateLimit },
+        }),
+      },
+      '/orders/{id}/reviews': {
+        get: op({
+          tag: 'Pedidos',
+          summary: 'Avaliações do pedido (só as partes)',
+          description: 'Devolve `{ reviews: { mine, theirs, canReview } }`.',
+          auth: true,
+          parameters: [idParam],
+          responses: { ...ok('`{ reviews }`'), ...errors.notFound },
+        }),
+        post: op({
+          tag: 'Pedidos',
+          summary: 'Avalia a outra parte de um pedido concluído',
+          description: 'Nota inteira de 1 a 5 e comentário opcional. Uma avaliação por pedido para cada parte; o avaliado sai do pedido.',
+          auth: true,
+          parameters: [idParam],
+          requestBody: jsonBody(createReviewSchema),
+          responses: { ...ok('`{ reviews }`', '201'), ...errors.validation, ...errors.notFound, ...errors.conflict },
+        }),
+      },
+
+      '/producers/{id}': {
+        get: op({
+          tag: 'Produtores',
+          summary: 'Perfil público do produtor',
+          description: 'Dados públicos mínimos (sem e-mail nem telefone), nota média e, para comprador logado, se é favorito. Os produtos saem de `GET /products?producerId=`.',
+          parameters: [idParam],
+          responses: { ...ok('`{ producer }`'), ...errors.validation, ...errors.notFound },
+        }),
+      },
+      '/producers/{id}/reviews': {
+        get: op({
+          tag: 'Produtores',
+          summary: 'Avaliações recebidas pelo produtor (mais novas primeiro)',
+          parameters: [idParam, ...queryParams(paginationSchema)],
+          responses: { ...ok('Página de avaliações.'), ...errors.validation, ...errors.notFound },
+        }),
+      },
+
+      '/favorites': {
+        get: op({
+          tag: 'Favoritos',
+          summary: 'Produtores salvos (comprador)',
+          auth: true,
+          parameters: queryParams(paginationSchema),
+          responses: { ...ok('Página de produtores.'), ...errors.role },
+        }),
+      },
+      '/favorites/{producerId}': {
+        post: op({
+          tag: 'Favoritos',
+          summary: 'Salva um produtor (idempotente)',
+          auth: true,
+          parameters: [pathParam('producerId', 'Produtor (UUID).')],
+          responses: { ...ok('Salvo.', '204'), ...errors.role, ...errors.notFound },
+        }),
+        delete: op({
+          tag: 'Favoritos',
+          summary: 'Remove um produtor dos salvos (idempotente)',
+          auth: true,
+          parameters: [pathParam('producerId', 'Produtor (UUID).')],
+          responses: { ...ok('Removido.', '204'), ...errors.role },
         }),
       },
 

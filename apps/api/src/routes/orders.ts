@@ -3,14 +3,17 @@ import { Router, type RequestHandler } from 'express'
 import { authenticate, getAuth, requireRole } from '../middlewares/authenticate.js'
 import { idParamSchema } from '../schemas/common.js'
 import { sendMessageSchema } from '../schemas/message.js'
+import { createReviewSchema } from '../schemas/reputation.js'
 import { createOrderSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
 import type { MessageService } from '../services/messageService.js'
 import type { OrderService } from '../services/orderService.js'
+import type { ReviewService } from '../services/reviewService.js'
 import type { TokenService } from '../utils/token.js'
 
 export function createOrdersRouter(
   orders: OrderService,
   messages: MessageService,
+  reviews: ReviewService,
   tokens: TokenService,
   sendLimit: RequestHandler,
 ): Router {
@@ -54,6 +57,18 @@ export function createOrdersRouter(
     const { id } = idParamSchema.parse(req.params)
     const { content } = sendMessageSchema.parse(req.body)
     res.status(201).json({ message: await messages.send(getAuth(req), id, content) })
+  })
+
+  // Avaliações do pedido: só as partes; avaliar exige pedido concluído.
+  router.get('/:id/reviews', async (req, res) => {
+    const { id } = idParamSchema.parse(req.params)
+    res.json({ reviews: await reviews.forOrder(getAuth(req), id) })
+  })
+
+  router.post('/:id/reviews', async (req, res) => {
+    const { id } = idParamSchema.parse(req.params)
+    const input = createReviewSchema.parse(req.body)
+    res.status(201).json({ reviews: await reviews.create(getAuth(req), id, input) })
   })
 
   return router

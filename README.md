@@ -116,11 +116,13 @@ roteirizado, não do Gemini.*
 - 📝 Demandas de compra: diga o que precisa e receba ofertas
 - 💬 "Converse com o vendedor" antes de pedir, e chat dentro de cada pedido
 - 📦 Pedidos com histórico de status, do aceite à entrega
+- ⭐ Avaliação de 1 a 5 estrelas depois do pedido concluído
+- ❤️ Produtores favoritos para comprar de novo
 
 **Para quem produz**
 - 🧺 Anúncios com até 5 fotos, preço, estoque e formas de entrega
 - 📣 Demandas abertas da região para enviar ofertas
-- 🏡 Perfil com foto, nome da propriedade, tipo de produção e slogan
+- 🏡 Perfil público com foto, propriedade, tipo de produção, slogan, produtos e nota média
 
 **Para todos**
 - 🤖 Assistente de IA que busca produtos e demandas nos dados reais

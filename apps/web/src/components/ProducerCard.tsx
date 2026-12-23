@@ -54,6 +54,9 @@ export function ProducerCard({ product }: { product: Product }) {
         </p>
       )}
       {producer.about && <p className="mt-3 whitespace-pre-line text-sm text-stone-700">{producer.about}</p>}
+      <Link to={`/produtores/${producer.id}`} className="mt-3 inline-block text-sm font-semibold text-brand-800 underline">
+        Ver perfil, avaliações e outros produtos
+      </Link>
 
       {!isOwner && product.status === 'ACTIVE' && (
         <div className="mt-4 flex flex-col gap-2">
