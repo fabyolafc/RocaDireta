@@ -135,7 +135,7 @@ roteirizado, não do Gemini.*
 | **Back-end** | Node.js 22, Express 5, TypeScript (strict), Zod 4, JWT (jose), scrypt |
 | **Banco** | PostgreSQL (Neon), Prisma 7, migrations versionadas com `CHECK` constraints |
 | **IA** | Google Gemini (plano gratuito) e Anthropic Claude, com a mesma interface |
-| **E-mail** | Nodemailer (SMTP) |
+| **E-mail** | API HTTP do Brevo em produção; Nodemailer (SMTP) opcional |
 | **Qualidade** | Vitest e Supertest, Playwright, oxlint, Husky, GitHub Actions |
 | **Deploy** | Vercel (site) e Render (API) |
 
@@ -150,7 +150,7 @@ flowchart LR
     AG <--> LLM["LLM<br/>Gemini ou Claude"]
     AG --> T["4 ferramentas<br/>só de leitura"]
     T --> DB
-    A --> M["E-mail SMTP<br/>(redefinir senha)"]
+    A --> M["E-mail Brevo/SMTP<br/>(redefinir senha)"]
 ```
 
 A chave da IA, a do banco e a do e-mail ficam só na API, em variáveis de

@@ -5,6 +5,7 @@ import dotenv from 'dotenv'
 import { z } from 'zod'
 
 import { AI_PROVIDERS } from '../ai/provider.js'
+import { parseSender } from '../mail/brevoMailer.js'
 
 // O .env fica na raiz do monorepo. Este arquivo está em apps/api/src/utils
 // (ou apps/api/dist/utils após o build): quatro níveis acima é a raiz.
@@ -42,8 +43,11 @@ const envSchema = z.object({
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(30000),
   AI_EFFORT: optionalText.pipe(z.enum(['low', 'medium', 'high']).default('low')),
 
-  // E-mail (redefinição de senha) é opcional. Sem SMTP, em desenvolvimento o
-  // link aparece no terminal; em produção a recuperação responde 503.
+  // E-mail (redefinição de senha) é opcional. Com BREVO_API_KEY, o envio usa a
+  // API HTTP do Brevo (porta 443; a Render gratuita bloqueia SMTP). Senão, SMTP.
+  // Sem nenhum dos dois, em desenvolvimento o link aparece no terminal; em
+  // produção a recuperação responde 503.
+  BREVO_API_KEY: optionalText,
   SMTP_HOST: optionalText,
   SMTP_PORT: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -53,6 +57,11 @@ const envSchema = z.object({
   SMTP_PASSWORD: optionalText,
   MAIL_FROM: optionalText,
 }).superRefine((data, ctx) => {
+  // Com Brevo, o remetente é obrigatório e precisa ser um e-mail válido.
+  if (data.BREVO_API_KEY) {
+    if (!data.MAIL_FROM) ctx.addIssue({ code: 'custom', path: ['MAIL_FROM'], message: 'obrigatória quando BREVO_API_KEY está definida' })
+    else if (!parseSender(data.MAIL_FROM)) ctx.addIssue({ code: 'custom', path: ['MAIL_FROM'], message: 'use "Nome <email@dominio>" ou "email@dominio"' })
+  }
   // Com SMTP_HOST, o resto do SMTP é obrigatório (falha cedo e com nome claro).
   if (!data.SMTP_HOST) return
   for (const key of ['SMTP_USER', 'SMTP_PASSWORD', 'MAIL_FROM'] as const) {
