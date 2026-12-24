@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import type { Mailer } from '../mail/mailer.js'
 import type { PasswordRepository } from '../repositories/passwordRepository.js'
 import type { UserRepository } from '../repositories/userRepository.js'
-import { AppError, notFound } from '../utils/errors.js'
+import { AppError, fieldError, notFound } from '../utils/errors.js'
 import { hashPassword, verifyPassword } from '../utils/password.js'
 
 /** Validade do link de redefinição. */
@@ -81,10 +81,6 @@ const defaultBackground = (task: () => Promise<void>) => {
     // eslint-disable-next-line no-console
     console.error(JSON.stringify({ evento: 'password_reset.send_failed', erro: error instanceof Error ? error.name : 'desconhecido', status }))
   })
-}
-
-function fieldError(path: string, message: string): AppError {
-  return new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [{ path, message }])
 }
 
 export function createPasswordService({

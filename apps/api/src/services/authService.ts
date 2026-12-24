@@ -1,6 +1,7 @@
 import type { UserRepository } from '../repositories/userRepository.js'
 import { EMAIL_IN_USE_MESSAGE } from '../repositories/userRepository.js'
 import { findCity, type BrazilianState } from '../domain/cities.js'
+import { CURRENT_TERMS_VERSION } from '../domain/legal.js'
 import { BRAZILIAN_STATES, type LoginInput, type RegisterInput, type UpdateMeInput } from '../schemas/auth.js'
 import type { StoredImage } from '../domain/imageFiles.js'
 import type { PublicUser } from '../types/auth.js'
@@ -54,6 +55,9 @@ export function createAuthService(users: UserRepository, tokens: TokenService) {
                 slogan: input.producerProfile.slogan || null,
               }
             : null,
+        // O schema só aceita acceptTerms: true; grava qual versão e quando.
+        termsVersion: CURRENT_TERMS_VERSION,
+        termsAcceptedAt: new Date(),
       })
 
       const token = await tokens.sign({ userId: user.id, role: user.role })

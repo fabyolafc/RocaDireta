@@ -23,6 +23,7 @@ interface FormState {
   farmName: string
   productionType: string
   slogan: string
+  acceptTerms: boolean
 }
 
 const initialForm: FormState = {
@@ -35,6 +36,7 @@ const initialForm: FormState = {
   farmName: '',
   productionType: '',
   slogan: '',
+  acceptTerms: false,
 }
 
 // Validação no cliente só para dar retorno rápido; a API valida tudo de novo.
@@ -48,6 +50,7 @@ function validate(form: FormState, role: AccountType): Record<string, string> {
   if (role === 'PRODUCER' && form.farmName.trim().length < 2) {
     errors['producerProfile.farmName'] = 'Informe o nome da propriedade.'
   }
+  if (!form.acceptTerms) errors.acceptTerms = 'Para criar a conta, aceite os Termos de uso e a Política de privacidade.'
   return errors
 }
 
@@ -96,6 +99,7 @@ export function RegisterPage() {
               slogan: form.slogan.trim() || undefined,
             }
           : undefined,
+      acceptTerms: true,
     }
 
     setSubmitting(true)
@@ -246,6 +250,35 @@ export function RegisterPage() {
             onChange={(location) => setForm((current) => ({ ...current, ...location }))}
             errors={{ state: fieldErrors.state, city: fieldErrors.city }}
           />
+
+          <div className="flex flex-col gap-1">
+            <label className="flex items-start gap-2 text-sm text-stone-800">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 shrink-0 accent-brand-800"
+                checked={form.acceptTerms}
+                aria-invalid={fieldErrors.acceptTerms ? true : undefined}
+                aria-describedby={fieldErrors.acceptTerms ? 'accept-terms-error' : undefined}
+                onChange={(e) => setForm((current) => ({ ...current, acceptTerms: e.target.checked }))}
+              />
+              <span>
+                Li e aceito os{' '}
+                <Link to="/termos" target="_blank" rel="noopener" className="font-semibold text-brand-800 underline">
+                  Termos de uso
+                </Link>{' '}
+                e a{' '}
+                <Link to="/privacidade" target="_blank" rel="noopener" className="font-semibold text-brand-800 underline">
+                  Política de privacidade
+                </Link>
+                <span className="sr-only"> (abrem em nova aba)</span>.
+              </span>
+            </label>
+            {fieldErrors.acceptTerms && (
+              <p id="accept-terms-error" className="text-sm text-red-700">
+                {fieldErrors.acceptTerms}
+              </p>
+            )}
+          </div>
 
           <Button type="submit" loading={submitting}>
             Criar conta

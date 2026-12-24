@@ -202,6 +202,54 @@ migration corretiva.
   de uma troca de senha, porque a API não guarda sessões.
 - **Ainda não implementado:** troca de e-mail.
 
+## Termos de uso e política de privacidade
+
+- Páginas públicas `/termos` e `/privacidade` no site, com links no rodapé e no
+  cadastro. Responsável, e-mail de contato e versão ficam em
+  `apps/web/src/legal/legalInfo.ts`.
+- O cadastro exige `acceptTerms: true` (400 sem ele, também no servidor) e grava
+  `User.termsVersion` (versão vigente, `CURRENT_TERMS_VERSION` em
+  `apps/api/src/domain/legal.ts`) e `User.termsAcceptedAt`, definidos pela API.
+  Migration `20261223160000_terms_acceptance` (só adiciona colunas).
+- Ao mudar o texto, atualize a versão **nos dois arquivos** (web e API).
+- Os textos são uma **versão preliminar, sem revisão jurídica**, e dizem isso no
+  topo. Descrevem o que o sistema faz hoje (dados coletados, o que é público,
+  quando o contato é liberado, operadores como Render, Vercel, Neon, Brevo e o
+  Google Gemini, provedor de IA em produção). Se o sistema mudar nesses pontos
+  (por exemplo, trocar `AI_PROVIDER` na Render para `anthropic`), revise os textos.
+- Pendente: pedir novo aceite a contas antigas (sem `termsVersion`) ou quando a
+  versão mudar.
+
+## Exportar e excluir a própria conta (LGPD)
+
+- `GET /users/me/export`: os dados em JSON (conta, perfil, anúncios, demandas,
+  ofertas, pedidos, mensagens enviadas, avaliações e favoritos). Sem hash de
+  senha; da outra parte de um pedido vai só o primeiro nome.
+- Em "Minha conta", o botão principal gera um **PDF no navegador**
+  (`apps/web/src/utils/accountPdf.ts`, com jsPDF carregado só ao clicar), com
+  logo, cores do site, foto de perfil e rótulos em português, para quem não lê
+  JSON. O site oferece só o PDF; o JSON da rota pode ser enviado por e-mail a
+  quem pedir portabilidade. Letra Helvetica (padrão do PDF), não a do site.
+- `DELETE /users/me` com `{ password }`: confere a senha (400 no campo se
+  errada), recusa com pedido `PENDING`, `ACCEPTED` ou `READY` (409) e, numa
+  transação (`accountRepository.anonymize`):
+  - apaga foto de perfil, perfil de produtor, fotos dos anúncios, tokens de
+    redefinição e favoritos (dados e por ela);
+  - desativa os anúncios (limpa descrição e registro de inspeção), cancela
+    demandas abertas e retira ofertas pendentes;
+  - troca o texto das mensagens das conversas sobre produto por
+    "[mensagem removida]" e apaga comentários das avaliações que fez;
+  - troca nome por "Conta excluída", e-mail por um marcador `.invalid` (o
+    e-mail real fica livre), apaga telefone e coordenadas, põe um hash de senha
+    inutilizável e marca `User.deletedAt`.
+- O registro do usuário fica para manter os pedidos (com mensagens e notas das
+  avaliações) da outra parte, sem dados pessoais e sem contato.
+- Sessão: o JWT é conferido a cada requisição contra a conta
+  (`utils/activeSessions.ts`, uma consulta pela chave primária); conta excluída
+  ou inexistente vale como token inválido (401), não só quando o token expira.
+- Migration `20261223180000_account_deletion` (só adiciona `deletedAt`).
+- Mesmo limite da troca de senha (10 tentativas por usuário a cada 15 min).
+
 ## Deploy
 
 - **API:** Render (Web Service, Node 22), Root Directory vazio (monorepo).

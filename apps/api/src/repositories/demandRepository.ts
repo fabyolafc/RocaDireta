@@ -357,8 +357,9 @@ export function createPrismaDemandRepository(prisma: PrismaClient): DemandReposi
     },
 
     async findContact(userId) {
-      return prisma.user.findUnique({
-        where: { id: userId },
+      // Conta excluída não tem contato (o e-mail guardado é um marcador inválido).
+      return prisma.user.findFirst({
+        where: { id: userId, deletedAt: null },
         select: { name: true, email: true, phone: true },
       })
     },

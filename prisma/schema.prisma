@@ -82,20 +82,28 @@ enum DeliveryMethod {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  name         String   @db.VarChar(120)
-  email        String   @unique @db.VarChar(254)
-  phone        String?  @db.VarChar(20)
-  passwordHash String
-  role         Role
-  city         String   @db.VarChar(120)
-  state        String   @db.Char(2)
+  id              String    @id @default(uuid()) @db.Uuid
+  name            String    @db.VarChar(120)
+  email           String    @unique @db.VarChar(254)
+  phone           String?   @db.VarChar(20)
+  passwordHash    String
+  role            Role
+  city            String    @db.VarChar(120)
+  state           String    @db.Char(2)
   // Coordenadas opcionais e nunca expostas publicamente com precisão total.
   // Sem coordenadas confiáveis, o matching não pontua proximidade.
-  latitude     Decimal? @db.Decimal(9, 6)
-  longitude    Decimal? @db.Decimal(9, 6)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  latitude        Decimal?  @db.Decimal(9, 6)
+  longitude       Decimal?  @db.Decimal(9, 6)
+  // Aceite dos Termos de uso e da Política de privacidade no cadastro: versão
+  // (data do texto) e quando. Contas anteriores ao aceite ficam com null.
+  termsVersion    String?   @db.VarChar(20)
+  termsAcceptedAt DateTime?
+  // Conta excluída pela própria pessoa: os dados pessoais são apagados ou
+  // trocados (anonimização) e o registro fica só para manter o histórico de
+  // pedidos e avaliações da outra parte. Não entra mais, não aparece mais.
+  deletedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   producerProfile         ProducerProfile?
   products                Product[]

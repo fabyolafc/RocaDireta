@@ -18,6 +18,9 @@ export interface CreateUserData {
     productionType: string | null
     slogan: string | null
   } | null
+  /** Versão dos termos aceita no cadastro e quando. */
+  termsVersion: string
+  termsAcceptedAt: Date
 }
 
 export interface UpdateUserData {
@@ -35,6 +38,7 @@ export interface UpdateUserData {
 
 export interface UserRepository {
   findByEmail(email: string): Promise<UserWithPassword | null>
+  /** Null também para conta excluída. */
   findById(id: string): Promise<PublicUser | null>
   /** Lança AppError 409 se o e-mail já existir. */
   create(data: CreateUserData): Promise<PublicUser>
@@ -73,15 +77,16 @@ function toPublicUser({ avatar, ...user }: UserRow): PublicUser {
 export function createPrismaUserRepository(prisma: PrismaClient): UserRepository {
   return {
     async findByEmail(email) {
-      const row = await prisma.user.findUnique({
-        where: { email },
+      const row = await prisma.user.findFirst({
+        where: { email, deletedAt: null },
         select: { ...publicSelect, passwordHash: true },
       })
       return row ? { ...toPublicUser(row), passwordHash: row.passwordHash } : null
     },
 
     async findById(id) {
-      const row = await prisma.user.findUnique({ where: { id }, select: publicSelect })
+      // Conta excluída responde como inexistente (e o token dela deixa de valer).
+      const row = await prisma.user.findFirst({ where: { id, deletedAt: null }, select: publicSelect })
       return row ? toPublicUser(row) : null
     },
 

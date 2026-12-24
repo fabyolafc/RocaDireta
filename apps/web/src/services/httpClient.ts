@@ -98,5 +98,6 @@ export const httpClient = {
    */
   upload: <T>(path: string, file: Blob, options: { method?: 'POST' | 'PUT'; token?: string } = {}) =>
     request<T>(options.method ?? 'POST', path, { file }, options.token ?? authToken),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  delete: <T>(path: string, body?: unknown) =>
+    request<T>('DELETE', path, body === undefined ? undefined : { json: body }),
 }

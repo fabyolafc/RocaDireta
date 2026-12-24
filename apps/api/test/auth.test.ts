@@ -226,7 +226,9 @@ describe('GET /users/me', () => {
     expect(res.body.error.message).toContain('expirada')
   })
 
-  it('responde 404 quando o usuário do token não existe mais', async () => {
+  // O token é conferido contra a conta a cada requisição (conta excluída não
+  // segue logada): usuário que não existe mais vale como sessão inválida.
+  it('responde 401 quando o usuário do token não existe mais', async () => {
     const { app, tokens } = buildTestApp()
     const token = await tokens.sign({
       userId: '00000000-0000-0000-0000-000000000000',
@@ -235,6 +237,6 @@ describe('GET /users/me', () => {
 
     const res = await request(app).get('/users/me').set('Authorization', `Bearer ${token}`)
 
-    expect(res.status).toBe(404)
+    expect(res.status).toBe(401)
   })
 })

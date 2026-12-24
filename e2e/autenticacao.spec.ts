@@ -13,9 +13,10 @@ test('AUT-01: quem compra se cadastra, escolhe a cidade da UF, vai para o login 
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByLabel('UF').selectOption('MG')
   // A lista de cidades vem da UF escolhida: Campinas (SP) não aparece em MG.
-  await expect(page.getByLabel('Cidade').locator('option', { hasText: 'Contagem' })).toHaveCount(1)
-  await expect(page.getByLabel('Cidade').locator('option', { hasText: 'Campinas' })).toHaveCount(0)
-  await page.getByLabel('Cidade').selectOption('Contagem')
+  await expect(page.getByLabel('Cidade', { exact: true }).locator('option', { hasText: 'Contagem' })).toHaveCount(1)
+  await expect(page.getByLabel('Cidade', { exact: true }).locator('option', { hasText: 'Campinas' })).toHaveCount(0)
+  await page.getByLabel('Cidade', { exact: true }).selectOption('Contagem')
+  await page.getByLabel(/Li e aceito os Termos de uso/).check()
   await page.getByRole('button', { name: 'Criar conta' }).click()
 
   await expect(page).toHaveURL(/\/entrar$/)
@@ -35,11 +36,31 @@ test('AUT-02: cadastro de produtor sem nome da propriedade é recusado', async (
   await page.getByLabel('E-mail').fill(uniqueEmail('sem-sitio'))
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByLabel('UF').selectOption('MG')
-  await page.getByLabel('Cidade').selectOption('Betim')
+  await page.getByLabel('Cidade', { exact: true }).selectOption('Betim')
   await page.getByRole('button', { name: 'Criar conta' }).click()
 
   await expect(page.getByText('Informe o nome da propriedade.')).toBeVisible()
   await expect(page).toHaveURL(/\/cadastro$/)
+})
+
+test('AUT-07: cadastro sem aceitar os termos é recusado; os termos e a política abrem sem login', async ({ page }) => {
+  await page.goto('/cadastro')
+  await page.getByText('Comprar', { exact: true }).click()
+  await page.getByLabel('Seu nome ou nome do estabelecimento').fill('Mercearia Sem Aceite')
+  await page.getByLabel('E-mail').fill(uniqueEmail('sem-aceite'))
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByLabel('UF').selectOption('MG')
+  await page.getByLabel('Cidade', { exact: true }).selectOption('Contagem')
+  await page.getByRole('button', { name: 'Criar conta' }).click()
+
+  await expect(page.getByText('Para criar a conta, aceite os Termos de uso e a Política de privacidade.')).toBeVisible()
+  await expect(page).toHaveURL(/\/cadastro$/)
+
+  await page.goto('/termos')
+  await expect(page.getByRole('heading', { name: 'Termos de uso', level: 1 })).toBeVisible()
+  await expect(page.getByText(/não verifica o registro/)).toBeVisible()
+  await page.goto('/privacidade')
+  await expect(page.getByRole('heading', { name: 'Política de privacidade', level: 1 })).toBeVisible()
 })
 
 test('AUT-03: senha errada mostra erro genérico e não entra', async ({ page, request }) => {

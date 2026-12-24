@@ -25,17 +25,24 @@ import { createInMemoryConversationRepository } from './inMemoryConversations.js
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
 import { createInMemoryFavoriteRepository, createInMemoryReviewRepository } from './inMemoryReputation.js'
+import { createInMemoryAccountRepository } from './inMemoryAccount.js'
 import { createBackgroundQueue, createInMemoryPasswordRepository, createMemoryMailer } from './inMemoryPasswords.js'
 
 export const TEST_SECRET = 'test-secret-with-at-least-32-characters!!'
 
+/** Como fica gravado: inclui o aceite dos termos (que a API não devolve). */
+export type StoredUser = UserWithPassword &
+  Partial<Pick<CreateUserData, 'termsVersion' | 'termsAcceptedAt'>> & { deletedAt?: Date }
+
 /** Repositório em memória com o mesmo contrato do repositório Prisma. */
 export function createInMemoryUserRepository(): UserRepository & {
-  all(): UserWithPassword[]
+  all(): StoredUser[]
   setPasswordHash(id: string, passwordHash: string): void
   avatars(): Map<string, StoredImage & { userId: string }>
+  /** Como a anonimização do Prisma: troca os dados e marca deletedAt. */
+  markDeleted(id: string, data: Omit<StoredUser, 'id' | 'role' | 'state' | 'createdAt'>): void
 } {
-  const users = new Map<string, UserWithPassword>()
+  const users = new Map<string, StoredUser>()
   const avatars = new Map<string, StoredImage & { userId: string }>()
 
   function setAvatarId(id: string, avatarId: string | null): PublicUser {
@@ -47,11 +54,25 @@ export function createInMemoryUserRepository(): UserRepository & {
     return toPublic(updated)
   }
 
-  const toPublic = ({ passwordHash: _omit, ...user }: UserWithPassword): PublicUser => user
+  // Como o select do Prisma: sem hash da senha nem dados do aceite.
+  const toPublic = ({
+    passwordHash: _omit,
+    termsVersion: _v,
+    termsAcceptedAt: _a,
+    deletedAt: _d,
+    ...user
+  }: StoredUser): PublicUser => user
 
   return {
     all: () => [...users.values()],
     avatars: () => avatars,
+
+    markDeleted(id, data) {
+      const user = users.get(id)
+      if (!user) throw new Error('usuário inexistente no teste')
+      for (const [key, avatar] of avatars) if (avatar.userId === id) avatars.delete(key)
+      users.set(id, { ...user, ...data })
+    },
 
     async setAvatar(userId, image) {
       const avatarId = randomUUID()
@@ -75,12 +96,12 @@ export function createInMemoryUserRepository(): UserRepository & {
     },
 
     async findByEmail(email) {
-      return [...users.values()].find((u) => u.email === email) ?? null
+      return [...users.values()].find((u) => u.email === email && !u.deletedAt) ?? null
     },
 
     async findById(id) {
       const user = users.get(id)
-      return user ? toPublic(user) : null
+      return user && !user.deletedAt ? toPublic(user) : null
     },
 
     async update(id, { producerProfile, ...data }) {
@@ -100,7 +121,7 @@ export function createInMemoryUserRepository(): UserRepository & {
       if ([...users.values()].some((u) => u.email === data.email)) {
         throw conflict(EMAIL_IN_USE_MESSAGE)
       }
-      const user: UserWithPassword = {
+      const user: StoredUser = {
         ...data,
         id: randomUUID(),
         avatarId: null,
@@ -281,7 +302,7 @@ export function createInMemoryProductRepository(
 
     async findProducer(id) {
       const user = users.all().find((u) => u.id === id)
-      return user?.role === 'PRODUCER' ? producerOf(id) : null
+      return user?.role === 'PRODUCER' && !user.deletedAt ? producerOf(id) : null
     },
   }
 }
@@ -310,6 +331,7 @@ export function buildTestApp(
   const messages = createInMemoryMessageRepository({ orders, conversations })
   const reviews = createInMemoryReviewRepository(users)
   const favorites = createInMemoryFavoriteRepository(products)
+  const accounts = createInMemoryAccountRepository({ users, products, demands, orders, favorites })
   const tokens = createTokenService(TEST_SECRET, '15m')
   const passwords = createInMemoryPasswordRepository(users)
   const mailer = options.mailer === undefined ? createMemoryMailer() : options.mailer
@@ -324,6 +346,7 @@ export function buildTestApp(
     conversations,
     reviews,
     favorites,
+    accounts,
     tokens,
     passwords,
     mailer,
@@ -344,6 +367,7 @@ export const validBuyer = {
   city: 'Campinas',
   state: 'SP',
   role: 'BUYER',
+  acceptTerms: true,
 } as const
 
 export const validProducer = {
@@ -354,4 +378,5 @@ export const validProducer = {
   state: 'SP',
   role: 'PRODUCER',
   producerProfile: { farmName: 'Sítio Boa Vista', productionType: 'orgânico' },
+  acceptTerms: true,
 } as const

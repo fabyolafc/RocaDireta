@@ -14,6 +14,8 @@
 | CONV-02 | O produtor deve ver as conversas recebidas, com aviso de mensagens não lidas no menu, e responder; só as duas partes leem ou enviam (404 para os demais). | `e2e/conversas.spec.ts`; API: `conversations.test.ts` |
 | CONV-03 | Se o visitante não estiver logado, então o sistema deve convidá-lo a entrar como comprador em vez de mostrar o botão. Produtor não abre conversa (403). | `e2e/conversas.spec.ts`; API: `conversations.test.ts` |
 | CONV-04 | O limite de 30 mensagens por minuto por usuário deve valer somando o chat do pedido e as conversas sobre produto. | API: `conversations.test.ts` |
+| PRIV-01 | Em "Minha conta", o sistema deve permitir baixar uma cópia dos próprios dados em PDF legível, com o logo do RoçaDireta, a foto da pessoa e rótulos em português (conta, perfil, anúncios, demandas, ofertas, pedidos, mensagens enviadas, avaliações e favoritos), sem a senha e sem dados de contato de outras pessoas. | `e2e/privacidade.spec.ts`; API: `accountDeletion.test.ts` |
+| PRIV-02 | Quando a pessoa confirma a exclusão da conta com a senha, o sistema deve apagar ou anonimizar os dados pessoais, tirar os anúncios do ar, cancelar demandas abertas, retirar ofertas pendentes, encerrar a sessão (o token deixa de valer) e manter os pedidos antigos para a outra parte com "Conta excluída" e sem contato. Se houver pedido em andamento, então o sistema deve recusar a exclusão. | `e2e/privacidade.spec.ts`; API: `accountDeletion.test.ts` |
 
 ## Cenários (BDD)
 

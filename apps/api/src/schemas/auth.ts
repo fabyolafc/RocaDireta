@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { findCity } from '../domain/cities.js'
+import { ACCEPT_TERMS_MESSAGE } from '../domain/legal.js'
 
 export const BRAZILIAN_STATES = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
@@ -80,6 +81,8 @@ export const registerSchema = z
     // ADMIN nunca é auto-cadastrado.
     role: z.enum(['PRODUCER', 'BUYER'], { error: 'Escolha produtor ou comprador.' }),
     producerProfile: producerProfileSchema.optional(),
+    // Concordância explícita: só `true` passa (ausente ou false: 400).
+    acceptTerms: z.literal(true, { error: ACCEPT_TERMS_MESSAGE }),
   })
   .strict()
   .superRefine((data, ctx) => {
@@ -165,6 +168,13 @@ export const resetPasswordSchema = z
     // 32 bytes em base64url. Formato errado = link inválido, sem consultar o banco.
     token: z.string({ error: 'Link inválido.' }).regex(/^[A-Za-z0-9_-]{43}$/, 'Link inválido.'),
     password: newPasswordField,
+  })
+  .strict()
+
+/** Excluir a conta pede a senha de novo (o token sozinho não basta). */
+export const deleteAccountSchema = z
+  .object({
+    password: z.string({ error: 'Informe sua senha.' }).min(1, 'Informe sua senha.').max(128),
   })
   .strict()
 

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { AvatarPicker } from '../components/AvatarPicker'
 import { TextField } from '../components/FormField'
 import { LocationFields } from '../components/LocationFields'
+import { PrivacyCard } from '../components/PrivacyCard'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { authService } from '../services/authService'
@@ -416,6 +417,7 @@ export function AccountPage() {
         <div className="mt-4 flex flex-col gap-4">
           <AvatarCard user={user} />
           <ChangePasswordCard />
+          <PrivacyCard />
         </div>
       )}
       {!editing && (

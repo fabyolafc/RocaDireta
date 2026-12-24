@@ -40,7 +40,7 @@ async function must(method, path, options) {
 
 async function account(user) {
   const email = user.email
-  const registered = await call('POST', '/auth/register', { body: { ...user, password: DEMO_PASSWORD } })
+  const registered = await call('POST', '/auth/register', { body: { ...user, password: DEMO_PASSWORD, acceptTerms: true } })
   if (registered.status === 201) {
     console.log(`+ conta ${email}`)
     return registered.data.token
