@@ -233,6 +233,25 @@ O que não se encaixa vai para **"Outros"** (migration `20261211210000_category_
 que aparece sempre por último na lista e **não conta como "mesma categoria" no
 matching** (`domain/categories.ts`). Nova categoria entra por migration nova.
 
+**Origem animal e inspeção sanitária** (migration
+`20261223140000_meat_category_inspection`, que também cria **"Carnes e aves"** e
+**"Peixes"**): no Brasil, carnes, pescados, laticínios, ovos e mel só podem ser vendidos com registro em
+serviço de inspeção (SIM municipal, SIE estadual ou SIF federal). Nessas
+categorias (`INSPECTION_CATEGORY_SLUGS` em `domain/categories.ts`):
+
+- `GET /categories` traz `requiresInspection: true`, e o formulário mostra a
+  declaração obrigatória e o número do registro (opcional, até 40 caracteres:
+  letras, números, espaço, `.`, `/`, `-`).
+- A API recusa com 400 (campo `inspectionDeclared`) criar, editar ou reativar
+  um produto **ativo** sem `inspectionDeclared: true`. Pausar (`INACTIVE`)
+  continua possível; anúncios antigos sem a declaração só voltam ao catálogo
+  com ela. A regra vale para o resultado final da edição (categoria e status).
+- Fora dessas categorias os dois campos são zerados. O banco garante que não
+  há número de registro sem a declaração (`CHECK`).
+- A página do produto mostra o registro **como informado pelo produtor** e diz
+  que a plataforma não o verifica. Isso não é verificação nem orientação
+  jurídica; antes de abrir ao público, confirme as exigências com especialista.
+
 **Filtros de `GET /products`** (lista fechada; qualquer outro valor → 400):
 `q` (nome ou descrição), `categoryId`, `state` e `city` (do produtor),
 `delivery=true`, `pickup=true`, `maxPrice`, `sort` (`recent` | `price_asc` |

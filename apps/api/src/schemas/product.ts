@@ -22,6 +22,17 @@ const unit = z.enum(UNITS, { error: 'Unidade inválida.' })
 
 const availableDate = z.iso.date({ error: 'Data inválida (use AAAA-MM-DD).' })
 
+const inspectionDeclared = z.boolean({ error: 'Valor inválido.' })
+
+/** Ex.: "SIF 1234", "SIE-MG 123/2024". Texto curto; a plataforma não verifica. */
+const inspectionRegistry = z
+  .string({ error: 'Registro inválido.' })
+  .trim()
+  .max(40, 'Use no máximo 40 caracteres.')
+  .regex(/^[\p{L}\d .\/-]*$/u, 'Use só letras, números, espaço, ponto, barra ou hífen.')
+  // Vazio vale como "sem número"; preenchido, precisa ter ao menos uma letra ou um número.
+  .refine((value) => value === '' || /[\p{L}\d]/u.test(value), 'Informe o número do registro, com letras ou números.')
+
 export const createProductSchema = z
   .object({
     name,
@@ -33,6 +44,8 @@ export const createProductSchema = z
     availableDate: availableDate.optional(),
     deliveryAvailable: z.boolean().default(false),
     pickupAvailable: z.boolean().default(true),
+    inspectionDeclared: inspectionDeclared.default(false),
+    inspectionRegistry: inspectionRegistry.optional(),
   })
   .strict()
   .refine((data) => data.deliveryAvailable || data.pickupAvailable, {
@@ -60,6 +73,8 @@ export const updateProductSchema = z
     deliveryAvailable: z.boolean(),
     pickupAvailable: z.boolean(),
     status: z.enum(PRODUCT_STATUSES, { error: 'Status inválido.' }),
+    inspectionDeclared,
+    inspectionRegistry: inspectionRegistry.nullable(),
   })
   .strict()
   .partial()

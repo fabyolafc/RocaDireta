@@ -25,3 +25,15 @@ export function categoryIdForMatching(category: { id: string; slug: string } | n
   if (!category || isCatchAllCategory(category)) return null
   return category.id
 }
+
+/**
+ * Categorias de origem animal. No Brasil, a venda desses produtos depende de
+ * registro em serviço de inspeção sanitária (SIM municipal, SIE estadual ou
+ * SIF federal). O produtor declara o registro ao publicar; a plataforma não o
+ * verifica e diz isso na página do produto.
+ */
+export const INSPECTION_CATEGORY_SLUGS: readonly string[] = ['carnes-e-aves', 'peixes', 'laticinios', 'ovos', 'mel-e-derivados']
+
+export function requiresInspection(category: { slug: string } | null | undefined): boolean {
+  return category !== null && category !== undefined && INSPECTION_CATEGORY_SLUGS.includes(category.slug)
+}

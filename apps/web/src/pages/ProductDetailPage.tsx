@@ -89,6 +89,19 @@ export function ProductDetailPage() {
           <p className="mt-6 whitespace-pre-line text-stone-700">{product.description}</p>
         )}
 
+        {product.inspectionDeclared && (
+          <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-semibold">
+              Registro de inspeção sanitária informado pelo produtor
+              {product.inspectionRegistry ? `: ${product.inspectionRegistry}` : '.'}
+            </p>
+            <p className="mt-1">
+              O RoçaDireta não verifica esse registro. Na dúvida, peça ao produtor o número e confira o selo
+              (SIM, SIE ou SIF) na embalagem.
+            </p>
+          </div>
+        )}
+
         {isOwner && (
           <Link
             to={`/meus-produtos/${product.id}/editar`}

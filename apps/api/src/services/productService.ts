@@ -1,4 +1,4 @@
-import { withCatchAllLast } from '../domain/categories.js'
+import { requiresInspection, withCatchAllLast } from '../domain/categories.js'
 import { MAX_IMAGES_PER_PRODUCT } from '../domain/imageFiles.js'
 import type { ProductRepository, ProductWriteData, StoredImage } from '../repositories/productRepository.js'
 import type {
@@ -7,7 +7,7 @@ import type {
   UpdateProductInput,
 } from '../schemas/product.js'
 import type { AuthContext } from '../types/auth.js'
-import type { Product } from '../types/product.js'
+import type { CategoryView, Product } from '../types/product.js'
 import { todayIso } from '../utils/date.js'
 import { AppError, conflict, notFound } from '../utils/errors.js'
 import { prepareImage } from './imageUpload.js'
@@ -19,6 +19,33 @@ function invalidCategory(): AppError {
   return new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [
     { path: 'categoryId', message: 'Categoria inexistente ou desativada.' },
   ])
+}
+
+export const INSPECTION_REQUIRED_MESSAGE =
+  'Produtos de origem animal só podem ser anunciados com registro no serviço de inspeção (SIM, SIE ou SIF). Confirme o registro para continuar.'
+
+function inspectionRequired(): AppError {
+  // A mensagem principal já explica: a lista "Meus produtos" mostra só ela.
+  return new AppError(400, 'VALIDATION_ERROR', INSPECTION_REQUIRED_MESSAGE, [
+    { path: 'inspectionDeclared', message: INSPECTION_REQUIRED_MESSAGE },
+  ])
+}
+
+/**
+ * Declaração de inspeção conforme a categoria. Em categoria de origem animal,
+ * anunciar ativo exige a declaração. Fora delas os campos não se aplicam e são
+ * zerados, para a página do produto não exibir um selo sem sentido.
+ */
+function inspectionFields(
+  category: { slug: string },
+  declared: boolean,
+  registry: string | null,
+  status: 'ACTIVE' | 'INACTIVE',
+): { inspectionDeclared: boolean; inspectionRegistry: string | null } {
+  if (!requiresInspection(category)) return { inspectionDeclared: false, inspectionRegistry: null }
+  // Pausar (INACTIVE) continua possível sem a declaração; publicar, não.
+  if (!declared && status === 'ACTIVE') throw inspectionRequired()
+  return { inspectionDeclared: declared, inspectionRegistry: declared ? registry || null : null }
 }
 
 
@@ -34,7 +61,11 @@ export function createProductService(products: ProductRepository) {
   }
 
   return {
-    listCategories: async () => withCatchAllLast(await products.listActiveCategories()),
+    listCategories: async (): Promise<CategoryView[]> =>
+      withCatchAllLast(await products.listActiveCategories()).map((c) => ({
+        ...c,
+        requiresInspection: requiresInspection(c),
+      })),
 
     search: (filters: ProductSearchInput) => products.searchPublic(filters),
 
@@ -51,7 +82,8 @@ export function createProductService(products: ProductRepository) {
       products.listByProducer(auth.userId, page, pageSize),
 
     async create(auth: AuthContext, input: CreateProductInput): Promise<Product> {
-      if (!(await products.findActiveCategory(input.categoryId))) throw invalidCategory()
+      const category = await products.findActiveCategory(input.categoryId)
+      if (!category) throw invalidCategory()
 
       const data: ProductWriteData = {
         name: input.name,
@@ -64,6 +96,7 @@ export function createProductService(products: ProductRepository) {
         deliveryAvailable: input.deliveryAvailable,
         pickupAvailable: input.pickupAvailable,
         status: 'ACTIVE',
+        ...inspectionFields(category, input.inspectionDeclared, input.inspectionRegistry ?? null, 'ACTIVE'),
       }
       // O produtor vem sempre do token, nunca do corpo da requisição.
       return products.create(auth.userId, data)
@@ -72,8 +105,11 @@ export function createProductService(products: ProductRepository) {
     async update(auth: AuthContext, id: string, input: UpdateProductInput): Promise<Product> {
       const current = await findOwned(auth, id)
 
+      let category: { slug: string } = current.category
       if (input.categoryId && input.categoryId !== current.category.id) {
-        if (!(await products.findActiveCategory(input.categoryId))) throw invalidCategory()
+        const found = await products.findActiveCategory(input.categoryId)
+        if (!found) throw invalidCategory()
+        category = found
       }
 
       const delivery = input.deliveryAvailable ?? current.deliveryAvailable
@@ -84,9 +120,19 @@ export function createProductService(products: ProductRepository) {
         ])
       }
 
-      const { description, ...rest } = input
+      // A regra vale para o resultado final: categoria, declaração e status
+      // depois da edição (o que não veio no corpo continua como está).
+      const inspection = inspectionFields(
+        category,
+        input.inspectionDeclared ?? current.inspectionDeclared,
+        input.inspectionRegistry !== undefined ? input.inspectionRegistry : current.inspectionRegistry,
+        input.status ?? current.status,
+      )
+
+      const { description, inspectionDeclared: _d, inspectionRegistry: _r, ...rest } = input
       return products.update(id, {
         ...rest,
+        ...inspection,
         ...(description !== undefined ? { description: description || null } : {}),
       })
     },

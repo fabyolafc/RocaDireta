@@ -14,6 +14,9 @@ export interface Category {
   icon: string | null
 }
 
+/** Categoria como a API lista: diz se exige declaração de inspeção sanitária. */
+export type CategoryView = Category & { requiresInspection: boolean }
+
 /** Dados públicos mínimos do produtor exibidos junto ao produto. */
 export interface ProductProducer {
   id: string
@@ -54,6 +57,13 @@ export interface Product {
   deliveryAvailable: boolean
   pickupAvailable: boolean
   status: ProductStatus
+  /**
+   * Produtor declarou registro em serviço de inspeção (SIM/SIE/SIF). Só faz
+   * sentido em categoria de origem animal; nas demais é sempre false.
+   */
+  inspectionDeclared: boolean
+  /** Número do registro informado pelo produtor (opcional, não verificado). */
+  inspectionRegistry: string | null
   /** Fotos na ordem em que foram enviadas; a primeira é a capa. */
   images: ProductImageRef[]
   producer: ProductProducer

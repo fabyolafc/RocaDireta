@@ -61,6 +61,8 @@ export async function createAssistantWorld(options: { llm: LlmClient; logger?: A
       deliveryAvailable: true,
       pickupAvailable: true,
       status: 'ACTIVE',
+      inspectionDeclared: false,
+      inspectionRegistry: null,
     })
 
   const tomatoProduct = await product(producer.id, 'Tomate italiano', CATEGORIES.vegetables.id, '50', 'KG', '6.50')
