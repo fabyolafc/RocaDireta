@@ -42,6 +42,8 @@ export async function createAssistantWorld(options: { llm: LlmClient; logger?: A
       city,
       state,
       producerProfile: farmName ? { farmName, description: null, productionType: null, slogan: null } : null,
+      termsVersion: 'teste',
+      termsAcceptedAt: new Date(0),
     })
 
   const buyer = await user('Restaurante Fogão Mineiro', 'compras@fogao.test', 'BUYER', 'Belo Horizonte', 'MG')

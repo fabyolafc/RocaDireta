@@ -1,5 +1,6 @@
 import type { AuthResponse, RegisterPayload, UpdateMePayload, User } from '../types/auth'
 import { apiUrl, httpClient } from './httpClient'
+import type { AccountExport } from '../types/account'
 
 export const authService = {
   register: (payload: RegisterPayload) => httpClient.post<AuthResponse>('/auth/register', payload),
@@ -16,5 +17,8 @@ export const authService = {
   setAvatar: (file: Blob, token?: string) =>
     httpClient.upload<{ user: User }>('/users/me/avatar', file, { method: 'PUT', token }),
   removeAvatar: () => httpClient.delete<{ user: User }>('/users/me/avatar'),
+  /** Cópia dos próprios dados (JSON), para a pessoa baixar. */
+  exportMyData: () => httpClient.get<AccountExport>('/users/me/export'),
+  deleteAccount: (password: string) => httpClient.delete<null>('/users/me', { password }),
   avatarUrl: (avatarId: string) => apiUrl(`/avatars/${encodeURIComponent(avatarId)}`),
 }

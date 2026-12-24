@@ -17,6 +17,7 @@ import { createInMemoryDemandRepository } from './inMemoryDemands.js'
 import { createInMemoryConversationRepository } from './inMemoryConversations.js'
 import { createInMemoryMessageRepository } from './inMemoryMessages.js'
 import { createInMemoryOrderRepository } from './inMemoryOrders.js'
+import { createInMemoryAccountRepository } from './inMemoryAccount.js'
 import { createInMemoryFavoriteRepository, createInMemoryReviewRepository } from './inMemoryReputation.js'
 import { createInMemoryPasswordRepository, createMemoryMailer } from './inMemoryPasswords.js'
 import { finalTurn, toolTurn } from './scriptedLlm.js'
@@ -61,6 +62,7 @@ const demands = createInMemoryDemandRepository({ users, products, categories: Ob
 const orders = createInMemoryOrderRepository({ users, products, demands })
 const conversations = createInMemoryConversationRepository({ users, products, messages: () => messages })
 const messages = createInMemoryMessageRepository({ orders, conversations })
+const favorites = createInMemoryFavoriteRepository(products)
 
 // E-mails ficam em memória; o e2e lê o link de redefinição pela rota de teste abaixo.
 const mailer = createMemoryMailer()
@@ -74,7 +76,8 @@ const app = createApp({
   messages,
   conversations,
   reviews: createInMemoryReviewRepository(users),
-  favorites: createInMemoryFavoriteRepository(products),
+  favorites,
+  accounts: createInMemoryAccountRepository({ users, products, demands, orders, favorites }),
   tokens: createTokenService(TEST_SECRET, '1h'),
   passwords: createInMemoryPasswordRepository(users),
   mailer,

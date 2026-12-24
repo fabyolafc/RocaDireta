@@ -11,7 +11,7 @@ import type { UserWithPassword } from '../src/types/auth.js'
 import { conflict } from '../src/utils/errors.js'
 
 interface Deps {
-  users: { all(): UserWithPassword[] }
+  users: { all(): (UserWithPassword & { deletedAt?: Date })[] }
   products: { all(): Product[] }
   categories: { id: string; name: string; slug: string }[]
 }
@@ -215,7 +215,7 @@ export function createInMemoryDemandRepository({ users, products, categories }: 
     },
 
     async findContact(userId) {
-      const u = users.all().find((x) => x.id === userId)
+      const u = users.all().find((x) => x.id === userId && !x.deletedAt)
       return u ? { name: u.name, email: u.email, phone: u.phone } : null
     },
   }

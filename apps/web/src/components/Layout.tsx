@@ -436,7 +436,16 @@ export function Layout() {
 
         <div className="relative border-t-2 border-dashed border-cream/20">
           <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-cream/70 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {CURRENT_YEAR} RoçaDireta. Projeto de portfólio.</p>
+            <p>
+              © {CURRENT_YEAR} RoçaDireta. ·{' '}
+              <Link to="/termos" className="underline-offset-2 hover:text-amber-300 hover:underline">
+                Termos de uso
+              </Link>{' '}
+              ·{' '}
+              <Link to="/privacidade" className="underline-offset-2 hover:text-amber-300 hover:underline">
+                Privacidade
+              </Link>
+            </p>
             <p>
               Desenvolvido com <span aria-label="carinho">🧡</span> por{' '}
               <a

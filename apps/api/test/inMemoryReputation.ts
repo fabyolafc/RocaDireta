@@ -67,13 +67,22 @@ export function createInMemoryReviewRepository(users: { all(): UserWithPassword[
 }
 
 /** Favoritos em memória: idempotentes, como o createMany com skipDuplicates. */
-export function createInMemoryFavoriteRepository(products: ProductRepository): FavoriteRepository {
+export function createInMemoryFavoriteRepository(
+  products: ProductRepository,
+): FavoriteRepository & { removeUser(userId: string): void } {
   // Ordem de inserção = ordem de criação; a lista sai da mais nova para a mais antiga.
   const favorites: { buyerId: string; producerId: string }[] = []
   const index = (buyerId: string, producerId: string) =>
     favorites.findIndex((f) => f.buyerId === buyerId && f.producerId === producerId)
 
   return {
+    removeUser(userId) {
+      for (let i = favorites.length - 1; i >= 0; i--) {
+        const f = favorites[i]
+        if (f && (f.buyerId === userId || f.producerId === userId)) favorites.splice(i, 1)
+      }
+    },
+
     async add(buyerId, producerId) {
       if (index(buyerId, producerId) === -1) favorites.push({ buyerId, producerId })
     },

@@ -38,6 +38,8 @@ export interface RegisterPayload {
     productionType?: string
     slogan?: string
   }
+  /** Concordância com os Termos de uso e a Política de privacidade (a API exige true). */
+  acceptTerms: true
 }
 
 /** Limite do slogan do produtor (o mesmo da API). */

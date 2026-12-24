@@ -10,6 +10,7 @@
 | AUT-04 | Enquanto não houver sessão válida, o sistema deve recusar áreas e endpoints protegidos (401 na API, redirecionamento para "Entrar" na interface) e, depois do login, voltar à página que a pessoa tentou abrir. | `e2e/autenticacao.spec.ts`; `apps/api/test/authorization.test.ts` |
 | AUT-05 | O sistema deve liberar a gestão de produtos só a produtores e a publicação de demandas só a compradores, verificando o papel no servidor. | `e2e/autenticacao.spec.ts`; `apps/api/test/authorization.test.ts` |
 | AUT-06 | O sistema deve guardar só o hash da senha e recusar um e-mail já cadastrado, sem diferenciar maiúsculas. | `apps/api/test/password.test.ts`, `auth.test.ts` |
+| AUT-07 | Se o cadastro for enviado sem a concordância com os Termos de uso e a Política de privacidade, então o sistema deve recusá-lo (também no servidor) e indicar o campo; com a concordância, deve gravar a versão aceita e a data. As duas páginas devem abrir sem login. | `e2e/autenticacao.spec.ts`; API: `termsAcceptance.test.ts` |
 
 ## Cenários (BDD)
 
@@ -29,6 +30,13 @@ Funcionalidade: Cadastro e acesso
     Dado que escolhi "Vender" no cadastro
     Quando envio o formulário sem o nome da propriedade
     Então vejo "Informe o nome da propriedade."
+    E continuo na tela de cadastro
+
+  Cenário: AUT-07 cadastro sem aceitar os termos
+    Dado que estou na tela "Criar conta"
+    Quando preencho tudo, mas não marco "Li e aceito os Termos de uso e a Política de privacidade"
+    E clico em "Criar conta"
+    Então vejo "Para criar a conta, aceite os Termos de uso e a Política de privacidade."
     E continuo na tela de cadastro
 
   Cenário: AUT-03 senha errada

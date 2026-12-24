@@ -5,7 +5,8 @@ import { MAX_IMAGE_BYTES } from '../domain/imageFiles.js'
 import { rateLimit } from 'express-rate-limit'
 
 import { authenticate, getAuth } from '../middlewares/authenticate.js'
-import { changePasswordSchema, updateMeSchema } from '../schemas/auth.js'
+import { changePasswordSchema, deleteAccountSchema, updateMeSchema } from '../schemas/auth.js'
+import type { AccountService } from '../services/accountService.js'
 import type { AuthService } from '../services/authService.js'
 import type { PasswordService } from '../services/passwordService.js'
 import type { TokenService } from '../utils/token.js'
@@ -13,7 +14,12 @@ import type { TokenService } from '../utils/token.js'
 /** Tentativas de troca de senha por usuário a cada 15 minutos (contra adivinhar a senha atual). */
 export const CHANGE_PASSWORD_LIMIT = 10
 
-export function createUsersRouter(auth: AuthService, passwords: PasswordService, tokens: TokenService): Router {
+export function createUsersRouter(
+  auth: AuthService,
+  passwords: PasswordService,
+  accounts: AccountService,
+  tokens: TokenService,
+): Router {
   const router = Router()
   const changePasswordLimit = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -62,6 +68,23 @@ export function createUsersRouter(auth: AuthService, passwords: PasswordService,
   router.patch('/me/password', authenticate(tokens), changePasswordLimit, async (req, res) => {
     const { currentPassword, newPassword } = changePasswordSchema.parse(req.body)
     await passwords.changePassword(getAuth(req).userId, currentPassword, newPassword)
+    res.status(204).end()
+  })
+
+  // Cópia dos próprios dados (LGPD: acesso e portabilidade), em JSON para baixar.
+  router.get('/me/export', authenticate(tokens), async (req, res) => {
+    const data = await accounts.exportData(getAuth(req).userId)
+    res.set({
+      'Content-Disposition': 'attachment; filename="meus-dados-rocadireta.json"',
+      'Cache-Control': 'no-store',
+    })
+    res.json(data)
+  })
+
+  // Excluir a própria conta: pede a senha; o mesmo limite da troca de senha.
+  router.delete('/me', authenticate(tokens), changePasswordLimit, async (req, res) => {
+    const { password } = deleteAccountSchema.parse(req.body)
+    await accounts.deleteAccount(getAuth(req).userId, password)
     res.status(204).end()
   })
 

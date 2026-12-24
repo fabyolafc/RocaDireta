@@ -16,7 +16,8 @@ test('PERF-03 e PERF-04: produtor se cadastra com foto e slogan, que aparecem no
   await page.getByLabel('E-mail').fill(email)
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByLabel('UF').selectOption('MG')
-  await page.getByLabel('Cidade').selectOption('Contagem')
+  await page.getByLabel('Cidade', { exact: true }).selectOption('Contagem')
+  await page.getByLabel(/Li e aceito os Termos de uso/).check()
   await page.getByRole('button', { name: 'Criar conta' }).click()
   await expect(page.getByText('Conta criada! Agora entre com seu e-mail e senha.')).toBeVisible()
   await expect(page.getByText(/foto de perfil não foi enviada/)).toHaveCount(0)
@@ -52,7 +53,7 @@ test('PERF-03 e PERF-04: produtor se cadastra com foto e slogan, que aparecem no
 test('PERF-03: foto trocada e removida em Minha conta', async ({ page, request }) => {
   const email = uniqueEmail('troca-foto')
   await request.post(`${API}/auth/register`, {
-    data: { name: 'Bia Sem Foto', email, password: PASSWORD, city: 'Belo Horizonte', state: 'MG', role: 'BUYER' },
+    data: { name: 'Bia Sem Foto', email, password: PASSWORD, city: 'Belo Horizonte', state: 'MG', role: 'BUYER', acceptTerms: true },
   })
   await login(page, email)
   await page.goto('/minha-conta')

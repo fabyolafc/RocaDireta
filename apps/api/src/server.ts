@@ -4,6 +4,7 @@ import { createBrevoMailer } from './mail/brevoMailer.js'
 import { createConsoleMailer, createSmtpMailer, type Mailer } from './mail/mailer.js'
 import { createPrismaClient } from './lib/prisma.js'
 import { createPrismaDemandRepository } from './repositories/demandRepository.js'
+import { createPrismaAccountRepository } from './repositories/accountRepository.js'
 import { createPrismaFavoriteRepository } from './repositories/favoriteRepository.js'
 import { createPrismaConversationRepository } from './repositories/conversationRepository.js'
 import { createPrismaMessageRepository } from './repositories/messageRepository.js'
@@ -56,6 +57,7 @@ const app = createApp({
   conversations: createPrismaConversationRepository(prisma),
   reviews: createPrismaReviewRepository(prisma),
   favorites: createPrismaFavoriteRepository(prisma),
+  accounts: createPrismaAccountRepository(prisma),
   tokens: createTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN),
   passwords: createPrismaPasswordRepository(prisma),
   mailer,

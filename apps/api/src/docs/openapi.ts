@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 import { assistantRequestSchema } from '../ai/schemas.js'
 import {
-  changePasswordSchema,
+  changePasswordSchema, deleteAccountSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -220,6 +220,26 @@ export function buildOpenApiSpec() {
           auth: true,
           requestBody: jsonBody(updateMeSchema),
           responses: { ...ok('`{ user }`'), ...errors.validation },
+        }),
+        delete: op({
+          tag: 'Usuário',
+          summary: 'Exclui a própria conta (exige a senha; recusa com pedido em andamento)',
+          auth: true,
+          requestBody: jsonBody(deleteAccountSchema),
+          responses: {
+            '204': { description: 'Conta excluída: dados pessoais apagados ou anonimizados.' },
+            ...errors.validation,
+            ...errors.conflict,
+            ...errors.rateLimit,
+          },
+        }),
+      },
+      '/users/me/export': {
+        get: op({
+          tag: 'Usuário',
+          summary: 'Baixa uma cópia dos próprios dados em JSON (LGPD)',
+          auth: true,
+          responses: ok('Arquivo JSON com conta, perfil, anúncios, demandas, ofertas, pedidos, mensagens enviadas, avaliações e favoritos.'),
         }),
       },
       '/users/me/avatar': {

@@ -17,7 +17,7 @@ com um assistente de IA que ajuda a encontrar negócio.
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma_7-2D3748?logo=prisma&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?logo=tailwindcss&logoColor=white)
-![Gemini](https://img.shields.io/badge/IA-Gemini_%7C_Claude-8E75B2?logo=googlegemini&logoColor=white)
+![Gemini](https://img.shields.io/badge/IA-Gemini-8E75B2?logo=googlegemini&logoColor=white)
 
 ![Página inicial do RoçaDireta](docs/images/home.webp)
 
@@ -127,6 +127,8 @@ roteirizado, não do Gemini.*
 **Para todos**
 - 🤖 Assistente de IA que busca produtos e demandas nos dados reais
 - 🔐 Cadastro, login, redefinição de senha por e-mail e troca de senha
+- 📄 Termos de uso e política de privacidade, com aceite registrado no cadastro
+- 🗂️ Baixar os próprios dados em PDF e excluir a conta em "Minha conta" (LGPD)
 - 📱 Interface mobile-first, acessível por teclado e leitor de tela
 
 ## Tecnologias
@@ -136,7 +138,7 @@ roteirizado, não do Gemini.*
 | **Front-end** | React 19, TypeScript (strict), Vite, Tailwind CSS v4, React Router |
 | **Back-end** | Node.js 22, Express 5, TypeScript (strict), Zod 4, JWT (jose), scrypt |
 | **Banco** | PostgreSQL (Neon), Prisma 7, migrations versionadas com `CHECK` constraints |
-| **IA** | Google Gemini (plano gratuito) e Anthropic Claude, com a mesma interface |
+| **IA** | Google Gemini (plano gratuito) em produção; Anthropic Claude como alternativa, pela mesma interface |
 | **E-mail** | API HTTP do Brevo em produção; Nodemailer (SMTP) opcional |
 | **Qualidade** | Vitest e Supertest, Playwright, oxlint, Husky, GitHub Actions |
 | **Deploy** | Vercel (site) e Render (API) |
@@ -149,7 +151,7 @@ flowchart LR
     W -- "HTTPS + JWT" --> A["API própria<br/>Express + Zod<br/>(Render)"]
     A --> DB[("PostgreSQL<br/>Neon + Prisma")]
     A --> AG["Agente<br/>loop com MAX_ITER = 6"]
-    AG <--> LLM["LLM<br/>Gemini ou Claude"]
+    AG <--> LLM["LLM<br/>Gemini"]
     AG --> T["4 ferramentas<br/>só de leitura"]
     T --> DB
     A --> M["E-mail Brevo/SMTP<br/>(redefinir senha)"]
@@ -209,8 +211,9 @@ pergunta → modelo → pede uma ferramenta → servidor executa e valida → re
   - recusa ação comercial;
   - recusa pedido fora do escopo;
   - resiste a prompt injection.
-- **Provedor trocável:** Gemini ou Claude por variável de ambiente, com o mesmo
-  loop e as mesmas validações. As decisões estão no
+- **Provedor trocável:** em produção e nos evals do CI o modelo é o Gemini; o
+  Claude pode substituí-lo por variável de ambiente, com o mesmo loop e as
+  mesmas validações (se trocar, atualize a política de privacidade). As decisões estão no
   [ADR 0001](docs/adr/0001-agente-com-loop-manual-e-matching-deterministico.md).
 
 ## IA no processo de desenvolvimento

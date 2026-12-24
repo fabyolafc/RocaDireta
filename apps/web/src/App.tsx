@@ -19,11 +19,13 @@ import { ConversationPage } from './pages/ConversationPage'
 import { ConversationsPage } from './pages/ConversationsPage'
 import { OrderDetailPage } from './pages/OrderDetailPage'
 import { OrdersPage } from './pages/OrdersPage'
+import { PrivacyPage } from './pages/PrivacyPage'
 import { ProducerPage } from './pages/ProducerPage'
 import { ProductDetailPage } from './pages/ProductDetailPage'
 import { ProductFormPage } from './pages/ProductFormPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
+import { TermsPage } from './pages/TermsPage'
 
 function NotFoundPage() {
   return (
@@ -48,6 +50,8 @@ function App() {
         <Route path="produtos" element={<CatalogPage />} />
         <Route path="produtos/:id" element={<ProductDetailPage />} />
         <Route path="produtores/:id" element={<ProducerPage />} />
+        <Route path="termos" element={<TermsPage />} />
+        <Route path="privacidade" element={<PrivacyPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="minha-conta" element={<AccountPage />} />
           <Route path="demandas" element={<DemandsPage />} />

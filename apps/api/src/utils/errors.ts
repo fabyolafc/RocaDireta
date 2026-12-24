@@ -44,3 +44,7 @@ export const notFound = (message = 'Recurso não encontrado.') =>
   new AppError(404, 'NOT_FOUND', message)
 
 export const conflict = (message: string) => new AppError(409, 'CONFLICT', message)
+
+/** Erro de validação apontando um campo, no mesmo formato do Zod. */
+export const fieldError = (path: string, message: string) =>
+  new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [{ path, message }])

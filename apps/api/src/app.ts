@@ -35,10 +35,13 @@ import { createDemandService } from './services/demandService.js'
 import { createMessageService } from './services/messageService.js'
 import { createOrderService } from './services/orderService.js'
 import { createPasswordService, type PasswordServiceDeps } from './services/passwordService.js'
+import type { AccountRepository } from './repositories/accountRepository.js'
+import { createAccountService } from './services/accountService.js'
 import { createProducerService } from './services/producerService.js'
 import { createReviewService } from './services/reviewService.js'
 import { createProductService } from './services/productService.js'
 import { todayIso } from './utils/date.js'
+import { withActiveUser } from './utils/activeSessions.js'
 import type { TokenService } from './utils/token.js'
 
 export interface AppDeps {
@@ -51,6 +54,8 @@ export interface AppDeps {
   conversations: ConversationRepository
   reviews: ReviewRepository
   favorites: FavoriteRepository
+  /** Exportação e exclusão da própria conta (LGPD). */
+  accounts: AccountRepository
   tokens: TokenService
   passwords: PasswordRepository
   /** Envio de e-mail (redefinição de senha). null: recuperação indisponível (503). */
@@ -88,7 +93,8 @@ export function createApp({
   conversations,
   reviews,
   favorites,
-  tokens,
+  accounts,
+  tokens: rawTokens,
   passwords,
   mailer,
   runInBackground,
@@ -101,6 +107,8 @@ export function createApp({
 }: AppDeps): Express {
   const app = express()
   if (trustProxy > 0) app.set('trust proxy', trustProxy)
+  // Token de conta excluída deixa de valer na hora, não só quando expirar.
+  const tokens = withActiveUser(rawTokens, users)
   const authService = createAuthService(users, tokens)
   const passwordService = createPasswordService({ users, passwords, mailer, webOrigin, runInBackground, now })
   const productService = createProductService(products)
@@ -133,7 +141,8 @@ export function createApp({
   app.use(healthRouter)
   app.use(createDocsRouter(webOrigin))
   app.use('/auth', createAuthRouter(authService, passwordService, authRateLimit))
-  app.use('/users', createUsersRouter(authService, passwordService, tokens))
+  const accountService = createAccountService({ accounts, passwords, now })
+  app.use('/users', createUsersRouter(authService, passwordService, accountService, tokens))
   app.use('/locations', createLocationsRouter())
   app.use('/categories', createCategoriesRouter(productService))
   app.use('/products', createProductsRouter(productService, tokens))

@@ -6,6 +6,7 @@ import { AuthShell } from '../components/AuthShell'
 import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { ApiError } from '../services/httpClient'
+import { ACCOUNT_DELETED_PARAM } from '../components/PrivacyCard'
 
 /** Estado vindo da rota protegida (from) ou do cadastro recém-feito (registeredEmail). */
 function readLoginState(state: unknown): {
@@ -28,6 +29,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { from, registeredEmail, passwordReset, avatarFailed } = readLoginState(location.state)
+  const accountDeleted = new URLSearchParams(location.search).has(ACCOUNT_DELETED_PARAM)
   // Depois de entrar: volta para a página protegida que a pessoa tentou abrir, ou vai para o início.
   const destination = from ?? '/'
 
@@ -62,6 +64,9 @@ export function LoginPage() {
             <Alert tone="success">Conta criada! Agora entre com seu e-mail e senha.</Alert>
           )}
           {passwordReset && !error && <Alert tone="success">Senha alterada! Entre com a senha nova.</Alert>}
+          {accountDeleted && !error && (
+            <Alert tone="success">Sua conta foi excluída e seus dados pessoais foram apagados.</Alert>
+          )}
           {avatarFailed && !error && (
             <Alert tone="error">A foto de perfil não foi enviada. Depois de entrar, adicione em "Minha conta".</Alert>
           )}

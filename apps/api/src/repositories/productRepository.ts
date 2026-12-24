@@ -4,6 +4,7 @@ import type { ProductSearchInput } from '../schemas/product.js'
 import { isImageType, MAX_IMAGES_PER_PRODUCT, type StoredImage } from '../domain/imageFiles.js'
 import type { Category, Page, Product, ProductImageRef, ProductProducer, ProductStatus, Unit } from '../types/product.js'
 import { dbDateToIso, isoDateToDb } from '../utils/date.js'
+import { DELETED_NAME } from '../types/account.js'
 
 export interface ProductWriteData {
   name: string
@@ -117,6 +118,8 @@ type ProducerRow = Prisma.UserGetPayload<{ select: typeof producerSelect }>
 
 /** Primeiro nome, para exibir o produtor sem expor o nome completo. */
 export function firstName(fullName: string): string {
+  // Quem excluiu a conta aparece como "Conta excluída", não como "Conta".
+  if (fullName === DELETED_NAME) return DELETED_NAME
   return fullName.trim().split(/\s+/)[0] ?? ''
 }
 
@@ -281,7 +284,7 @@ export function createPrismaProductRepository(prisma: PrismaClient): ProductRepo
     },
 
     async findProducer(id) {
-      const row = await prisma.user.findFirst({ where: { id, role: 'PRODUCER' }, select: producerSelect })
+      const row = await prisma.user.findFirst({ where: { id, role: 'PRODUCER', deletedAt: null }, select: producerSelect })
       return row ? toProducer(row) : null
     },
   }

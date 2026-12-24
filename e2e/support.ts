@@ -41,6 +41,7 @@ export async function createBuyer(request: APIRequestContext, name = 'Restaurant
     city: 'Belo Horizonte',
     state: 'MG',
     role: 'BUYER',
+    acceptTerms: true,
   })
   return { email, token, name }
 }
@@ -57,6 +58,7 @@ export async function createProducer(request: APIRequestContext, farmName = 'Sí
     state: 'MG',
     role: 'PRODUCER',
     producerProfile: { farmName },
+    acceptTerms: true,
   })
   return { email, token, name }
 }
