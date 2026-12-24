@@ -78,6 +78,9 @@ function validate(form: FormState, isEdit: boolean, needsInspection: boolean): R
   }
   if (needsInspection && !form.inspectionDeclared) errors.inspectionDeclared = INSPECTION_MESSAGE
   if (form.inspectionRegistry.trim().length > 40) errors.inspectionRegistry = 'Use no máximo 40 caracteres.'
+  else if (form.inspectionRegistry.trim() && !/[\p{L}\d]/u.test(form.inspectionRegistry)) {
+    errors.inspectionRegistry = 'Informe o número do registro, com letras ou números.'
+  }
   return errors
 }
 

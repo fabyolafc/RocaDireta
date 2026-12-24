@@ -81,9 +81,9 @@ describe('declaração de inspeção ao publicar', () => {
     expect(res.body.product.inspectionRegistry).toBeNull()
   })
 
-  it('recusa registro longo ou com caracteres estranhos', async () => {
+  it('recusa registro longo, com caracteres estranhos ou só pontuação', async () => {
     const { create } = await setup()
-    for (const inspectionRegistry of ['x'.repeat(41), '<script>', 'SIF;DROP']) {
+    for (const inspectionRegistry of ['x'.repeat(41), '<script>', 'SIF;DROP', '-', ' ./- ']) {
       expect((await create({ ...meat, inspectionDeclared: true, inspectionRegistry })).status).toBe(400)
     }
   })

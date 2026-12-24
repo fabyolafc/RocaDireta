@@ -30,6 +30,8 @@ const inspectionRegistry = z
   .trim()
   .max(40, 'Use no máximo 40 caracteres.')
   .regex(/^[\p{L}\d .\/-]*$/u, 'Use só letras, números, espaço, ponto, barra ou hífen.')
+  // Vazio vale como "sem número"; preenchido, precisa ter ao menos uma letra ou um número.
+  .refine((value) => value === '' || /[\p{L}\d]/u.test(value), 'Informe o número do registro, com letras ou números.')
 
 export const createProductSchema = z
   .object({
