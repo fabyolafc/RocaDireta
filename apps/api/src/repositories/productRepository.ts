@@ -16,6 +16,8 @@ export interface ProductWriteData {
   deliveryAvailable: boolean
   pickupAvailable: boolean
   status: ProductStatus
+  inspectionDeclared: boolean
+  inspectionRegistry: string | null
 }
 
 export interface ProductRepository {
@@ -146,6 +148,8 @@ function toProduct(row: ProductRow): Product {
     deliveryAvailable: row.deliveryAvailable,
     pickupAvailable: row.pickupAvailable,
     status: row.status,
+    inspectionDeclared: row.inspectionDeclared,
+    inspectionRegistry: row.inspectionRegistry,
     images: row.images,
     producer: toProducer(row.producer),
     createdAt: row.createdAt,
@@ -201,6 +205,8 @@ export function createPrismaProductRepository(prisma: PrismaClient): ProductRepo
           deliveryAvailable: data.deliveryAvailable,
           pickupAvailable: data.pickupAvailable,
           status: data.status,
+          inspectionDeclared: data.inspectionDeclared,
+          inspectionRegistry: data.inspectionRegistry,
         },
         include: productInclude,
       })

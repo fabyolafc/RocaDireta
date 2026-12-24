@@ -22,6 +22,8 @@ interface FormState {
   availableDate: string
   deliveryAvailable: boolean
   pickupAvailable: boolean
+  inspectionDeclared: boolean
+  inspectionRegistry: string
 }
 
 function emptyForm(): FormState {
@@ -35,6 +37,8 @@ function emptyForm(): FormState {
     availableDate: todayIso(),
     deliveryAvailable: false,
     pickupAvailable: true,
+    inspectionDeclared: false,
+    inspectionRegistry: '',
   }
 }
 
@@ -49,11 +53,15 @@ function fromProduct(p: Product): FormState {
     availableDate: p.availableDate,
     deliveryAvailable: p.deliveryAvailable,
     pickupAvailable: p.pickupAvailable,
+    inspectionDeclared: p.inspectionDeclared,
+    inspectionRegistry: p.inspectionRegistry ?? '',
   }
 }
 
+const INSPECTION_MESSAGE = 'Produtos de origem animal só podem ser anunciados com registro no serviço de inspeção. Confirme o registro.'
+
 // Retorno rápido no cliente; a API valida tudo de novo.
-function validate(form: FormState, isEdit: boolean): Record<string, string> {
+function validate(form: FormState, isEdit: boolean, needsInspection: boolean): Record<string, string> {
   const errors: Record<string, string> = {}
   if (form.name.trim().length < 2) errors.name = 'Informe o nome do produto.'
   if (!form.categoryId) errors.categoryId = 'Escolha uma categoria.'
@@ -68,6 +76,8 @@ function validate(form: FormState, isEdit: boolean): Record<string, string> {
   if (!form.deliveryAvailable && !form.pickupAvailable) {
     errors.pickupAvailable = 'Ofereça entrega, retirada ou as duas.'
   }
+  if (needsInspection && !form.inspectionDeclared) errors.inspectionDeclared = INSPECTION_MESSAGE
+  if (form.inspectionRegistry.trim().length > 40) errors.inspectionRegistry = 'Use no máximo 40 caracteres.'
   return errors
 }
 
@@ -118,10 +128,15 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
   const set = <K extends keyof FormState>(field: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [field]: value }))
 
+  // Categoria de origem animal: pede a declaração de inspeção (a API confere de novo).
+  const needsInspection =
+    categories.state.status === 'success' &&
+    categories.state.data.items.some((c) => c.id === form.categoryId && c.requiresInspection)
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError(null)
-    const errors = validate(form, isEdit)
+    const errors = validate(form, isEdit, needsInspection)
     setFieldErrors(errors)
     if (Object.keys(errors).length > 0) return
 
@@ -135,6 +150,12 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
       availableDate: form.availableDate || undefined,
       deliveryAvailable: form.deliveryAvailable,
       pickupAvailable: form.pickupAvailable,
+      ...(needsInspection
+        ? {
+            inspectionDeclared: form.inspectionDeclared,
+            inspectionRegistry: form.inspectionRegistry.trim() || (isEdit ? null : undefined),
+          }
+        : {}),
     }
 
     setSubmitting(true)
@@ -225,6 +246,41 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
                   </option>
                 ))}
             </SelectField>
+
+            {needsInspection && (
+              <fieldset className="flex flex-col gap-3 rounded-xl border-2 border-amber-200 bg-amber-50 p-4">
+                <legend className="px-1 text-sm font-bold text-amber-900">Inspeção sanitária</legend>
+                <p className="text-sm text-amber-900">
+                  Carnes, peixes, laticínios, ovos e mel só podem ser vendidos com registro no serviço de inspeção:
+                  municipal (SIM), estadual (SIE) ou federal (SIF).
+                </p>
+                <label className="flex items-start gap-2 text-stone-900">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 shrink-0 accent-brand-800"
+                    checked={form.inspectionDeclared}
+                    aria-invalid={fieldErrors.inspectionDeclared ? true : undefined}
+                    aria-describedby={fieldErrors.inspectionDeclared ? 'inspection-error' : undefined}
+                    onChange={(e) => set('inspectionDeclared', e.target.checked)}
+                  />
+                  <span>Declaro que este produto tem registro no serviço de inspeção (SIM, SIE ou SIF).</span>
+                </label>
+                {fieldErrors.inspectionDeclared && (
+                  <p id="inspection-error" className="text-sm text-red-700">
+                    {fieldErrors.inspectionDeclared}
+                  </p>
+                )}
+                <TextField
+                  label="Número do registro (opcional)"
+                  placeholder="Ex.: SIF 1234 ou SIE-MG 123/2024"
+                  hint="Aparece na página do produto e passa mais confiança a quem compra."
+                  maxLength={40}
+                  value={form.inspectionRegistry}
+                  onChange={(e) => set('inspectionRegistry', e.target.value)}
+                  error={fieldErrors.inspectionRegistry}
+                />
+              </fieldset>
+            )}
 
             <div className="grid grid-cols-2 gap-3">
               <TextField

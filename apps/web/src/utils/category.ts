@@ -14,6 +14,8 @@ const ICON_EMOJI: Record<string, string> = {
   egg: '🥚',
   package: '🫙',
   puzzle: '🧩',
+  meat: '🍗',
+  fish: '🐟',
 }
 
 export function categoryEmoji(icon: string | null | undefined): string {

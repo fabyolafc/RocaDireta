@@ -7,6 +7,8 @@ export interface Category {
   name: string
   slug: string
   icon: string | null
+  /** Origem animal: anunciar exige declarar registro de inspeção (SIM/SIE/SIF). */
+  requiresInspection: boolean
 }
 
 export interface ProductImageRef {
@@ -29,6 +31,10 @@ export interface Product {
   deliveryAvailable: boolean
   pickupAvailable: boolean
   status: ProductStatus
+  /** Produtor declarou registro em serviço de inspeção (não verificado pela plataforma). */
+  inspectionDeclared: boolean
+  /** Número do registro informado pelo produtor, se houver. */
+  inspectionRegistry: string | null
   /** A primeira é a capa. */
   images: ProductImageRef[]
   producer: {
@@ -69,6 +75,8 @@ export interface ProductPayload {
   availableDate?: string
   deliveryAvailable: boolean
   pickupAvailable: boolean
+  inspectionDeclared?: boolean
+  inspectionRegistry?: string | null
 }
 
 export interface ProductSearchParams {

@@ -119,6 +119,8 @@ export const CATEGORIES = {
   // "Ovos" vem depois de "Outros" na ordem alfabética: prova que "Outros" vai para o fim.
   other: { id: '44444444-4444-4444-8444-444444444444', name: 'Outros', slug: 'outros', icon: 'puzzle', active: true },
   eggs: { id: '55555555-5555-4555-8555-555555555555', name: 'Ovos', slug: 'ovos', icon: null, active: true },
+  meat: { id: '66666666-6666-4666-8666-666666666666', name: 'Carnes e aves', slug: 'carnes-e-aves', icon: 'meat', active: true },
+  fish: { id: '77777777-7777-4777-8777-777777777777', name: 'Peixes', slug: 'peixes', icon: 'fish', active: true },
 } as const
 
 /**
@@ -179,6 +181,8 @@ export function createInMemoryProductRepository(
       deliveryAvailable: data.deliveryAvailable,
       pickupAvailable: data.pickupAvailable,
       status: data.status,
+      inspectionDeclared: data.inspectionDeclared,
+      inspectionRegistry: data.inspectionRegistry,
       images: imagesOf(id),
       producer: producerOf(producerId),
       createdAt,
@@ -197,6 +201,8 @@ export function createInMemoryProductRepository(
     deliveryAvailable: p.deliveryAvailable,
     pickupAvailable: p.pickupAvailable,
     status: p.status,
+    inspectionDeclared: p.inspectionDeclared,
+    inspectionRegistry: p.inspectionRegistry,
   })
 
   return {

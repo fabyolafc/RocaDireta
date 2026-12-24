@@ -11,6 +11,10 @@
 // A senha de demonstração é pública de propósito: nunca use em conta real.
 
 const API = process.env.API_URL ?? 'http://localhost:3333'
+
+// Origem animal: a API exige declarar registro de inspeção (SIM/SIE/SIF). Os
+// dados aqui são fictícios e marcados "(demonstração)"; o número fica vazio.
+const INSPECTION_SLUGS = new Set(['carnes-e-aves', 'peixes', 'laticinios', 'ovos', 'mel-e-derivados'])
 export const DEMO_PASSWORD = 'demo-rocadireta-2026'
 
 async function call(method, path, { token, body } = {}) {
@@ -185,6 +189,7 @@ for (const producer of producers) {
           description: description ?? undefined,
           deliveryAvailable: true,
           pickupAvailable: true,
+          inspectionDeclared: INSPECTION_SLUGS.has(slug),
         },
       })
       console.log(`  + produto ${name}`)

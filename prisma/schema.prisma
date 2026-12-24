@@ -174,22 +174,26 @@ model Category {
 }
 
 model Product {
-  id                String        @id @default(uuid()) @db.Uuid
-  producerId        String        @db.Uuid
-  categoryId        String        @db.Uuid
-  name              String        @db.VarChar(120)
-  description       String?       @db.VarChar(2000)
+  id                 String        @id @default(uuid()) @db.Uuid
+  producerId         String        @db.Uuid
+  categoryId         String        @db.Uuid
+  name               String        @db.VarChar(120)
+  description        String?       @db.VarChar(2000)
   // Estoque ATUAL disponível para venda (não a quantidade inicial).
   // Será decrementado em transação quando pedidos existirem.
-  quantity          Decimal       @db.Decimal(12, 3)
-  unit              Unit
-  price             Decimal       @db.Decimal(12, 2) // preço por unidade (`unit`), em BRL
-  availableDate     DateTime      @default(now()) @db.Date
-  deliveryAvailable Boolean       @default(false)
-  pickupAvailable   Boolean       @default(true)
-  status            ProductStatus @default(ACTIVE)
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  quantity           Decimal       @db.Decimal(12, 3)
+  unit               Unit
+  price              Decimal       @db.Decimal(12, 2) // preço por unidade (`unit`), em BRL
+  availableDate      DateTime      @default(now()) @db.Date
+  deliveryAvailable  Boolean       @default(false)
+  pickupAvailable    Boolean       @default(true)
+  status             ProductStatus @default(ACTIVE)
+  // Origem animal (carnes, laticínios, ovos, mel): o produtor declara ter
+  // registro em serviço de inspeção (SIM/SIE/SIF). Declarado, não verificado.
+  inspectionDeclared Boolean       @default(false)
+  inspectionRegistry String?       @db.VarChar(40)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   producer      User             @relation(fields: [producerId], references: [id], onDelete: Restrict)
   category      Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
