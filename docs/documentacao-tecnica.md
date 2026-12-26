@@ -260,7 +260,11 @@ migration corretiva.
   Brevo) e deixe `SMTP_HOST` vazio.
 - **Site:** Vercel, Root Directory `apps/web`, install
   `npm install --prefix ../.. --include=dev`, variável `VITE_API_URL` com a URL
-  da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`.
+  da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`
+  e define os cabeçalhos de segurança (CSP, `X-Frame-Options`,
+  `X-Content-Type-Options`, `Referrer-Policy`). A CSP libera só a API de
+  produção: se a URL da API mudar, atualize-a também ali e em `vite.config.ts`.
+  O `vite preview` usa os mesmos cabeçalhos, então os e2e acusam bloqueios.
 
 ## Produtos e categorias (Etapas 5 e 6)
 
