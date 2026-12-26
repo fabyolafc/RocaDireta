@@ -15,6 +15,7 @@
 | OFR-06 | Enquanto a oferta não for aceita, o sistema não deve mostrar ao produtor o nome nem o contato do comprador. | `e2e/demandas.spec.ts` |
 | OFR-07 | Se a oferta foi editada depois que o comprador a viu, então o sistema deve recusar o aceite (409), para ele não aceitar valores que não viu. | API: "recusa aceite se a oferta foi editada…" |
 | OFR-08 | Se quem não é parte da demanda tentar ver ou alterar uma oferta, então o sistema deve responder 404. | API: "quem não é parte recebe 404" |
+| DEM-04 | O sistema deve gravar a cidade de entrega com o nome oficial (IBGE) da UF escolhida, recusar cidade de outra UF e encontrar a demanda pela cidade com ou sem acento. | `e2e/demandas.spec.ts`; API: "grava o nome oficial da cidade"; `test/db/demands.dbtest.ts` |
 
 ## Cenários (BDD)
 

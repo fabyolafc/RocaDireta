@@ -84,6 +84,12 @@ const server = app.listen(env.PORT, () => {
         ? 'E-mail não configurado: links de redefinição de senha aparecem neste terminal (só em desenvolvimento).'
         : 'E-mail não configurado: recuperação de senha indisponível.',
   )
+  if (env.NODE_ENV === 'production' && env.TRUST_PROXY === 0) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      'TRUST_PROXY=0 em produção: atrás de um proxy (Render), o limite de tentativas por IP vale para todos juntos. Use TRUST_PROXY=1.',
+    )
+  }
 })
 
 async function shutdown(): Promise<void> {

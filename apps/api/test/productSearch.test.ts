@@ -37,7 +37,7 @@ describe('buildPublicSearchWhere', () => {
       quantity: { gt: 0 },
       category: { active: true },
       categoryId: '11111111-1111-4111-8111-111111111111',
-      producer: { state: 'MG', city: { equals: 'Uberlândia', mode: 'insensitive' } },
+      producer: { state: 'MG', city: { in: ['Uberlândia', 'Uberlandia'], mode: 'insensitive' } },
       deliveryAvailable: true,
       pickupAvailable: true,
       price: { lte: '10.5' },

@@ -6,6 +6,7 @@ import {
   isAcceptingOffers,
   type InterestActor,
 } from '../domain/demandRules.js'
+import { findCityInState } from '../domain/cities.js'
 import type { DemandRepository, InterestWithDemand } from '../repositories/demandRepository.js'
 import type { ProductRepository } from '../repositories/productRepository.js'
 import type {
@@ -77,6 +78,13 @@ export function createDemandService(
     }
   }
 
+  /** Nome oficial (IBGE) da cidade: "sao paulo" e "São Paulo" viram a mesma. */
+  function officialCity(state: string, city: string): string {
+    const official = findCityInState(state, city)
+    if (!official) throw fieldError('deliveryCity', 'Escolha uma cidade da UF selecionada.')
+    return official
+  }
+
   function assertNotPast(neededUntil: string | undefined): void {
     if (neededUntil && neededUntil < today()) {
       throw fieldError('neededUntil', 'A data limite não pode estar no passado.')
@@ -104,7 +112,7 @@ export function createDemandService(
         maxPrice: input.maxPrice ?? null,
         neededUntil: input.neededUntil,
         frequency: input.frequency,
-        deliveryCity: input.deliveryCity,
+        deliveryCity: officialCity(input.deliveryState, input.deliveryCity),
         deliveryState: input.deliveryState,
         notes: input.notes || null,
       })
@@ -163,8 +171,16 @@ export function createDemandService(
 
       await assertActiveCategory(fields.categoryId)
       assertNotPast(fields.neededUntil)
+      // Cidade e UF andam juntas: a cidade precisa ser da UF (nova ou atual).
+      const { deliveryCity, deliveryState, ...rest } = fields
+      const state = deliveryState ?? current.deliveryState
+      const location =
+        deliveryCity !== undefined || deliveryState !== undefined
+          ? { deliveryState: state, deliveryCity: officialCity(state, deliveryCity ?? current.deliveryCity) }
+          : {}
       const updated = await demands.updateIfOpen(id, {
-        ...fields,
+        ...rest,
+        ...location,
         ...(fields.notes !== undefined ? { notes: fields.notes || null } : {}),
       })
       if (!updated) throw conflict('Só é possível editar demandas abertas.')

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 
+import { cityKey } from '../src/domain/cities.js'
 import type {
   DemandRepository,
   DemandWriteData,
@@ -135,7 +136,8 @@ export function createInMemoryDemandRepository({ users, products, categories }: 
             d.status === 'OPEN' &&
             d.neededUntil >= today &&
             (!q || d.productName.toLowerCase().includes(q)) &&
-            (!filters.state || d.deliveryState === filters.state),
+            (!filters.state || d.deliveryState === filters.state) &&
+            (!filters.city || cityKey(d.deliveryCity) === cityKey(filters.city)),
         )
         .sort((a, b) => a.neededUntil.localeCompare(b.neededUntil))
       return page(items, filters.page, filters.pageSize)

@@ -158,6 +158,26 @@ describe('POST /auth/login', () => {
     expect(res.body.error.code).toBe('RATE_LIMITED')
   })
 
+  it('login bem-sucedido não gasta o limite, e login travado não impede cadastro nem recuperação', async () => {
+    const { app } = buildTestApp()
+    await request(app).post('/auth/register').send(validBuyer)
+    const login = (password: string) => request(app).post('/auth/login').send({ email: validBuyer.email, password })
+
+    // 19 falhas (senha vazia: 400, sem o custo do hash) deixam uma só até o limite de 20.
+    for (let i = 0; i < 19; i++) expect((await login('')).status).toBe(400)
+    // Se os acertos contassem, o segundo já seria barrado.
+    for (let i = 0; i < 3; i++) expect((await login(validBuyer.password)).status).toBe(200)
+
+    expect((await login('senha-errada-000')).status).toBe(401)
+    // Força bruta continua barrada, até com a senha certa.
+    expect((await login(validBuyer.password)).status).toBe(429)
+
+    const other = await request(app).post('/auth/register').send({ ...validBuyer, email: 'outro@exemplo.test' })
+    expect(other.status).toBe(201)
+    const forgot = await request(app).post('/auth/forgot-password').send({ email: validBuyer.email })
+    expect(forgot.status).toBe(202)
+  })
+
   it('atrás de proxy confiável, o limite é por IP do cliente, não do proxy', async () => {
     const { app } = buildTestApp({ trustProxy: 1 })
     const attempt = (ip: string) =>

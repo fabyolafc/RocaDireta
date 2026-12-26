@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { SelectField, TextField } from '../components/FormField'
+import { LocationFields } from '../components/LocationFields'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
 import { ApiError } from '../services/httpClient'
 import { demandService } from '../services/demandService'
 import { productService } from '../services/productService'
-import { BRAZILIAN_STATES } from '../types/auth'
 import { FREQUENCIES, FREQUENCY_LABELS, isFrequency, type DemandFrequency } from '../types/demand'
 import { isUnit, UNIT_LABELS, UNITS, type Unit } from '../types/product'
 import { todayIso } from '../utils/format'
@@ -37,7 +37,7 @@ function validate(form: FormState): Record<string, string> {
   }
   if (!form.neededUntil) errors.neededUntil = 'Informe até quando precisa.'
   else if (form.neededUntil < todayIso()) errors.neededUntil = 'A data não pode estar no passado.'
-  if (form.deliveryCity.trim().length < 2) errors.deliveryCity = 'Informe a cidade de entrega.'
+  if (!form.deliveryCity) errors.deliveryCity = 'Escolha a cidade de entrega.'
   if (!form.deliveryState) errors.deliveryState = 'Escolha a UF.'
   return errors
 }
@@ -84,7 +84,7 @@ export function DemandFormPage() {
         maxPrice: form.maxPrice.trim() ? form.maxPrice.trim().replace(',', '.') : undefined,
         neededUntil: form.neededUntil,
         frequency: form.frequency,
-        deliveryCity: form.deliveryCity.trim(),
+        deliveryCity: form.deliveryCity,
         deliveryState: form.deliveryState,
         notes: form.notes.trim() || undefined,
       })
@@ -189,27 +189,14 @@ export function DemandFormPage() {
               </SelectField>
             </div>
 
-            <div className="grid grid-cols-[1fr_6rem] gap-3">
-              <TextField
-                label="Cidade de entrega"
-                value={form.deliveryCity}
-                onChange={(e) => set('deliveryCity', e.target.value)}
-                error={fieldErrors.deliveryCity}
-              />
-              <SelectField
-                label="UF"
-                value={form.deliveryState}
-                onChange={(e) => set('deliveryState', e.target.value)}
-                error={fieldErrors.deliveryState}
-              >
-                <option value="">—</option>
-                {BRAZILIAN_STATES.map((uf) => (
-                  <option key={uf} value={uf}>
-                    {uf}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
+            <LocationFields
+              cityLabel="Cidade de entrega"
+              value={{ state: form.deliveryState, city: form.deliveryCity }}
+              onChange={({ state, city }) =>
+                setForm((current) => ({ ...current, deliveryState: state, deliveryCity: city }))
+              }
+              errors={{ state: fieldErrors.deliveryState, city: fieldErrors.deliveryCity }}
+            />
 
             <div className="flex flex-col gap-1">
               <label htmlFor="notes" className="text-sm font-medium text-stone-800">

@@ -66,6 +66,31 @@ describe('POST /demands', () => {
     expect((await createDemand(validDemand, producer)).status).toBe(403)
   })
 
+  it.each(['sao paulo', 'SÃO  PAULO', 'São Paulo'])('grava o nome oficial da cidade para "%s"', async (deliveryCity) => {
+    const { createDemand } = await setup()
+
+    const res = await createDemand({ ...validDemand, deliveryCity })
+
+    expect(res.status).toBe(201)
+    expect(res.body.demand.deliveryCity).toBe('São Paulo')
+  })
+
+  it('recusa cidade que não é da UF, ao criar e ao editar', async () => {
+    const { app, createDemand, buyer, as } = await setup()
+
+    const created = await createDemand({ ...validDemand, deliveryCity: 'Betim' })
+    expect(created.status).toBe(400)
+    expect(created.body.error.details).toContainEqual(expect.objectContaining({ path: 'deliveryCity' }))
+
+    const { id } = (await createDemand()).body.demand
+    const patch = (body: object) => request(app).patch(`/demands/${id}`).set(as(buyer)).send(body)
+    // Trocar só a UF deixaria "Campinas–MG".
+    expect((await patch({ deliveryState: 'MG' })).status).toBe(400)
+    const moved = await patch({ deliveryState: 'MG', deliveryCity: 'uberlandia' })
+    expect(moved.status).toBe(200)
+    expect(moved.body.demand).toMatchObject({ deliveryCity: 'Uberlândia', deliveryState: 'MG' })
+  })
+
   it('recusa data limite no passado', async () => {
     const { createDemand } = await setup()
 

@@ -20,6 +20,7 @@
     "db:studio": "prisma studio",
     "agents:sync": "node .agents/sync.mjs",
     "test:api": "npm run test -w api",
+    "test:db": "npm run test:db -w api",
     "evals:api": "npm run evals -w apps/api",
     "typecheck:web": "npm run typecheck -w web",
     "typecheck": "npm run typecheck:api && npm run typecheck:web && npm run typecheck:e2e",
