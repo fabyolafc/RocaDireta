@@ -2,6 +2,7 @@ import { Link, Route, Routes } from 'react-router'
 
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { usePageTitle } from './hooks/usePageTitle'
 import { AccountPage } from './pages/AccountPage'
 import { AssistantPage } from './pages/AssistantPage'
 import { CatalogPage } from './pages/CatalogPage'
@@ -28,6 +29,7 @@ import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { TermsPage } from './pages/TermsPage'
 
 function NotFoundPage() {
+  usePageTitle('Página não encontrada')
   return (
     <div className="py-12 text-center">
       <h1 className="mb-2 text-2xl font-bold text-stone-900">Página não encontrada</h1>

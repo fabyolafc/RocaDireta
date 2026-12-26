@@ -6,6 +6,7 @@ import { LocationFields } from '../components/LocationFields'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { demandService } from '../services/demandService'
 import { productService } from '../services/productService'
@@ -43,6 +44,7 @@ function validate(form: FormState): Record<string, string> {
 }
 
 export function DemandFormPage() {
+  usePageTitle('Nova demanda')
   const { user } = useAuth()
   const navigate = useNavigate()
   const categories = useAsync(() => productService.categories(), 'categories')

@@ -4,6 +4,7 @@ import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { orderService } from '../services/orderService'
 import { DELIVERY_LABELS } from '../types/order'
 import { formatPrice, formatQuantity } from '../utils/format'
@@ -12,11 +13,13 @@ export function OrdersPage() {
   const { user } = useAuth()
   const { state, reload } = useAsync(() => orderService.list(), 'orders')
   const isProducer = user?.role === 'PRODUCER'
+  const title = isProducer ? 'Pedidos recebidos' : 'Meus pedidos'
+  usePageTitle(title)
 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">{isProducer ? 'Pedidos recebidos' : 'Meus pedidos'}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">{title}</h1>
         <p className="text-sm text-stone-600">
           {isProducer
             ? 'Aceite, prepare e conclua os pedidos dos seus compradores.'

@@ -7,6 +7,7 @@ import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { productService } from '../services/productService'
 import { formatDate, formatPricePerUnit, formatQuantity } from '../utils/format'
 
@@ -14,12 +15,13 @@ export function ProductDetailPage() {
   const { id = '' } = useParams()
   const { user } = useAuth()
   const { state, reload } = useAsync(() => productService.get(id), id)
+  usePageTitle(state.status === 'success' ? state.data.product.name : undefined)
 
   if (state.status === 'loading') return <LoadingView />
   if (state.status === 'error') {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
-        <p className="mb-2 font-semibold text-stone-800">Produto não encontrado ou indisponível.</p>
+        <h1 className="mb-2 text-2xl text-stone-900">Produto não encontrado ou indisponível.</h1>
         <Link to="/produtos" className="text-brand-800 underline">
           Ver outros produtos
         </Link>

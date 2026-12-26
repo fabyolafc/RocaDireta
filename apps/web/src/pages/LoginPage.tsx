@@ -5,6 +5,7 @@ import { TextField } from '../components/FormField'
 import { AuthShell } from '../components/AuthShell'
 import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { ACCOUNT_DELETED_PARAM } from '../components/PrivacyCard'
 
@@ -25,6 +26,7 @@ function readLoginState(state: unknown): {
 }
 
 export function LoginPage() {
+  usePageTitle('Entrar')
   const { status, login, sessionExpired } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()

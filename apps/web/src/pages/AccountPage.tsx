@@ -7,6 +7,7 @@ import { LocationFields } from '../components/LocationFields'
 import { PrivacyCard } from '../components/PrivacyCard'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
 import { MAX_SLOGAN_LENGTH, ROLE_LABELS, type UpdateMePayload, type User } from '../types/auth'
@@ -343,6 +344,7 @@ function ChangePasswordCard() {
 }
 
 export function AccountPage() {
+  usePageTitle('Minha conta')
   const { user } = useAuth()
   const [editing, setEditing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)

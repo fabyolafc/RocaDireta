@@ -142,6 +142,10 @@ export const CATEGORIES = {
   eggs: { id: '55555555-5555-4555-8555-555555555555', name: 'Ovos', slug: 'ovos', icon: null, active: true },
   meat: { id: '66666666-6666-4666-8666-666666666666', name: 'Carnes e aves', slug: 'carnes-e-aves', icon: 'meat', active: true },
   fish: { id: '77777777-7777-4777-8777-777777777777', name: 'Peixes', slug: 'peixes', icon: 'fish', active: true },
+  // Usadas pelo seed de demonstração (scripts/seed-demo.mjs) contra a API de e2e.
+  roots: { id: '88888888-8888-4888-8888-888888888888', name: 'Legumes e raízes', slug: 'legumes-e-raizes', icon: 'carrot', active: true },
+  dairy: { id: '99999999-9999-4999-8999-999999999999', name: 'Laticínios', slug: 'laticinios', icon: 'milk', active: true },
+  honey: { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', name: 'Mel e derivados', slug: 'mel-e-derivados', icon: 'droplet', active: true },
 } as const
 
 /**

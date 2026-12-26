@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { AuthShell } from '../components/AuthShell'
 import { TextField } from '../components/FormField'
 import { Alert, Button } from '../components/ui'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
 
@@ -13,6 +14,7 @@ function readTokenFromHash(): string | null {
 }
 
 export function ResetPasswordPage() {
+  usePageTitle('Criar senha nova')
   const navigate = useNavigate()
   const [token] = useState(readTokenFromHash)
   const [password, setPassword] = useState('')

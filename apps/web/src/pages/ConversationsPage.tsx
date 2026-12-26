@@ -4,6 +4,7 @@ import { ProductPhoto } from '../components/ProductPhoto'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { conversationService } from '../services/conversationService'
 import { otherPartyLabel } from '../types/conversation'
 
@@ -17,6 +18,7 @@ const when = new Intl.DateTimeFormat('pt-BR', {
 
 /** Dúvidas sobre produtos, antes do pedido. */
 export function ConversationsPage() {
+  usePageTitle('Conversas')
   const { user } = useAuth()
   const { state, reload } = useAsync(() => conversationService.list(), 'conversations')
 

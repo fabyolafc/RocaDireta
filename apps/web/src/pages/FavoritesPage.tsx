@@ -5,11 +5,13 @@ import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { reputationService } from '../services/reputationService'
 
 /** Produtores salvos pelo comprador, com atalho para o perfil de cada um. */
 export function FavoritesPage() {
+  usePageTitle('Produtores favoritos')
   const { state, reload } = useAsync(() => reputationService.favorites(), 'favorites')
   const [removed, setRemoved] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState<string | null>(null)
@@ -48,7 +50,7 @@ export function FavoritesPage() {
         </EmptyView>
       )}
       {items.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((producer) => (
             <li key={producer.id} className="flex flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-5 shadow-feira">
               <Link to={`/produtores/${producer.id}`} className="flex items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-brand-800">

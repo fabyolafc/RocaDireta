@@ -5,12 +5,14 @@ import { ProductPhoto } from '../components/ProductPhoto'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { productService } from '../services/productService'
 import type { Product } from '../types/product'
 import { formatPricePerUnit, formatQuantity } from '../utils/format'
 
 export function MyProductsPage() {
+  usePageTitle('Meus produtos')
   const { state, reload } = useAsync(() => productService.mine(), 'mine')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)

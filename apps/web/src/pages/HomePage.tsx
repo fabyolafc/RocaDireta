@@ -130,7 +130,7 @@ function OpenDemands() {
         link={{ to: '/demandas', label: 'Ver demandas' }}
       />
       {demands.state.status === 'loading' && (
-        <div role="status" className="grid gap-4 md:grid-cols-3">
+        <div role="status" className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <span className="sr-only">Carregando demandas…</span>
           {[0, 1, 2].map((i) => (
             <div key={i} aria-hidden="true" className="h-44 animate-pulse rounded-2xl border border-ink/10 bg-stone-200/70" />
@@ -140,7 +140,7 @@ function OpenDemands() {
       {demands.state.status === 'error' && <p className="text-stone-700">Não foi possível carregar as demandas agora.</p>}
       {demands.state.status === 'success' &&
         (demands.state.data.items.length > 0 ? (
-          <ul className="grid gap-4 md:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {demands.state.data.items.map((demand) => (
               <DemandCard key={demand.id} demand={demand} />
             ))}
@@ -301,7 +301,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <ul className="grid gap-5 sm:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         {HIGHLIGHTS.map(([icon, title, text, style]) => (
           <li key={title} className={`flex gap-3 rounded-2xl border border-ink/10 p-5 shadow-feira ${style}`}>
             <span
@@ -347,7 +347,7 @@ export function HomePage() {
 
       <section aria-labelledby="home-how" className="flex flex-col gap-6">
         <SectionHeader id="home-how" title="Como funciona" subtitle="Poucos passos, do anúncio ao pedido entregue." />
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <Steps title="Para quem compra" steps={BUYER_STEPS} tone="amber" />
           <Steps title="Para quem produz" steps={PRODUCER_STEPS} tone="brand" />
         </div>

@@ -52,3 +52,21 @@ test('PRD-02: produto desativado some do catálogo público', async ({ page, req
   await expect(visitor.getByText(name)).toHaveCount(0)
   await visitor.close()
 })
+
+test('PRD-06: no celular, nome comprido da propriedade não corta o cartão nem rola a página de lado', async ({
+  page,
+  request,
+}) => {
+  const producer = await createProducer(request, 'Sítio Nossa Senhora Aparecida das Águas Claras do Vale Verde')
+  const name = `Chuchu ${Date.now()}`
+  await createProduct(request, producer.token, name)
+  await page.setViewportSize({ width: 360, height: 740 })
+
+  await page.goto(`/produtos?q=${encodeURIComponent(name)}`)
+  const card = page.getByRole('listitem').filter({ hasText: name })
+  await expect(card).toBeVisible()
+
+  const box = await card.boundingBox()
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})

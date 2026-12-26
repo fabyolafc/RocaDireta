@@ -9,6 +9,7 @@ import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { orderService } from '../services/orderService'
 import {
@@ -35,12 +36,13 @@ const CONFIRM: Partial<Record<OrderStatus, string>> = {
 export function OrderDetailPage() {
   const { id = '' } = useParams()
   const { state, reload } = useAsync(() => orderService.get(id), id)
+  usePageTitle(state.status === 'success' ? `Pedido: ${state.data.order.productName}` : undefined)
 
   if (state.status === 'loading') return <LoadingView />
   if (state.status === 'error') {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
-        <p className="mb-2 font-semibold text-stone-800">Pedido não encontrado.</p>
+        <h1 className="mb-2 text-2xl text-stone-900">Pedido não encontrado.</h1>
         <Link to="/pedidos" className="text-brand-800 underline">
           Ver meus pedidos
         </Link>

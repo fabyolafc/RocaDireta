@@ -3,9 +3,11 @@ import { Link } from 'react-router'
 import { DemandCard } from '../components/DemandCard'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { demandService } from '../services/demandService'
 
 export function MyDemandsPage() {
+  usePageTitle('Minhas demandas')
   const { state, reload } = useAsync(() => demandService.mine(), 'my-demands')
 
   return (
@@ -28,7 +30,7 @@ export function MyDemandsPage() {
         </EmptyView>
       )}
       {state.status === 'success' && state.data.items.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {state.data.items.map((d) => (
             <DemandCard key={d.id} demand={d} showStatus />
           ))}

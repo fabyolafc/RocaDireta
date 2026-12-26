@@ -6,11 +6,13 @@ import { SelectField, TextField } from '../components/FormField'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { demandService } from '../services/demandService'
 import { BRAZILIAN_STATES } from '../types/auth'
 
 /** Mural de demandas abertas, para produtores encontrarem compradores. */
 export function DemandsPage() {
+  usePageTitle('Demandas de compradores')
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const state = params.get('state') ?? ''
@@ -74,7 +76,7 @@ export function DemandsPage() {
       )}
       {result.state.status === 'success' && result.state.data.items.length > 0 && (
         <>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {result.state.data.items.map((d) => (
               <DemandCard key={d.id} demand={d} />
             ))}

@@ -6,6 +6,7 @@ import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { assistantService } from '../services/assistantService'
 import { ApiError } from '../services/httpClient'
 import { TOOL_LABELS, type AssistantAnswer } from '../types/assistant'
@@ -17,6 +18,7 @@ interface Exchange {
 }
 
 export function AssistantPage() {
+  usePageTitle('Assistente')
   const { state, reload } = useAsync(() => assistantService.status(), 'assistant-status')
 
   return (

@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { Card } from '../components/ui'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { CONTACT_EMAIL, TERMS_VERSION_LABEL } from './legalInfo'
 
 /** Moldura comum: título, data da versão, aviso de rascunho e contato. */
 export function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
+  usePageTitle(title)
   return (
     <div className="mx-auto max-w-3xl">
       <Card>

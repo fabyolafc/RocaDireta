@@ -8,6 +8,7 @@ import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { demandService } from '../services/demandService'
 import { productService } from '../services/productService'
@@ -30,12 +31,13 @@ const isAboveMax = (price: string, maxPrice: string | null) => maxPrice !== null
 export function DemandDetailPage() {
   const { id = '' } = useParams()
   const { state, reload } = useAsync(() => demandService.get(id), id)
+  usePageTitle(state.status === 'success' ? `Demanda: ${state.data.demand.productName}` : undefined)
 
   if (state.status === 'loading') return <LoadingView />
   if (state.status === 'error') {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
-        <p className="mb-2 font-semibold text-stone-800">Demanda não encontrada ou já encerrada.</p>
+        <h1 className="mb-2 text-2xl text-stone-900">Demanda não encontrada ou já encerrada.</h1>
         <Link to="/demandas" className="text-brand-800 underline">
           Ver outras demandas
         </Link>
