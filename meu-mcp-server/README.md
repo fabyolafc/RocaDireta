@@ -6,6 +6,11 @@ Servidor MCP desenvolvido para o projeto RoçaDireta, um marketplace rural que c
 
 Disponibilizar uma ferramenta que calcula a compatibilidade entre ofertas de produtores e demandas de compradores, considerando produto, distância, quantidade e preço.
 
+> **Exercício à parte.** A regra daqui é simplificada (distância em km informada
+> por quem chama e nome igual) e não é a do produto. No RoçaDireta, a pontuação
+> usa a cidade e a UF declaradas, sem estimar distância:
+> [`apps/api/src/domain/matching.ts`](../apps/api/src/domain/matching.ts).
+
 ## Tecnologias utilizadas
 
 - Node.js
