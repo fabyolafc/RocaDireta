@@ -10,6 +10,9 @@
 | NAV-04 | O sistema deve oferecer um link "Pular para o conteúdo" e foco visível em todos os elementos operáveis por teclado. | revisão manual |
 | NAV-05 | O sistema deve mostrar "Início" como primeiro link do menu e abrir o assistente de IA por um botão flutuante no canto inferior da tela, presente em todas as páginas menos na do próprio assistente. | `e2e/assistente.spec.ts` (abre pelo botão) |
 | NAV-06 | Com sessão, a navbar deve mostrar a foto e o nome do perfil num botão que abre "Acessar conta" e "Sair"; o menu fecha com Esc (devolvendo o foco ao botão), com clique fora e ao trocar de página. | `e2e/navegacao.spec.ts` |
+| NAV-07 | Ao abrir outra página, o sistema deve mostrá-la desde o topo e levar o foco ao conteúdo principal. Mudar filtros na mesma página não rola a tela, e "voltar" devolve a posição anterior. | `e2e/navegacao.spec.ts` |
+| NAV-08 | Cada página deve ter um título próprio na aba do navegador; páginas de detalhe usam o nome do item. Item inexistente mostra um título (`h1`) dizendo que não foi encontrado. | `e2e/navegacao.spec.ts` |
+| NAV-09 | Se um carregamento passar de 4 segundos, então o sistema deve avisar que o servidor está acordando (a API hiberna no plano gratuito). | `e2e/navegacao.spec.ts` |
 
 ## Cenários (BDD)
 

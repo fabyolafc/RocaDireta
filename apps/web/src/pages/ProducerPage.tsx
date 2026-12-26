@@ -9,6 +9,7 @@ import { EmptyView, ErrorView, LoadingView, ProductGridSkeleton } from '../compo
 import { Button, Card } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { productService } from '../services/productService'
 import { reputationService } from '../services/reputationService'
 import type { Review } from '../types/reputation'
@@ -20,12 +21,13 @@ export function ProducerPage() {
   const { id = '' } = useParams()
   // A chave inclui o id: trocar de produtor refaz a busca.
   const { state, reload } = useAsync(() => reputationService.producer(id), `producer:${id}`)
+  usePageTitle(state.status === 'success' ? state.data.producer.farmName ?? state.data.producer.firstName : undefined)
 
   if (state.status === 'loading') return <LoadingView />
   if (state.status === 'error') {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
-        <p className="mb-2 font-semibold text-stone-800">Produtor não encontrado.</p>
+        <h1 className="mb-2 text-2xl text-stone-900">Produtor não encontrado.</h1>
         <Link to="/produtos" className="text-brand-800 underline">
           Ver produtos
         </Link>
@@ -88,7 +90,7 @@ function ProducerProducts({ producerId }: { producerId: string }) {
         <EmptyView title="Nenhum produto disponível agora.">Volte mais tarde ou salve o produtor nos favoritos.</EmptyView>
       )}
       {state.status === 'success' && state.data.items.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {state.data.items.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

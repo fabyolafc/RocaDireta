@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 
 import { useAuth } from '../contexts/authContext'
+import { useScrollToTopOnNavigate } from '../hooks/useScrollToTopOnNavigate'
 import { useUnreadMessages, type UnreadCounts } from '../hooks/useUnreadMessages'
 import type { User } from '../types/auth'
 import { Logo, LogoMark } from './Logo'
@@ -217,6 +218,8 @@ export function Layout() {
   const signedIn = status === 'authenticated' && user ? user : null
   const items = navItems(signedIn, unread)
   const { pathname } = useLocation()
+  const contentRef = useRef<HTMLElement>(null)
+  useScrollToTopOnNavigate(contentRef)
   // Guarda em qual página o menu do celular foi aberto: trocar de página o fecha.
   const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null)
   const menuOpen = menuOpenAt === pathname
@@ -369,7 +372,7 @@ export function Layout() {
         )}
       </header>
 
-      <main id="conteudo" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+      <main id="conteudo" ref={contentRef} tabIndex={-1} className="outline-none mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         <Outlet />
       </main>
 

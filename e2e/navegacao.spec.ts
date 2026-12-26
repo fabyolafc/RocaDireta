@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { accountMenuButton, createBuyer, login, logout } from './support'
+import { accountMenuButton, createBuyer, createProducer, createProduct, login, logout } from './support'
 
 // Critérios em specs/navegacao.md
 
@@ -70,4 +70,66 @@ test('NAV-06: o nome do perfil na navbar abre "Acessar conta" e "Sair"', async (
 
   await logout(page)
   await expect(page.getByRole('link', { name: 'Entrar' }).first()).toBeVisible()
+})
+
+test('NAV-07: página nova abre no topo com foco no conteúdo; voltar devolve a posição', async ({ page }) => {
+  const scrollY = () => page.evaluate(() => window.scrollY)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/termos')
+  await page.evaluate(() => window.scrollTo(0, 1500))
+  await expect.poll(scrollY).toBe(1500)
+
+  // Clique sem rolagem automática do Playwright, para a posição de saída ser a que definimos.
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacidade' }).dispatchEvent('click')
+  await expect(page.getByRole('heading', { level: 1, name: 'Política de privacidade' })).toBeVisible()
+  await expect.poll(scrollY).toBe(0)
+  await expect(page.locator('#conteudo')).toBeFocused()
+
+  await page.goBack()
+  await expect(page.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeVisible()
+  await expect.poll(scrollY).toBe(1500)
+})
+
+test('NAV-07: mudar a ordenação do catálogo não rola a tela', async ({ page }) => {
+  await page.goto('/produtos')
+  const sort = page.getByLabel('Ordenar')
+  await expect(sort).toBeVisible()
+  await page.evaluate(() => window.scrollTo(0, 120))
+  await sort.selectOption({ index: 1 })
+  await expect(page).toHaveURL(/sort=/)
+  expect(await page.evaluate(() => window.scrollY)).toBe(120)
+})
+
+test('NAV-08: cada página tem título próprio, e item inexistente tem h1', async ({ page, request }) => {
+  const producer = await createProducer(request)
+  const productId = await createProduct(request, producer.token, 'Quiabo do título')
+
+  await page.goto('/')
+  await expect(page).toHaveTitle('RoçaDireta — Do produtor para quem compra')
+  await page.goto('/entrar')
+  await expect(page).toHaveTitle('Entrar | RoçaDireta')
+  await page.goto(`/produtos/${productId}`)
+  await expect(page).toHaveTitle('Quiabo do título | RoçaDireta')
+
+  await page.goto('/produtos/00000000-0000-4000-8000-000000000000')
+  await expect(page.getByRole('heading', { level: 1, name: 'Produto não encontrado' })).toBeVisible()
+  await expect(page).toHaveTitle('RoçaDireta — Do produtor para quem compra')
+})
+
+test('NAV-09: carregamento demorado avisa que o servidor está acordando', async ({ page }) => {
+  let release = () => {}
+  const waiting = new Promise<void>((resolve) => (release = resolve))
+  await page.route('**/products?*', async (route) => {
+    await waiting
+    await route.continue()
+  })
+  const notice = page.getByText('O servidor estava em repouso e está acordando.')
+
+  await page.goto('/produtos')
+  await expect(page.getByText('Buscando produtos…')).toBeAttached()
+  await expect(notice).toHaveCount(0)
+  await expect(notice).toBeVisible()
+
+  release()
+  await expect(notice).toHaveCount(0)
 })

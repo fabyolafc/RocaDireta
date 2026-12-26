@@ -4,6 +4,7 @@ import { ChatPanel, type ChatSource } from '../components/ChatPanel'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { conversationService } from '../services/conversationService'
 import { otherPartyLabel } from '../types/conversation'
 
@@ -16,12 +17,13 @@ const conversationChat = (id: string): ChatSource => ({
 export function ConversationPage() {
   const { id = '' } = useParams()
   const { state, reload } = useAsync(() => conversationService.get(id), id)
+  usePageTitle(state.status === 'success' ? `Conversa: ${state.data.conversation.product.name}` : undefined)
 
   if (state.status === 'loading') return <LoadingView />
   if (state.status === 'error') {
     return state.error.status === 404 || state.error.status === 400 ? (
       <div className="py-8 text-center">
-        <p className="mb-2 font-semibold text-stone-800">Conversa não encontrada.</p>
+        <h1 className="mb-2 text-2xl text-stone-900">Conversa não encontrada.</h1>
         <Link to="/conversas" className="text-brand-800 underline">
           Ver minhas conversas
         </Link>

@@ -3,11 +3,13 @@ import { Link } from 'react-router'
 import { ContactCard } from '../components/ContactCard'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { demandService } from '../services/demandService'
 import { INTEREST_STATUS_LABELS } from '../types/demand'
 import { formatDate, formatPricePerUnit, formatQuantity } from '../utils/format'
 
 export function MyOffersPage() {
+  usePageTitle('Minhas ofertas')
   const { state, reload } = useAsync(() => demandService.myOffers(), 'my-offers')
 
   return (

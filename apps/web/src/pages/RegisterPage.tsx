@@ -7,6 +7,7 @@ import { AvatarPicker } from '../components/AvatarPicker'
 import { LocationFields } from '../components/LocationFields'
 import { Alert, Button } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
 import { MAX_SLOGAN_LENGTH, type RegisterPayload } from '../types/auth'
@@ -55,6 +56,7 @@ function validate(form: FormState, role: AccountType): Record<string, string> {
 }
 
 export function RegisterPage() {
+  usePageTitle('Criar conta')
   const { status } = useAuth()
   const navigate = useNavigate()
 

@@ -1,6 +1,17 @@
 import type { ReactNode } from 'react'
 
+import { useSlowNotice } from '../hooks/useSlowNotice'
 import { Alert, Button } from './ui'
+
+/** A API no plano gratuito hiberna: explica a espera da primeira visita. */
+function SlowServerNotice() {
+  if (!useSlowNotice()) return null
+  return (
+    <p className="text-center text-sm text-stone-700">
+      O servidor estava em repouso e está acordando. A primeira visita pode levar até um minuto.
+    </p>
+  )
+}
 
 export function LoadingView({ label = 'Carregando…' }: { label?: string }) {
   return (
@@ -10,6 +21,7 @@ export function LoadingView({ label = 'Carregando…' }: { label?: string }) {
         className="h-9 w-9 animate-spin rounded-full border-4 border-amber-200 border-t-brand-800"
       />
       {label}
+      <SlowServerNotice />
     </div>
   )
 }
@@ -22,7 +34,10 @@ export function ProductGridSkeleton({ count = 8, label = 'Carregando produtos…
   return (
     <div role="status">
       <span className="sr-only">{label}</span>
-      <ul aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="mb-4 empty:hidden">
+        <SlowServerNotice />
+      </div>
+      <ul aria-hidden="true" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: count }, (_, i) => (
           <li key={i} className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-feira">
             <div className="aspect-[4/3] animate-pulse bg-stone-200/70" />

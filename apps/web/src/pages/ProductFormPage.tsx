@@ -7,6 +7,7 @@ import { ProductImagesManager } from '../components/ProductImagesManager'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { productService } from '../services/productService'
 import { isUnit, UNIT_LABELS, UNITS, type Product, type ProductPayload, type Unit } from '../types/product'
@@ -87,6 +88,7 @@ function validate(form: FormState, isEdit: boolean, needsInspection: boolean): R
 /** Carrega o produto (na edição) e só então monta o formulário já preenchido. */
 export function ProductFormPage() {
   const { id } = useParams()
+  usePageTitle(id ? 'Editar produto' : 'Novo produto')
   const existing = useAsync(
     () => (id ? productService.get(id) : Promise.resolve(null)),
     id ?? 'new',

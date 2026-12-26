@@ -4,10 +4,12 @@ import { Link } from 'react-router'
 import { AuthShell } from '../components/AuthShell'
 import { TextField } from '../components/FormField'
 import { Alert, Button } from '../components/ui'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { authService } from '../services/authService'
 import { ApiError } from '../services/httpClient'
 
 export function ForgotPasswordPage() {
+  usePageTitle('Esqueci minha senha')
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [sentTo, setSentTo] = useState<string | null>(null)

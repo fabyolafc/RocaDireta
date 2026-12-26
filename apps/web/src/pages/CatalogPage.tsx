@@ -7,6 +7,7 @@ import { ProductCard } from '../components/ProductCard'
 import { EmptyView, ErrorView, ProductGridSkeleton } from '../components/StateViews'
 import { Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
+import { usePageTitle } from '../hooks/usePageTitle'
 import { productService } from '../services/productService'
 import { isProductSort, type ProductSort } from '../types/product'
 import { categoryEmoji } from '../utils/category'
@@ -19,6 +20,7 @@ const SORT_LABELS: Record<ProductSort, string> = {
 
 // Os filtros ficam na URL: dá para compartilhar uma busca e voltar a ela.
 export function CatalogPage() {
+  usePageTitle('Produtos do campo')
   const [params, setParams] = useSearchParams()
   const sortParam = params.get('sort')
   const filters = {
@@ -142,7 +144,7 @@ export function CatalogPage() {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_auto]">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_auto]">
         <LocationFields
           optional
           value={{ state: filters.state, city: filters.city }}
@@ -204,7 +206,7 @@ export function CatalogPage() {
           <p className="text-sm text-stone-600" aria-live="polite">
             {state.data.total} {state.data.total === 1 ? 'produto encontrado' : 'produtos encontrados'}
           </p>
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {state.data.items.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
