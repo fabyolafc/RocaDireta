@@ -11,6 +11,7 @@
 | AUT-05 | O sistema deve liberar a gestão de produtos só a produtores e a publicação de demandas só a compradores, verificando o papel no servidor. | `e2e/autenticacao.spec.ts`; `apps/api/test/authorization.test.ts` |
 | AUT-06 | O sistema deve guardar só o hash da senha e recusar um e-mail já cadastrado, sem diferenciar maiúsculas. | `apps/api/test/password.test.ts`, `auth.test.ts` |
 | AUT-07 | Se o cadastro for enviado sem a concordância com os Termos de uso e a Política de privacidade, então o sistema deve recusá-lo (também no servidor) e indicar o campo; com a concordância, deve gravar a versão aceita e a data. As duas páginas devem abrir sem login. | `e2e/autenticacao.spec.ts`; API: `termsAcceptance.test.ts` |
+| AUT-08 | O sistema deve limitar tentativas por IP a cada 15 minutos, com contagens separadas para cadastro (50), login (20, só as que falham) e recuperação de senha (20). | API: "login bem-sucedido não gasta o limite" |
 
 ## Cenários (BDD)
 

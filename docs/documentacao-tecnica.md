@@ -164,7 +164,9 @@ migration corretiva.
   for alterado, vale a partir do próximo login.
 - **Login:** mesma mensagem e tempo de resposta para e-mail inexistente e senha
   errada, para não revelar quem tem conta.
-- **Rate limit:** 20 requisições a `/auth/*` por IP a cada 15 minutos (429 depois).
+- **Rate limit** por IP a cada 15 minutos (429 depois), contado separadamente:
+  50 cadastros, 20 logins **que falham** e 20 pedidos de recuperação de senha.
+  Assim várias pessoas no mesmo Wi-Fi não travam umas às outras.
 - **Erros:** formato único `{ error: { code, message, details? } }` com códigos
   `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (403),
   `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500);
