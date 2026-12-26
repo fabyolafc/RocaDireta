@@ -41,8 +41,12 @@ test('NAV-10: meus produtos em páginas, com voltar, foco no início e página i
   // Desativar manda o produto para depois dos ativos, e a tela avisa.
   await items.filter({ hasText: 'Couve lote 21' }).getByRole('button', { name: 'Desativar' }).click()
   await expect(page.getByText('“Couve lote 21” foi desativado.')).toBeVisible()
+  await expect(items).toHaveCount(20)
   await expect(items.filter({ hasText: 'Couve lote 21' })).toHaveCount(0)
   await nav.getByRole('button', { name: 'Próxima' }).click()
+  // Espera a troca de página antes de olhar o conteúdo.
+  await expect(nav).toContainText('Página 2 de 2')
+  await expect(items).toHaveCount(1)
   await expect(items).toContainText('Couve lote 21')
 
   // Perfil público: 20 ativos cabem numa página; com 21, aparece a segunda.
