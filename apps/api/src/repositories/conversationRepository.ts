@@ -1,15 +1,15 @@
 import type { PrismaClient } from '@prisma/client'
 
 import type { ConversationRecord, ConversationSummaryRecord } from '../types/conversation.js'
-
-export const CONVERSATION_LIST_LIMIT = 50
+import type { Page } from '../types/product.js'
+import { toPage } from './productRepository.js'
 
 export interface ConversationRepository {
   /** A conversa do comprador sobre o produto; cria se ainda não existir. */
   findOrCreate(productId: string, buyerId: string, producerId: string): Promise<ConversationRecord>
   findById(id: string): Promise<ConversationRecord | null>
   /** Conversas em que o usuário é comprador ou produtor, mais recentes primeiro. */
-  listForUser(userId: string): Promise<ConversationSummaryRecord[]>
+  listForUser(userId: string, page: number, pageSize: number): Promise<Page<ConversationSummaryRecord>>
   /** Marca a conversa como movimentada (sobe na lista). */
   touch(id: string): Promise<void>
 }
@@ -79,21 +79,27 @@ export function createPrismaConversationRepository(prisma: PrismaClient): Conver
       return row ? toRecord(row) : null
     },
 
-    async listForUser(userId) {
-      const rows = await prisma.conversation.findMany({
-        where: { OR: [{ buyerId: userId }, { producerId: userId }], messages: { some: {} } },
-        select: {
-          ...select,
-          messages: {
-            select: { content: true, senderId: true, createdAt: true },
-            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-            take: 1,
+    async listForUser(userId, page, pageSize) {
+      const where = { OR: [{ buyerId: userId }, { producerId: userId }], messages: { some: {} } }
+      const [rows, total] = await prisma.$transaction([
+        prisma.conversation.findMany({
+          where,
+          select: {
+            ...select,
+            messages: {
+              select: { content: true, senderId: true, createdAt: true },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+              take: 1,
+            },
           },
-        },
-        orderBy: { updatedAt: 'desc' },
-        take: CONVERSATION_LIST_LIMIT,
-      })
-      return rows.map((row) => ({ ...toRecord(row), lastMessage: row.messages[0] ?? null }))
+          orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        prisma.conversation.count({ where }),
+      ])
+      const items = rows.map((row) => ({ ...toRecord(row), lastMessage: row.messages[0] ?? null }))
+      return toPage(items, total, page, pageSize)
     },
 
     async touch(id) {

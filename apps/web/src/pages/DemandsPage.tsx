@@ -3,9 +3,10 @@ import { useSearchParams } from 'react-router'
 
 import { DemandCard } from '../components/DemandCard'
 import { SelectField, TextField } from '../components/FormField'
+import { Pagination } from '../components/Pagination'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Button } from '../components/ui'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { demandService } from '../services/demandService'
 import { BRAZILIAN_STATES } from '../types/auth'
@@ -16,11 +17,10 @@ export function DemandsPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
   const state = params.get('state') ?? ''
-  const page = Math.max(1, Number(params.get('page')) || 1)
   const [query, setQuery] = useState(q)
 
-  const result = useAsync(
-    () => demandService.search({ q: q || undefined, state: state || undefined, page }),
+  const { goToPage, ...result } = usePagedList(
+    (page) => demandService.search({ q: q || undefined, state: state || undefined, page }),
     params.toString(),
   )
 
@@ -28,7 +28,7 @@ export function DemandsPage() {
     const next = new URLSearchParams(params)
     if (value) next.set(name, value)
     else next.delete(name)
-    if (name !== 'page') next.delete('page')
+    next.delete('page')
     setParams(next)
   }
 
@@ -81,23 +81,7 @@ export function DemandsPage() {
               <DemandCard key={d.id} demand={d} />
             ))}
           </ul>
-          {result.state.data.totalPages > 1 && (
-            <nav aria-label="Paginação" className="flex items-center justify-center gap-3">
-              <Button variant="secondary" disabled={page <= 1} onClick={() => setParam('page', String(page - 1))}>
-                Anterior
-              </Button>
-              <span className="text-sm text-stone-700">
-                Página {page} de {result.state.data.totalPages}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={page >= result.state.data.totalPages}
-                onClick={() => setParam('page', String(page + 1))}
-              >
-                Próxima
-              </Button>
-            </nav>
-          )}
+          <Pagination data={result.state.data} onChange={goToPage} />
         </>
       )}
     </div>

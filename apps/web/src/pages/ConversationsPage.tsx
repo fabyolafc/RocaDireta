@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
 
+import { Pagination } from '../components/Pagination'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { useAuth } from '../contexts/authContext'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { conversationService } from '../services/conversationService'
 import { otherPartyLabel } from '../types/conversation'
@@ -20,7 +21,7 @@ const when = new Intl.DateTimeFormat('pt-BR', {
 export function ConversationsPage() {
   usePageTitle('Conversas')
   const { user } = useAuth()
-  const { state, reload } = useAsync(() => conversationService.list(), 'conversations')
+  const { state, reload, goToPage } = usePagedList(conversationService.list, 'conversations')
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
@@ -90,6 +91,7 @@ export function ConversationsPage() {
           ))}
         </ul>
       )}
+      {state.status === 'success' && <Pagination data={state.data} onChange={goToPage} />}
     </div>
   )
 }

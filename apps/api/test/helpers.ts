@@ -297,11 +297,26 @@ export function createInMemoryProductRepository(
           (!filters.state || p.producer.state === filters.state) &&
           (!filters.city || cityKey(p.producer.city) === cityKey(filters.city)),
       )
+      // Mesma ordem do Prisma: mais novos primeiro (o Map guarda a ordem de criação) ou por preço.
+      items.reverse()
+      if (filters.sort !== 'recent') {
+        const direction = filters.sort === 'price_asc' ? 1 : -1
+        items.sort((a, b) => direction * (Number(a.price) - Number(b.price)))
+      }
       return page(items, filters.page, filters.pageSize)
     },
 
     async listByProducer(producerId, p, size) {
-      return page([...products.values()].filter((x) => x.producer.id === producerId).map(withImages), p, size)
+      // Mesma ordem do Prisma: ativos primeiro e, entre eles, os alterados por último.
+      const mine = [...products.values()]
+        .filter((x) => x.producer.id === producerId)
+        .sort(
+          (a, b) =>
+            a.status.localeCompare(b.status) ||
+            b.updatedAt.getTime() - a.updatedAt.getTime() ||
+            a.id.localeCompare(b.id),
+        )
+      return page(mine.map(withImages), p, size)
     },
 
     async findProducer(id) {

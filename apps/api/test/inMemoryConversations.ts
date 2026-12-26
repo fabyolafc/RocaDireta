@@ -1,13 +1,10 @@
 import { randomUUID } from 'node:crypto'
 
-import {
-  CONVERSATION_LIST_LIMIT,
-  type ConversationRepository,
-} from '../src/repositories/conversationRepository.js'
+import type { ConversationRepository } from '../src/repositories/conversationRepository.js'
 import type { ConversationRecord } from '../src/types/conversation.js'
 import type { MessageRecord } from '../src/types/message.js'
 import type { createInMemoryUserRepository } from './helpers.js'
-import type { ProductRepository } from '../src/repositories/productRepository.js'
+import { toPage, type ProductRepository } from '../src/repositories/productRepository.js'
 
 interface Deps {
   users: ReturnType<typeof createInMemoryUserRepository>
@@ -70,14 +67,13 @@ export function createInMemoryConversationRepository({
       return row ? toRecord(row) : null
     },
 
-    async listForUser(userId) {
+    async listForUser(userId, page, pageSize) {
       const all = messages().all()
       const mine = rows
         .filter((r) => (r.buyerId === userId || r.producerId === userId) && all.some((m) => m.conversationId === r.id))
         .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
-        .slice(0, CONVERSATION_LIST_LIMIT)
-      return Promise.all(
-        mine.map(async (row) => {
+      const items = await Promise.all(
+        mine.slice((page - 1) * pageSize, page * pageSize).map(async (row) => {
           const last = all.filter((m) => m.conversationId === row.id).at(-1)
           return {
             ...(await toRecord(row)),
@@ -85,6 +81,7 @@ export function createInMemoryConversationRepository({
           }
         }),
       )
+      return toPage(items, mine.length, page, pageSize)
     },
 
     async touch(id) {

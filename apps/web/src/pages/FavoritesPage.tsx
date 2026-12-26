@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { Pagination } from '../components/Pagination'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { reputationService } from '../services/reputationService'
@@ -12,8 +13,7 @@ import { reputationService } from '../services/reputationService'
 /** Produtores salvos pelo comprador, com atalho para o perfil de cada um. */
 export function FavoritesPage() {
   usePageTitle('Produtores favoritos')
-  const { state, reload } = useAsync(() => reputationService.favorites(), 'favorites')
-  const [removed, setRemoved] = useState<Set<string>>(new Set())
+  const { state, reload, goToPage } = usePagedList(reputationService.favorites, 'favorites')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -22,7 +22,7 @@ export function FavoritesPage() {
     setError(null)
     try {
       await reputationService.removeFavorite(producerId)
-      setRemoved((prev) => new Set(prev).add(producerId))
+      reload()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível remover dos favoritos.')
     } finally {
@@ -30,7 +30,7 @@ export function FavoritesPage() {
     }
   }
 
-  const items = state.status === 'success' ? state.data.items.filter((p) => !removed.has(p.id)) : []
+  const items = state.status === 'success' ? state.data.items : []
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,6 +76,7 @@ export function FavoritesPage() {
           ))}
         </ul>
       )}
+      {state.status === 'success' && <Pagination data={state.data} onChange={goToPage} />}
     </div>
   )
 }

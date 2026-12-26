@@ -4,6 +4,7 @@ import { firstName, type ProductRepository } from '../repositories/productReposi
 import type { AuthContext } from '../types/auth.js'
 import type { Conversation, ConversationRecord, ConversationSummary } from '../types/conversation.js'
 import type { Conversation as Thread, Message } from '../types/message.js'
+import type { Page } from '../types/product.js'
 import { notFound } from '../utils/errors.js'
 import { toPublicMessage } from './messageService.js'
 
@@ -51,13 +52,13 @@ export function createConversationService(
       return toPublic(record, auth.userId)
     },
 
-    async list(auth: AuthContext): Promise<ConversationSummary[]> {
-      const records = await conversations.listForUser(auth.userId)
+    async list(auth: AuthContext, page: number, pageSize: number): Promise<Page<ConversationSummary>> {
+      const result = await conversations.listForUser(auth.userId, page, pageSize)
       const unread = await messages.countUnreadInConversations(
-        records.map((r) => r.id),
+        result.items.map((r) => r.id),
         auth.userId,
       )
-      return records.map((r) => ({
+      const items = result.items.map((r) => ({
         ...toPublic(r, auth.userId),
         lastMessage: r.lastMessage
           ? {
@@ -71,6 +72,7 @@ export function createConversationService(
           : null,
         unreadMessages: unread.get(r.id) ?? 0,
       }))
+      return { ...result, items }
     },
 
     async get(auth: AuthContext, id: string): Promise<Conversation> {

@@ -35,6 +35,29 @@ async function setup() {
 }
 
 describe('conversa sobre produto antes do pedido', () => {
+  it('lista de conversas vem em páginas, sem repetir, e só com as da própria conta', async () => {
+    const { app, as, buyer, otherBuyer, producer, product, open, send } = await setup()
+    const ids: string[] = []
+    for (const token of [buyer, otherBuyer]) {
+      const id = (await open(token)).body.conversation.id as string
+      await send(token, id, 'Ainda tem?')
+      ids.push(id)
+    }
+    const page = async (token: string, query: string) =>
+      (await request(app).get(`/conversations?${query}`).set(as(token)))
+
+    const first = await page(producer, 'page=1&pageSize=1')
+    const second = await page(producer, 'page=2&pageSize=1')
+    expect(first.body).toMatchObject({ page: 1, pageSize: 1, total: 2, totalPages: 2 })
+    // A mais recente primeiro.
+    expect([first, second].map((r) => r.body.items.map((c: { id: string }) => c.id))).toEqual([[ids[1]], [ids[0]]])
+    expect(first.body.items[0]).toMatchObject({ product: { id: product.id }, unreadMessages: 1 })
+
+    expect((await page(buyer, 'page=1')).body).toMatchObject({ total: 1, items: [{ id: ids[0] }] })
+    expect((await page(producer, 'page=0')).status).toBe(400)
+    expect((await page(producer, 'pageSize=51')).status).toBe(400)
+  })
+
   it('comprador tira dúvida e o produtor responde, sem pedido criado', async () => {
     const { buyer, producer, open, send, read, list, orders } = await setup()
 

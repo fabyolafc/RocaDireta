@@ -139,12 +139,21 @@ export function createInMemoryDemandRepository({ users, products, categories }: 
             (!filters.state || d.deliveryState === filters.state) &&
             (!filters.city || cityKey(d.deliveryCity) === cityKey(filters.city)),
         )
+        // Mesma ordem do Prisma: prazo mais próximo e, no empate, a mais nova.
+        .reverse()
         .sort((a, b) => a.neededUntil.localeCompare(b.neededUntil))
       return page(items, filters.page, filters.pageSize)
     },
 
     async listByBuyer(buyerId, p, size) {
-      return page(repo.all().filter((d) => d.buyerId === buyerId), p, size)
+      // Mesma ordem do Prisma: abertas primeiro e, em cada estado, as mais novas.
+      const order = ['OPEN', 'CLOSED', 'CANCELLED']
+      const mine = repo
+        .all()
+        .filter((d) => d.buyerId === buyerId)
+        .reverse()
+        .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))
+      return page(mine, p, size)
     },
 
     async findInterest(id) {

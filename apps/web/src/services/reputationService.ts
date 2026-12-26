@@ -15,7 +15,7 @@ export const reputationService = {
   review: (orderId: string, payload: ReviewPayload) =>
     httpClient.post<{ reviews: OrderReviews }>(`/orders/${enc(orderId)}/reviews`, payload),
 
-  favorites: (page = 1) => httpClient.get<Page<Producer>>(`/favorites?page=${page}&pageSize=50`),
+  favorites: (page: number) => httpClient.get<Page<Producer>>(`/favorites?page=${page}`),
 
   addFavorite: (producerId: string) => httpClient.post<null>(`/favorites/${enc(producerId)}`, {}),
 

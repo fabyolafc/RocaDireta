@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from 'express'
 import { z } from 'zod'
 
 import { authenticate, getAuth, requireRole } from '../middlewares/authenticate.js'
-import { idParamSchema } from '../schemas/common.js'
+import { idParamSchema, paginationSchema } from '../schemas/common.js'
 import { sendMessageSchema } from '../schemas/message.js'
 import type { ConversationService } from '../services/conversationService.js'
 import type { TokenService } from '../utils/token.js'
@@ -25,7 +25,8 @@ export function createConversationsRouter(
   })
 
   router.get('/', async (req, res) => {
-    res.json({ items: await conversations.list(getAuth(req)) })
+    const { page, pageSize } = paginationSchema.parse(req.query)
+    res.json(await conversations.list(getAuth(req), page, pageSize))
   })
 
   // Precisa vir antes de "/:id".

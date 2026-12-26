@@ -343,7 +343,7 @@ function OfferForm({
   onCancel?: () => void
 }) {
   const isEdit = existing !== undefined && existing.status === 'PENDING'
-  const myProducts = useAsync(() => (isEdit ? Promise.resolve(null) : productService.mine()), isEdit ? 'none' : 'mine')
+  const myProducts = useAsync(() => (isEdit ? Promise.resolve([]) : productService.mineActive()), isEdit ? 'none' : 'mine')
 
   const [quantity, setQuantity] = useState((existing?.quantityOffered ?? demand.quantity).replace('.', ','))
   const [price, setPrice] = useState((existing?.priceOffered ?? demand.maxPrice ?? '').replace('.', ','))
@@ -391,10 +391,7 @@ function OfferForm({
     }
   }
 
-  const activeProducts =
-    myProducts.state.status === 'success' && myProducts.state.data
-      ? myProducts.state.data.items.filter((p) => p.status === 'ACTIVE')
-      : []
+  const activeProducts = myProducts.state.status === 'success' ? myProducts.state.data : []
 
   return (
     <Card>

@@ -497,7 +497,7 @@ e abre uma conversa sobre aquele produto, sem criar pedido. As conversas ficam e
 | Método | Rota | Quem |
 |---|---|---|
 | POST | `/conversations` (`{ productId }`) | comprador |
-| GET | `/conversations` | logado (conversas com mensagens, até 50) |
+| GET | `/conversations` | logado (conversas com mensagens, paginadas) |
 | GET | `/conversations/unread` | logado |
 | GET | `/conversations/:id` | partes |
 | GET/POST | `/conversations/:id/messages` | partes |

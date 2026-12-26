@@ -1,14 +1,15 @@
 import { Link } from 'react-router'
 
 import { DemandCard } from '../components/DemandCard'
+import { Pagination } from '../components/Pagination'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { demandService } from '../services/demandService'
 
 export function MyDemandsPage() {
   usePageTitle('Minhas demandas')
-  const { state, reload } = useAsync(() => demandService.mine(), 'my-demands')
+  const { state, reload, goToPage } = usePagedList(demandService.mine, 'my-demands')
 
   return (
     <div className="flex flex-col gap-6">
@@ -36,6 +37,7 @@ export function MyDemandsPage() {
           ))}
         </ul>
       )}
+      {state.status === 'success' && <Pagination data={state.data} onChange={goToPage} />}
     </div>
   )
 }
