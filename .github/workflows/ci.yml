@@ -148,3 +148,23 @@ jobs:
 
       - run: npm ci
       - run: npm test
+
+  dependencias:
+    name: Alertas de dependências (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Só lê os package-lock.json: não precisa instalar nada.
+      - name: Aplicação (o que vai para produção)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Servidor MCP
+        if: always()
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: meu-mcp-server
