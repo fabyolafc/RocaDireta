@@ -253,13 +253,22 @@ pergunta → modelo → pede uma ferramenta → servidor executa e valida → re
 ## IA no processo de desenvolvimento
 
 O projeto foi construído com **Claude Code** como par de programação, seguindo
-uma metodologia que mantém a pessoa no controle e cada mudança verificável:
+uma metodologia que mantém a pessoa no controle e cada mudança verificável.
 
-| Quem | O quê |
-|---|---|
-| **Fabyola** | o problema e a conversa com os produtores, o escopo, as regras de negócio, as decisões, a revisão e o merge de cada PR |
-| **Claude Code** | par de programação: propõe e escreve código, testes e documentação a partir dessas decisões |
-| **Revisor automático** (Gemini, no CI) | comenta cada PR com a skill de regras de negócio; não edita nada |
+### Quem fez o quê
+
+Projeto individual de **Fabyola Campos**:
+
+- **Produto:** o problema (vindo da experiência dos meus pais), o escopo do MVP,
+  as regras de negócio e os critérios de aceite em [`specs/`](specs/README.md).
+- **Front-end, back-end e agente:** desenvolvidos por mim com o Claude Code como
+  par de programação. Ele propõe e escreve código, testes e documentação a
+  partir das minhas decisões.
+- **Revisão:** cada mudança passa por mim e pelo CI e, desde a PR #12, também
+  pelo agente revisor (Gemini), que comenta a PR e não edita nada.
+- **Deploy e operação:** Vercel, Render e Neon.
+
+### Como a IA é usada
 
 - **Contexto versionado:**
   - [`CLAUDE.md`](CLAUDE.md) guarda a especificação do produto, as regras de
