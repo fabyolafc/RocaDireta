@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { accountMenuButton, createBuyer, createProducer, createProduct, login, logout } from './support'
+import { accountMenuButton, API, createBuyer, createDemand, createProducer, createProduct, login, logout } from './support'
 
 // Critérios em specs/navegacao.md
 
@@ -132,4 +132,31 @@ test('NAV-09: carregamento demorado avisa que o servidor está acordando', async
 
   release()
   await expect(notice).toHaveCount(0)
+})
+
+test('NAV-11: produtor com avisos de mensagem não tem rolagem lateral em nenhuma largura', async ({ page, request }) => {
+  const producer = await createProducer(request, 'Sítio de Nome Bem Comprido da Serra')
+  const buyer = await createBuyer(request, 'Restaurante Largura')
+  await createDemand(request, buyer.token, 'Tomate da largura')
+  const productId = await createProduct(request, producer.token, 'Couve da largura')
+  const headers = { Authorization: `Bearer ${buyer.token}` }
+  // Uma dúvida e uma mensagem de pedido: os dois avisos alargam o menu.
+  const opened = await request.post(`${API}/conversations`, { headers, data: { productId } })
+  const { conversation } = (await opened.json()) as { conversation: { id: string } }
+  const ordered = await request.post(`${API}/orders`, { headers, data: { productId, quantity: '2', deliveryMethod: 'PICKUP' } })
+  const { order } = (await ordered.json()) as { order: { id: string } }
+  for (const path of [`conversations/${conversation.id}`, `orders/${order.id}`]) {
+    const sent = await request.post(`${API}/${path}/messages`, { headers, data: { content: 'Tem hoje?' } })
+    expect(sent.status()).toBe(201)
+  }
+
+  await login(page, producer.email)
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: /Ver demandas/ })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByText('mensagens não lidas')).toHaveCount(2)
+  for (const width of [320, 360, 768, 1024, 1279, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible({ visible: width < 1280 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `largura ${width}`).toBeLessThanOrEqual(width)
+  }
 })

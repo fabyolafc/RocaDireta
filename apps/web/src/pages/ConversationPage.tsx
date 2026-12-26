@@ -42,19 +42,19 @@ export function ConversationPage() {
         ← Conversas
       </Link>
 
-      <div className="flex items-center gap-4 rounded-2xl border border-ink/10 bg-white p-3 shadow-feira">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-ink/10 bg-white p-3 shadow-feira sm:flex-nowrap">
         <ProductPhoto
           image={conversation.product.coverImageId ? { id: conversation.product.coverImageId } : undefined}
           name={conversation.product.name}
           className="h-16 w-16 shrink-0 rounded-xl text-2xl"
         />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold text-stone-900">{conversation.product.name}</h1>
+          <h1 className="break-words text-xl font-bold text-stone-900">{conversation.product.name}</h1>
           <p className="text-sm text-stone-600">{otherPartyLabel(conversation.other)}</p>
         </div>
         <Link
           to={`/produtos/${conversation.product.id}`}
-          className="shrink-0 rounded-xl bg-brand-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-900"
+          className="w-full shrink-0 rounded-xl bg-brand-800 px-4 py-2.5 text-center text-sm sm:w-auto font-semibold text-white hover:bg-brand-900"
         >
           {isBuyer ? 'Ver produto e pedir' : 'Ver produto'}
         </Link>
