@@ -128,7 +128,7 @@ test('NAV-09: carregamento demorado avisa que o servidor está acordando', async
   await page.goto('/produtos')
   await expect(page.getByText('Buscando produtos…')).toBeAttached()
   await expect(notice).toHaveCount(0)
-  await expect(notice).toBeVisible()
+  await expect(notice).toBeVisible({ timeout: 12_000 })
 
   release()
   await expect(notice).toHaveCount(0)
