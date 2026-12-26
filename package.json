@@ -34,7 +34,7 @@
   "devDependencies": {
     "@playwright/test": "^1.66.0",
     "husky": "^9.1.7",
-    "prisma": "^7.10.0"
+    "prisma": "^8.0.1"
   },
   "dependencies": {
     "@prisma/client": "^7.10.0"
