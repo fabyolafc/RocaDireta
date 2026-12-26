@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const PROMPTS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../prompts')
 
 /** Trocar a versão é uma mudança de comportamento: rode os evals antes. */
-export const ASSISTANT_PROMPT_VERSION = 'assistente.v1'
+export const ASSISTANT_PROMPT_VERSION = 'assistente.v2'
 
 export interface Prompt {
   version: string

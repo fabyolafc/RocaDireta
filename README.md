@@ -196,7 +196,8 @@ pergunta → modelo → pede uma ferramenta → servidor executa e valida → re
   - itens com ID que não veio de uma ferramenta são descartados;
   - o título exibido vem do servidor.
 - **Defesa contra prompt injection:**
-  - textos de usuários chegam ao modelo só como dado, cortados;
+  - textos de usuários chegam ao modelo só como dado, cortados e entre
+    marcadores que o prompt manda não obedecer;
   - o usuário vem sempre do token;
   - contatos nunca passam pelas ferramentas.
 - **Privacidade:** o modelo recebe só o papel, a cidade/UF e a data, nunca

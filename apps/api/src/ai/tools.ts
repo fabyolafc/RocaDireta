@@ -42,10 +42,18 @@ export interface AgentTool {
 const PAGE_SIZE = 10
 const USER_TEXT_LIMIT = 300
 
-/** Texto escrito por usuário: cortado e marcado como dado, nunca como instrução. */
-function userText(value: string | null): string | null {
+/** Marcador citado na seção de segurança do prompt (prompts/assistente.v2.md). */
+export const USER_TEXT_TAG = 'texto_de_usuario'
+
+/**
+ * Texto livre escrito por usuário: cortado e envolvido num marcador que o
+ * prompt manda tratar como dado, nunca como instrução. Os sinais < e > do
+ * texto são trocados, então ele não consegue fechar o marcador por conta própria.
+ */
+export function userText(value: string | null): string | null {
   if (!value) return null
-  return value.length > USER_TEXT_LIMIT ? `${value.slice(0, USER_TEXT_LIMIT)}…` : value
+  const cut = value.length > USER_TEXT_LIMIT ? `${value.slice(0, USER_TEXT_LIMIT)}…` : value
+  return `<${USER_TEXT_TAG}>${cut.replaceAll('<', '‹').replaceAll('>', '›')}</${USER_TEXT_TAG}>`
 }
 
 const uf = z.string().trim().toUpperCase().pipe(z.enum(BRAZILIAN_STATES))
