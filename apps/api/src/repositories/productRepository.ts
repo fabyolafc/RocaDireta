@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 
+import { citySpellings } from '../domain/cities.js'
 import type { ProductSearchInput } from '../schemas/product.js'
 import { isImageType, MAX_IMAGES_PER_PRODUCT, type StoredImage } from '../domain/imageFiles.js'
 import type { Category, Page, Product, ProductImageRef, ProductProducer, ProductStatus, Unit } from '../types/product.js'
@@ -67,7 +68,7 @@ export function buildPublicSearchWhere(filters: ProductSearchInput): Prisma.Prod
   if (filters.state || filters.city) {
     where.producer = {
       ...(filters.state ? { state: filters.state } : {}),
-      ...(filters.city ? { city: { equals: filters.city, mode: 'insensitive' } } : {}),
+      ...(filters.city ? { city: { in: citySpellings(filters.city, filters.state), mode: 'insensitive' } } : {}),
     }
   }
   if (filters.delivery === true) where.deliveryAvailable = true

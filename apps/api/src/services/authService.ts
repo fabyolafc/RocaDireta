@@ -1,8 +1,8 @@
 import type { UserRepository } from '../repositories/userRepository.js'
 import { EMAIL_IN_USE_MESSAGE } from '../repositories/userRepository.js'
-import { findCity, type BrazilianState } from '../domain/cities.js'
+import { findCityInState } from '../domain/cities.js'
 import { CURRENT_TERMS_VERSION } from '../domain/legal.js'
-import { BRAZILIAN_STATES, type LoginInput, type RegisterInput, type UpdateMeInput } from '../schemas/auth.js'
+import type { LoginInput, RegisterInput, UpdateMeInput } from '../schemas/auth.js'
 import type { StoredImage } from '../domain/imageFiles.js'
 import type { PublicUser } from '../types/auth.js'
 import { AppError, conflict, notFound, unauthenticated } from '../utils/errors.js'
@@ -17,15 +17,6 @@ export interface AuthResult {
 
 function fieldError(path: string, message: string): AppError {
   return new AppError(400, 'VALIDATION_ERROR', 'Dados inválidos. Revise os campos destacados.', [{ path, message }])
-}
-
-function isState(value: string): value is BrazilianState {
-  return (BRAZILIAN_STATES as readonly string[]).includes(value)
-}
-
-/** Nome oficial da cidade na UF; null se não pertencer (ou se a UF guardada for inválida). */
-function findCityInState(state: string, city: string): string | null {
-  return isState(state) ? findCity(state, city) : null
 }
 
 // Mesma mensagem para e-mail inexistente e senha errada.

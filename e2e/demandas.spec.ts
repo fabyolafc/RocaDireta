@@ -13,12 +13,16 @@ test('DEM-01: comprador publica uma demanda pela interface', async ({ page, requ
   await page.getByLabel('Produto', { exact: true }).fill(productName)
   await page.getByLabel('Quantidade', { exact: true }).fill('25')
   await page.getByLabel('Preciso até').fill(daysFromNow(7))
-  await page.getByLabel('Cidade de entrega').fill('Belo Horizonte')
-  await page.getByLabel('UF').selectOption('MG')
+  // Cidade vem da lista do IBGE da UF, já preenchida com a do cadastro.
+  await expect(page.getByLabel('Cidade de entrega')).toHaveValue('Belo Horizonte')
+  await page.getByLabel('UF').selectOption('SP')
+  await expect(page.getByLabel('Cidade de entrega')).toHaveValue('')
+  await page.getByLabel('Cidade de entrega').selectOption('São Paulo')
   await page.getByRole('button', { name: 'Publicar demanda' }).click()
 
   await expect(page).toHaveURL(/\/demandas\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('heading', { name: productName })).toBeVisible()
+  await expect(page.getByText('São Paulo–SP')).toBeVisible()
   await expect(page.getByText('Nenhuma oferta ainda.')).toBeVisible()
 })
 

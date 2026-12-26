@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client'
 
+import { citySpellings } from '../domain/cities.js'
 import type { DemandSearchInput } from '../schemas/demand.js'
 import type {
   Contact,
@@ -87,7 +88,9 @@ export function buildOpenDemandsWhere(filters: DemandSearchInput, today: string)
   if (filters.q) where.productName = { contains: filters.q, mode: 'insensitive' }
   if (filters.categoryId) where.categoryId = filters.categoryId
   if (filters.state) where.deliveryState = filters.state
-  if (filters.city) where.deliveryCity = { equals: filters.city, mode: 'insensitive' }
+  if (filters.city) {
+    where.deliveryCity = { in: citySpellings(filters.city, filters.state), mode: 'insensitive' }
+  }
   return where
 }
 
