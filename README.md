@@ -160,6 +160,39 @@ flowchart LR
 A chave da IA, a do banco e a do e-mail ficam só na API, em variáveis de
 ambiente. O site nunca fala com o modelo: ele chama a API, que roda o agente.
 
+## Como rodar
+
+Precisa de Node.js 22 e de um PostgreSQL (o plano gratuito do
+[Neon](https://neon.tech) serve).
+
+```bash
+git clone https://github.com/fabyolafc/RocaDireta.git
+cd RocaDireta
+npm install
+cp .env.example .env      # preencha DATABASE_URL e JWT_SECRET
+npm run db:generate
+npx prisma migrate deploy
+npm run dev:api           # http://localhost:3333
+npm run dev:web           # http://localhost:5173 (em outro terminal)
+```
+
+A IA e o e-mail são opcionais: sem as chaves, o resto do site funciona. Para
+testar **sem banco nenhum**, `npm run test:e2e` sobe tudo em memória e percorre o
+site no Chrome. Detalhes na
+[documentação técnica](docs/documentacao-tecnica.md#configuração-do-ambiente).
+
+## Quanto custa
+
+| Item | Hoje | Por mês |
+|---|---|---:|
+| Site (Vercel), API (Render), banco (Neon), e-mail (Brevo) | planos gratuitos | R$ 0 |
+| Assistente com Gemini | plano gratuito, com limite de uso | R$ 0 |
+| Assistente com Claude, se trocar o provedor | cerca de US$ 0,05 por pergunta (estimativa) | 1.000 perguntas ≈ US$ 50 |
+
+O preço do plano gratuito é a espera: a API hiberna quando fica sem uso, e a
+primeira visita pode levar até um minuto. Cada pergunta ao assistente registra no
+log a duração e os tokens somados, para trocar a estimativa por medição.
+
 ## Inteligência artificial no produto
 
 O assistente responde perguntas como *"tem alguém procurando tomate em
@@ -222,6 +255,12 @@ pergunta → modelo → pede uma ferramenta → servidor executa e valida → re
 O projeto foi construído com **Claude Code** como par de programação, seguindo
 uma metodologia que mantém a pessoa no controle e cada mudança verificável:
 
+| Quem | O quê |
+|---|---|
+| **Fabyola** | o problema e a conversa com os produtores, o escopo, as regras de negócio, as decisões, a revisão e o merge de cada PR |
+| **Claude Code** | par de programação: propõe e escreve código, testes e documentação a partir dessas decisões |
+| **Revisor automático** (Gemini, no CI) | comenta cada PR com a skill de regras de negócio; não edita nada |
+
 - **Contexto versionado:**
   - [`CLAUDE.md`](CLAUDE.md) guarda a especificação do produto, as regras de
     negócio e de segurança e o roadmap em etapas;
@@ -248,7 +287,10 @@ uma metodologia que mantém a pessoa no controle e cada mudança verificável:
   - exemplos: recurso alheio responde 404, link de senha usado não vale de
     novo, foto falsa é recusada.
 - **Servidor MCP próprio:** [`meu-mcp-server/`](meu-mcp-server/README.md)
-  expõe o cálculo de compatibilidade como ferramenta para agentes externos.
+  é um exercício à parte, feito para estudar o protocolo. Ele usa uma regra
+  simplificada (distância em km informada por quem chama e nome igual) e **não**
+  é a regra do produto, que pontua por cidade e UF em
+  [`matching.ts`](apps/api/src/domain/matching.ts).
 - **Decisões registradas** em ADRs ([`docs/adr/`](docs/adr)).
 
 ## Autora

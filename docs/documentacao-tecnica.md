@@ -262,7 +262,11 @@ migration corretiva.
   Brevo) e deixe `SMTP_HOST` vazio.
 - **Site:** Vercel, Root Directory `apps/web`, install
   `npm install --prefix ../.. --include=dev`, variável `VITE_API_URL` com a URL
-  da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`.
+  da API. `apps/web/vercel.json` reescreve todas as rotas para `index.html`
+  e define os cabeçalhos de segurança (CSP, `X-Frame-Options`,
+  `X-Content-Type-Options`, `Referrer-Policy`). A CSP libera só a API de
+  produção: se a URL da API mudar, atualize-a também ali e em `vite.config.ts`.
+  O `vite preview` usa os mesmos cabeçalhos, então os e2e acusam bloqueios.
 
 ## Produtos e categorias (Etapas 5 e 6)
 
@@ -764,6 +768,11 @@ use em conta real e não rode o seed num ambiente aberto ao público sem trocá-
   travar a PR. Teste local sem postar:
   `PR_NUMBER=1 REVIEW_DRY_RUN=1 node --env-file=.env scripts/review-pr.mjs`.
 - **Scan de segredos:** o job `segredos` do CI roda o gitleaks nos commits.
+- **Dependências:** o job `dependencias` falha com alerta alto ou crítico
+  (`npm audit`), e o Dependabot abre PRs semanais. O `overrides` do
+  `package.json` fixa versões corrigidas de `effect` e `mysql2`, que o CLI do
+  Prisma 7 ainda traz vulneráveis; remova-o ao migrar para uma versão do Prisma
+  que já as corrija.
 - **ADRs** em `docs/adr/`. A primeira registra o loop manual do agente e o
   matching determinístico.
 
@@ -780,8 +789,6 @@ npm run typecheck:api   # tsc --noEmit no backend
   e ainda não foi validado com usuários reais.
 - Notificações por e-mail (nova oferta, mudança de status) e administração
   ainda não foram implementadas.
-- `npm audit` aponta vulnerabilidades em ferramentas de desenvolvimento já
-  existentes (CLI do Prisma e `cross-spawn`); avaliar atualização antes do deploy.
 - O endpoint `/health` é uma verificação simples de disponibilidade do
   processo (ainda não verifica a conexão com o banco).
 

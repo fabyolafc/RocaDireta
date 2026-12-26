@@ -17,6 +17,7 @@ real) e, para regras que não aparecem na tela, os testes da API em
 | [perfil-conversas.md](perfil-conversas.md) | cidades por UF, edição da conta, quem vende e dúvida antes do pedido |
 | [navegacao.md](navegacao.md) | menu, página inicial e acessibilidade básica |
 | [assistente.md](assistente.md) | assistente de IA (consulta, nunca ação) |
+| [seguranca.md](seguranca.md) | cabeçalhos de segurança do site |
 
 Padrões EARS usados:
 
