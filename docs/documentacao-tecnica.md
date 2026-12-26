@@ -612,7 +612,8 @@ recarrega variáveis de ambiente.
   (`@anthropic-ai/sdk`). A chave fica só no backend. Recusa dos
   classificadores de segurança encerra com `RECUSA`; nos modelos que aceitam,
   o fallback do servidor (`fallbacks: "default"`) tenta outro modelo antes.
-- Prompt versionado em arquivo: `apps/api/prompts/assistente.v1.md`.
+- Prompt versionado em arquivo: `apps/api/prompts/assistente.v2.md` (a `v1`
+  fica no repositório como histórico).
   O modelo recebe só papel, cidade/UF e a data como contexto (sem nome,
   e-mail ou telefone).
 
@@ -626,8 +627,10 @@ recarrega variáveis de ambiente.
 | Preço | 10 / 0 | preço ≤ máximo; **sem máximo informado não pontua** |
 
 **Prompt injection:** textos de usuários (descrições, observações) chegam ao
-modelo só dentro de `tool_result`, cortados em 300 caracteres; o prompt
-manda tratá-los como dado. A defesa principal não depende do modelo: as
+modelo só dentro de `tool_result`, cortados em 300 caracteres e envolvidos em
+`<texto_de_usuario>…</texto_de_usuario>`; o prompt cita esse marcador e manda
+tratar o conteúdo como dado. Os sinais `<` e `>` do texto são trocados, então
+ele não consegue fechar o marcador. A defesa principal não depende do modelo: as
 ferramentas são só de leitura, o usuário vem do token, IDs inventados são
 descartados e contatos nunca passam pelas ferramentas.
 

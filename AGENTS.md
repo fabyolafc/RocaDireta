@@ -19,7 +19,7 @@ Entrega e Demo Day: **17/12/2026**, com escopo de MVP enxuto.
 | `apps/api` | Express 5 + TypeScript strict + Zod 4 + Prisma 7 (Postgres/Neon) |
 | `apps/api/src/{routes,services,repositories,schemas,domain}` | HTTP → regras de negócio → persistência; `domain/` tem funções puras |
 | `apps/api/src/ai` | agente: loop, ferramentas, porta do LLM, schemas da resposta |
-| `apps/api/prompts` | prompts versionados (`assistente.v1.md`) |
+| `apps/api/prompts` | prompts versionados (`assistente.v2.md` em uso) |
 | `apps/api/test`, `apps/api/evals` | testes (vitest, sem banco) e evals com o modelo real |
 | `apps/web` | React 19 + Vite + Tailwind v4 + react-router |
 | `prisma/` | schema e migrations versionadas |

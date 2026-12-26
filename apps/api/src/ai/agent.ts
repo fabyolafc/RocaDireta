@@ -181,69 +181,98 @@ export function createAssistant(deps: AssistantDeps) {
     }
   }
 
+  /** Tokens somados de todas as chamadas ao modelo numa pergunta. */
+  interface RunTotals {
+    chamadasAoModelo: number
+    tokensEntrada: number
+    tokensSaida: number
+  }
+
   return {
+    /** Responde e registra o total da execução (duração e tokens), mesmo se falhar. */
     async ask(auth: AuthContext, question: string): Promise<AssistantResult> {
       const requestId = randomUUID()
-      const seen = new Map<string, SeenEntity>()
-      const ctx: ToolContext = { auth, products: deps.products, demands: deps.demands, seen }
-      const used: string[] = []
-      const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: await contextText(auth) },
-            { type: 'text', text: question },
-          ],
-        },
-      ]
+      const started = Date.now()
+      const totals: RunTotals = { chamadasAoModelo: 0, tokensEntrada: 0, tokensSaida: 0 }
+      let encerramento: StopKind | 'ERRO' = 'ERRO'
+      try {
+        const result = await run(auth, question, requestId, totals)
+        encerramento = result.encerramento
+        return result
+      } finally {
+        log({ evento: 'ai.end', requestId, encerramento, duracaoMs: Date.now() - started, ...totals })
+      }
+    },
+  }
 
-      log({ evento: 'ai.start', requestId, prompt: deps.prompt.version, papel: auth.role })
+  async function run(
+    auth: AuthContext,
+    question: string,
+    requestId: string,
+    totals: RunTotals,
+  ): Promise<AssistantResult> {
+    const seen = new Map<string, SeenEntity>()
+    const ctx: ToolContext = { auth, products: deps.products, demands: deps.demands, seen }
+    const used: string[] = []
+    const messages: Anthropic.Beta.Messages.BetaMessageParam[] = [
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: await contextText(auth) },
+          { type: 'text', text: question },
+        ],
+      },
+    ]
 
-      for (let iteracao = 1; iteracao <= MAX_ITER; iteracao++) {
-        const turn = await deps.llm({
-          system: deps.prompt.text,
-          messages,
-          tools: definitions,
-          outputSchema: finalAnswerJsonSchema,
-        })
-        log({
-          evento: 'ai.turn',
-          requestId,
-          iteracao,
-          stopReason: turn.stopReason,
-          ferramentasPedidas: turn.toolCalls.map((c) => c.name),
-          tokensEntrada: turn.usage.inputTokens,
-          tokensSaida: turn.usage.outputTokens,
-        })
+    log({ evento: 'ai.start', requestId, prompt: deps.prompt.version, papel: auth.role })
 
-        if (turn.stopReason === 'refusal') return stopped('RECUSA', iteracao, used)
-        // Saída cortada: nunca executar ferramenta com entrada truncada.
-        if (turn.stopReason === 'max_tokens') return stopped('SAIDA_INVALIDA', iteracao, used)
+    for (let iteracao = 1; iteracao <= MAX_ITER; iteracao++) {
+      const turn = await deps.llm({
+        system: deps.prompt.text,
+        messages,
+        tools: definitions,
+        outputSchema: finalAnswerJsonSchema,
+      })
+      totals.chamadasAoModelo += 1
+      totals.tokensEntrada += turn.usage.inputTokens
+      totals.tokensSaida += turn.usage.outputTokens
+      log({
+        evento: 'ai.turn',
+        requestId,
+        iteracao,
+        stopReason: turn.stopReason,
+        ferramentasPedidas: turn.toolCalls.map((c) => c.name),
+        tokensEntrada: turn.usage.inputTokens,
+        tokensSaida: turn.usage.outputTokens,
+      })
 
-        if (turn.toolCalls.length === 0) {
-          const result = parseFinal(turn.text, seen)
-          if (!result) {
-            log({ evento: 'ai.invalid_output', requestId, iteracao })
-            return stopped('SAIDA_INVALIDA', iteracao, used)
-          }
-          if (result.descartados > 0) log({ evento: 'ai.items_dropped', requestId, quantidade: result.descartados })
-          return answered(iteracao, used, result.answer)
+      if (turn.stopReason === 'refusal') return stopped('RECUSA', iteracao, used)
+      // Saída cortada: nunca executar ferramenta com entrada truncada.
+      if (turn.stopReason === 'max_tokens') return stopped('SAIDA_INVALIDA', iteracao, used)
+
+      if (turn.toolCalls.length === 0) {
+        const result = parseFinal(turn.text, seen)
+        if (!result) {
+          log({ evento: 'ai.invalid_output', requestId, iteracao })
+          return stopped('SAIDA_INVALIDA', iteracao, used)
         }
-
-        messages.push({ role: 'assistant', content: turn.assistantContent })
-        const results = await Promise.all(
-          turn.toolCalls.map((call) => {
-            used.push(call.name)
-            return runTool(call, ctx, { requestId, iteracao })
-          }),
-        )
-        // Todos os resultados do turno numa única mensagem.
-        messages.push({ role: 'user', content: results })
+        if (result.descartados > 0) log({ evento: 'ai.items_dropped', requestId, quantidade: result.descartados })
+        return answered(iteracao, used, result.answer)
       }
 
-      log({ evento: 'ai.max_iter', requestId, maxIter: MAX_ITER })
-      return stopped('LIMITE_ITERACOES', MAX_ITER, used)
-    },
+      messages.push({ role: 'assistant', content: turn.assistantContent })
+      const results = await Promise.all(
+        turn.toolCalls.map((call) => {
+          used.push(call.name)
+          return runTool(call, ctx, { requestId, iteracao })
+        }),
+      )
+      // Todos os resultados do turno numa única mensagem.
+      messages.push({ role: 'user', content: results })
+    }
+
+    log({ evento: 'ai.max_iter', requestId, maxIter: MAX_ITER })
+    return stopped('LIMITE_ITERACOES', MAX_ITER, used)
   }
 }
 
