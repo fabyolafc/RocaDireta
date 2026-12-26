@@ -25,7 +25,21 @@ export const productService = {
 
   get: (id: string) => httpClient.get<{ product: Product }>(`/products/${encodeURIComponent(id)}`),
 
-  mine: (page = 1) => httpClient.get<Page<Product>>(`/products/mine${toQuery({ page, pageSize: 50 })}`),
+  mine: (page: number) => httpClient.get<Page<Product>>(`/products/mine${toQuery({ page })}`),
+
+  /** Todos os produtos ativos de quem está logado, para escolher num formulário. */
+  async mineActive(): Promise<Product[]> {
+    const active: Product[] = []
+    let page = 1
+    let totalPages = 1
+    do {
+      const result = await httpClient.get<Page<Product>>(`/products/mine${toQuery({ page, pageSize: 50 })}`)
+      active.push(...result.items.filter((p) => p.status === 'ACTIVE'))
+      totalPages = result.totalPages
+      page += 1
+    } while (page <= totalPages)
+    return active
+  },
 
   create: (payload: ProductPayload) => httpClient.post<{ product: Product }>('/products', payload),
 

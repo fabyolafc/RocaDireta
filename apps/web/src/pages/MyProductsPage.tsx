@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { Pagination } from '../components/Pagination'
 import { ProductPhoto } from '../components/ProductPhoto'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button } from '../components/ui'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
 import { productService } from '../services/productService'
@@ -13,17 +14,26 @@ import { formatPricePerUnit, formatQuantity } from '../utils/format'
 
 export function MyProductsPage() {
   usePageTitle('Meus produtos')
-  const { state, reload } = useAsync(() => productService.mine(), 'mine')
+  const { state, reload, goToPage } = usePagedList(productService.mine, 'mine')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function toggleStatus(product: Product) {
     setBusyId(product.id)
     setActionError(null)
+    setNotice(null)
+    const activate = product.status !== 'ACTIVE'
     try {
       await productService.update(product.id, {
-        status: product.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE',
+        status: activate ? 'ACTIVE' : 'INACTIVE',
       })
+      // A lista mostra os ativos primeiro: o produto pode ter mudado de página.
+      setNotice(
+        activate
+          ? `“${product.name}” foi reativado e está no início da lista.`
+          : `“${product.name}” foi desativado. Os desativados ficam depois dos ativos.`,
+      )
       reload()
     } catch (err) {
       setActionError(err instanceof ApiError ? err.message : 'Não foi possível alterar o produto.')
@@ -45,6 +55,7 @@ export function MyProductsPage() {
       </div>
 
       {actionError && <Alert tone="error">{actionError}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
       {state.status === 'loading' && <LoadingView />}
       {state.status === 'error' && <ErrorView message={state.error.message} onRetry={reload} />}
       {state.status === 'success' && state.data.items.length === 0 && (
@@ -111,6 +122,7 @@ export function MyProductsPage() {
           })}
         </ul>
       )}
+      {state.status === 'success' && <Pagination data={state.data} onChange={goToPage} />}
     </div>
   )
 }

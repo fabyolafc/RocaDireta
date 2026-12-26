@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { FavoriteButton } from '../components/FavoriteButton'
+import { Pagination } from '../components/Pagination'
 import { ProductCard } from '../components/ProductCard'
 import { ReviewItem } from '../components/ReviewList'
 import { RatingSummaryText } from '../components/Stars'
@@ -9,6 +10,7 @@ import { EmptyView, ErrorView, LoadingView, ProductGridSkeleton } from '../compo
 import { Button, Card } from '../components/ui'
 import { UserAvatar } from '../components/UserAvatar'
 import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { productService } from '../services/productService'
 import { reputationService } from '../services/reputationService'
@@ -75,13 +77,14 @@ export function ProducerPage() {
 }
 
 function ProducerProducts({ producerId }: { producerId: string }) {
-  const { state, reload } = useAsync(
-    () => productService.search({ producerId, pageSize: 24 }),
+  const { state, reload, goToPage } = usePagedList(
+    (page) => productService.search({ producerId, page }),
     `producer-products:${producerId}`,
+    'produtos-produtor',
   )
   return (
     <section aria-labelledby="produtos-produtor">
-      <h2 id="produtos-produtor" className="mb-4 font-display text-2xl text-stone-900">
+      <h2 id="produtos-produtor" tabIndex={-1} className="mb-4 scroll-mt-24 outline-none font-display text-2xl text-stone-900">
         Produtos disponíveis
       </h2>
       {state.status === 'loading' && <ProductGridSkeleton count={4} />}
@@ -95,6 +98,11 @@ function ProducerProducts({ producerId }: { producerId: string }) {
             <ProductCard key={product.id} product={product} />
           ))}
         </ul>
+      )}
+      {state.status === 'success' && (
+        <div className="mt-6">
+          <Pagination data={state.data} onChange={goToPage} />
+        </div>
       )}
     </section>
   )

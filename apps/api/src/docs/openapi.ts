@@ -539,7 +539,7 @@ export function buildOpenApiSpec() {
       },
 
       '/conversations': {
-        get: op({ tag: 'Conversas', summary: 'Conversas da conta logada', auth: true, responses: ok('`{ items }`') }),
+        get: op({ tag: 'Conversas', summary: 'Conversas da conta logada', auth: true, parameters: queryParams(paginationSchema), responses: ok('Página de conversas.') }),
         post: op({
           tag: 'Conversas',
           summary: 'Abre (ou retoma) a conversa sobre um produto (comprador)',

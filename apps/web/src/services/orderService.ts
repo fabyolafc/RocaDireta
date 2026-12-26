@@ -7,8 +7,7 @@ const enc = encodeURIComponent
 export const orderService = {
   create: (payload: CreateOrderPayload) => httpClient.post<{ order: OrderDetail }>('/orders', payload),
 
-  list: (status?: OrderStatus) =>
-    httpClient.get<Page<OrderListItem>>(`/orders?pageSize=50${status ? `&status=${enc(status)}` : ''}`),
+  list: (page: number) => httpClient.get<Page<OrderListItem>>(`/orders?page=${page}`),
 
   /** Pedido gerado por uma oferta, se já existir. */
   byInterest: (interestId: string) => httpClient.get<Page<OrderListItem>>(`/orders?interestId=${enc(interestId)}`),

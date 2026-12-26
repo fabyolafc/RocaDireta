@@ -17,7 +17,7 @@ export const demandService = {
   search: (params: { q?: string; state?: string; categoryId?: string; page?: number; pageSize?: number }) =>
     httpClient.get<Page<Demand>>(`/demands${toQuery(params)}`),
 
-  mine: () => httpClient.get<Page<Demand>>('/demands/mine?pageSize=50'),
+  mine: (page: number) => httpClient.get<Page<Demand>>(`/demands/mine?page=${page}`),
 
   get: (id: string) => httpClient.get<DemandDetail>(`/demands/${enc(id)}`),
 
@@ -30,7 +30,8 @@ export const demandService = {
   offer: (demandId: string, payload: OfferPayload) =>
     httpClient.post<{ interest: Interest }>(`/demands/${enc(demandId)}/interests`, payload),
 
-  myOffers: () => httpClient.get<Page<Interest & { demand: Demand }>>('/interests/mine?pageSize=50'),
+  myOffers: (page: number) =>
+    httpClient.get<Page<Interest & { demand: Demand }>>(`/interests/mine?page=${page}`),
 
   editOffer: (id: string, payload: Pick<OfferPayload, 'quantityOffered' | 'priceOffered'> & { message?: string | null }) =>
     httpClient.patch<{ interest: Interest }>(`/interests/${enc(id)}`, payload),

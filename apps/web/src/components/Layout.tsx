@@ -50,7 +50,7 @@ function Badge({ count }: { count: number }) {
 }
 
 const desktopLink = ({ isActive }: { isActive: boolean }) =>
-  `relative flex items-center rounded-lg border-2 px-3.5 py-1.5 text-sm font-bold transition ${
+  `relative flex shrink-0 items-center whitespace-nowrap rounded-lg border-2 px-2.5 py-1.5 text-sm font-bold transition ${
     isActive ? 'border-transparent bg-amber-300 text-ink shadow-feira-sm' : 'border-transparent text-stone-700 hover:border-ink/10 hover:bg-white'
   }`
 
@@ -145,7 +145,7 @@ function AccountMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
   }, [open])
 
   return (
-    <div ref={rootRef} className="relative">
+    <div ref={rootRef} className="relative min-w-0">
       <button
         ref={buttonRef}
         type="button"
@@ -153,7 +153,7 @@ function AccountMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
         aria-controls={panelId}
         aria-label={`${user.name}, menu da conta`}
         onClick={() => setOpen((value) => !value)}
-        className={`flex max-w-56 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 ${
+        className={`flex w-full max-w-56 items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-800 ${
           open ? 'bg-brand-50 text-brand-900 ring-1 ring-brand-200' : 'text-stone-800 hover:bg-stone-100'
         }`}
       >
@@ -217,6 +217,9 @@ export function Layout() {
   const unread = useUnreadMessages(status === 'authenticated')
   const signedIn = status === 'authenticated' && user ? user : null
   const items = navItems(signedIn, unread)
+  // Com sessão há mais links e o nome da conta: o menu completo só cabe em telas maiores.
+  const wideOnly = signedIn ? 'hidden xl:flex' : 'hidden lg:flex'
+  const compactOnly = signedIn ? 'xl:hidden' : 'lg:hidden'
   const { pathname } = useLocation()
   const contentRef = useRef<HTMLElement>(null)
   useScrollToTopOnNavigate(contentRef)
@@ -257,12 +260,14 @@ export function Layout() {
         }`}
       >
         <div aria-hidden="true" className="h-1.5 bg-brand-800" />
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div
+          className={`mx-auto flex items-center justify-between gap-2 px-4 py-3 sm:gap-3 ${signedIn ? 'max-w-7xl' : 'max-w-6xl'}`}
+        >
           <Link to="/" aria-label="RoçaDireta, página inicial" className="shrink-0 rounded-lg transition hover:opacity-80">
             <Logo />
           </Link>
 
-          <nav aria-label="Principal" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label="Principal" className={`shrink-0 items-center gap-1 ${wideOnly}`}>
             {items.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === '/'} className={desktopLink}>
                 {item.label}
@@ -271,7 +276,7 @@ export function Layout() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className={`min-w-0 items-center gap-2 ${wideOnly}`}>
             {signedIn ? (
               <>
                 <AccountMenu user={signedIn} onLogout={logout} key={pathname} />
@@ -296,7 +301,7 @@ export function Layout() {
             onClick={() => setMenuOpenAt(menuOpen ? null : pathname)}
             aria-expanded={menuOpen}
             aria-controls="menu-celular"
-            className={`relative flex h-11 items-center gap-2 rounded-lg border border-ink/10 px-4 text-sm font-bold shadow-feira-sm transition lg:hidden ${
+            className={`relative flex h-11 items-center gap-2 rounded-lg border border-ink/10 px-3 text-sm font-bold shadow-feira-sm transition sm:px-4 ${compactOnly} ${
               menuOpen ? 'bg-brand-800 text-white' : 'bg-white text-stone-900'
             }`}
           >
@@ -314,7 +319,7 @@ export function Layout() {
           <nav
             id="menu-celular"
             aria-label="Menu"
-            className="animate-fade-up border-t border-ink/10 bg-cream px-4 pb-5 pt-3 lg:hidden"
+            className={`animate-fade-up border-t border-ink/10 bg-cream px-4 pb-5 pt-3 ${compactOnly}`}
           >
             {signedIn && (
               <div className="mb-3 flex items-center gap-3 rounded-2xl bg-cream p-3">

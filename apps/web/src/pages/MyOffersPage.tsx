@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
 
 import { ContactCard } from '../components/ContactCard'
+import { Pagination } from '../components/Pagination'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { demandService } from '../services/demandService'
 import { INTEREST_STATUS_LABELS } from '../types/demand'
@@ -10,7 +11,7 @@ import { formatDate, formatPricePerUnit, formatQuantity } from '../utils/format'
 
 export function MyOffersPage() {
   usePageTitle('Minhas ofertas')
-  const { state, reload } = useAsync(() => demandService.myOffers(), 'my-offers')
+  const { state, reload, goToPage } = usePagedList(demandService.myOffers, 'my-offers')
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,6 +63,7 @@ export function MyOffersPage() {
           ))}
         </ul>
       )}
+      {state.status === 'success' && <Pagination data={state.data} onChange={goToPage} />}
     </div>
   )
 }

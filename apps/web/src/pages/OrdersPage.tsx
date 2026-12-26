@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
 
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
+import { Pagination } from '../components/Pagination'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { useAuth } from '../contexts/authContext'
-import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { orderService } from '../services/orderService'
 import { DELIVERY_LABELS } from '../types/order'
@@ -11,7 +12,7 @@ import { formatPrice, formatQuantity } from '../utils/format'
 
 export function OrdersPage() {
   const { user } = useAuth()
-  const { state, reload } = useAsync(() => orderService.list(), 'orders')
+  const { state, reload, goToPage } = usePagedList(orderService.list, 'orders')
   const isProducer = user?.role === 'PRODUCER'
   const title = isProducer ? 'Pedidos recebidos' : 'Meus pedidos'
   usePageTitle(title)
@@ -58,10 +59,10 @@ export function OrdersPage() {
                         {isProducer ? 'Comprador' : 'Produtor'}: {other} · {DELIVERY_LABELS[order.deliveryMethod]}
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 sm:flex-col sm:items-end">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:shrink-0 sm:flex-col sm:items-end">
+                      <div className="flex flex-wrap items-center gap-2">
                         {order.unreadMessages > 0 && (
-                          <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
+                          <span className="whitespace-nowrap rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
                             {order.unreadMessages} {order.unreadMessages === 1 ? 'mensagem nova' : 'mensagens novas'}
                           </span>
                         )}
@@ -75,6 +76,7 @@ export function OrdersPage() {
             })}
           </ul>
         ))}
+      {state.status === 'success' && <Pagination data={state.data} onChange={goToPage} />}
     </div>
   )
 }

@@ -70,7 +70,7 @@ function Steps({ title, steps, tone }: { title: string; steps: readonly (readonl
 
 function SectionHeader({ id, title, subtitle, link }: { id: string; title: string; subtitle?: string; link?: { to: string; label: string } }) {
   return (
-    <div className="flex items-end justify-between gap-4">
+    <div className="flex flex-wrap items-end justify-between gap-4 sm:flex-nowrap">
       <div>
         <h2 id={id} className="text-3xl text-stone-900 sm:text-4xl">
           {title}

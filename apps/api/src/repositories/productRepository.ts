@@ -275,7 +275,7 @@ export function createPrismaProductRepository(prisma: PrismaClient): ProductRepo
         prisma.product.findMany({
           where,
           include: productInclude,
-          orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }],
+          orderBy: [{ status: 'asc' }, { updatedAt: 'desc' }, { id: 'asc' }],
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),

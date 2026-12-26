@@ -3,10 +3,12 @@ import { useSearchParams } from 'react-router'
 
 import { SelectField, TextField } from '../components/FormField'
 import { LocationFields } from '../components/LocationFields'
+import { Pagination } from '../components/Pagination'
 import { ProductCard } from '../components/ProductCard'
 import { EmptyView, ErrorView, ProductGridSkeleton } from '../components/StateViews'
 import { Button } from '../components/ui'
 import { useAsync } from '../hooks/useAsync'
+import { usePagedList } from '../hooks/usePagedList'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { productService } from '../services/productService'
 import { isProductSort, type ProductSort } from '../types/product'
@@ -30,13 +32,12 @@ export function CatalogPage() {
     city: params.get('city') ?? '',
     delivery: params.get('delivery') === 'true',
     sort: isProductSort(sortParam) ? sortParam : 'recent',
-    page: Math.max(1, Number(params.get('page')) || 1),
   }
   const [query, setQuery] = useState(filters.q)
 
   const categories = useAsync(() => productService.categories(), 'categories')
-  const { state, reload } = useAsync(
-    () =>
+  const { state, reload, goToPage } = usePagedList(
+    (page) =>
       productService.search({
         q: filters.q || undefined,
         categoryId: filters.categoryId || undefined,
@@ -44,7 +45,7 @@ export function CatalogPage() {
         city: (filters.state && filters.city) || undefined,
         delivery: filters.delivery || undefined,
         sort: filters.sort,
-        page: filters.page,
+        page,
       }),
     params.toString(),
   )
@@ -66,13 +67,6 @@ export function CatalogPage() {
     else next.delete('city')
     next.delete('page')
     setParams(next)
-  }
-
-  function goToPage(page: number) {
-    const next = new URLSearchParams(params)
-    next.set('page', String(page))
-    setParams(next)
-    window.scrollTo({ top: 0 })
   }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -211,27 +205,7 @@ export function CatalogPage() {
               <ProductCard key={product.id} product={product} />
             ))}
           </ul>
-          {state.data.totalPages > 1 && (
-            <nav aria-label="Paginação" className="flex items-center justify-center gap-3">
-              <Button
-                variant="secondary"
-                disabled={state.data.page <= 1}
-                onClick={() => goToPage(state.data.page - 1)}
-              >
-                Anterior
-              </Button>
-              <span className="text-sm text-stone-700">
-                Página {state.data.page} de {state.data.totalPages}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={state.data.page >= state.data.totalPages}
-                onClick={() => goToPage(state.data.page + 1)}
-              >
-                Próxima
-              </Button>
-            </nav>
-          )}
+          <Pagination data={state.data} onChange={goToPage} />
         </>
       )}
     </div>
