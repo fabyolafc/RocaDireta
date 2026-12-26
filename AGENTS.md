@@ -32,6 +32,7 @@ Entrega e Demo Day: **17/12/2026**, com escopo de MVP enxuto.
 npm run dev:api / npm run dev:web
 npm run verify          # lint + typecheck de API e web (o mesmo do pre-commit)
 npm run test:api        # testes da API, sem banco e sem rede
+npm run test:db         # pedidos e demandas num PostgreSQL local (TEST_DATABASE_URL; ver docs)
 npm run evals:api       # evals do assistente com o modelo real (custa tokens; precisa de AI_* no .env)
 npm run build:api && npm run build:web
 npm run db:validate / npm run db:generate

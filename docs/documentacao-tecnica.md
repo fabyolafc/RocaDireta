@@ -683,6 +683,7 @@ variáveis do repositório `AI_PROVIDER=anthropic` e `AI_MODEL`.
 
 ```bash
 npm run test:api        # vitest + supertest (não acessa o banco: repositórios em memória)
+npm run test:db         # pedidos e demandas com o Prisma num PostgreSQL de verdade
 npm run test:e2e        # Playwright no Chrome: interface + API reais, dados em memória
 npm run typecheck:api
 npm run lint:web
@@ -693,6 +694,19 @@ O workflow `.github/workflows/ci.yml` roda em todo pull request e em push na
 `main`: valida o schema Prisma, typecheck, testes e build da API, lint e build do
 frontend, os testes do servidor MCP e, num job separado, os evals do
 assistente com o modelo real (exige o segredo `AI_API_KEY`) e os testes e2e.
+
+O job **banco** sobe um PostgreSQL descartável, aplica as migrations do zero e
+roda `test:db` (`apps/api/test/db/`): aceites simultâneos, baixa e devolução de
+estoque e busca por cidade, com os mesmos repositórios Prisma de produção.
+
+Para rodar `test:db` na sua máquina, crie um banco local vazio (só `localhost` é
+aceito, para nunca gravar no Neon). No Git Bash:
+
+```bash
+export DATABASE_URL=postgresql://USUARIO:SENHA@localhost:5432/rocadireta_test
+export TEST_DATABASE_URL=$DATABASE_URL
+npx prisma migrate deploy && npm run test:db
+```
 
 ### Especificações e testes ponta a ponta
 
