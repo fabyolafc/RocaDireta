@@ -309,6 +309,11 @@ function ProductForm({ product, initial }: { product?: Product; initial: FormSta
                 ))}
               </SelectField>
             </div>
+            {form.unit === 'HAND' && (
+              <p role="status" className="text-sm text-stone-600">
+                O tamanho da penca varia: informe na descrição o peso ou o número aproximado de bananas.
+              </p>
+            )}
 
             <TextField
               label={`Quantidade disponível (em ${UNIT_LABELS[form.unit].many})`}

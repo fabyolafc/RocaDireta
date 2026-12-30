@@ -58,6 +58,18 @@ describe('GET /categories', () => {
 })
 
 describe('POST /products', () => {
+  it('aceita banana vendida por penca e recusa unidade fora da lista', async () => {
+    const { createProduct, producerToken } = await setup()
+    const banana = { ...validProduct, name: 'Banana prata', categoryId: CATEGORIES.fruits.id }
+
+    const accepted = await createProduct(producerToken, { ...banana, unit: 'HAND' })
+    const rejected = await createProduct(producerToken, { ...banana, unit: 'PENCA' })
+
+    expect(accepted.status).toBe(201)
+    expect(accepted.body.product).toMatchObject({ name: 'Banana prata', unit: 'HAND' })
+    expect(rejected.status).toBe(400)
+  })
+
   it('produtor cria produto; dono vem do token e preço é normalizado', async () => {
     const { createProduct, producerToken, users } = await setup()
 

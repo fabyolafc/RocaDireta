@@ -287,6 +287,10 @@ O que não se encaixa vai para **"Outros"** (migration `20261211210000_category_
 que aparece sempre por último na lista e **não conta como "mesma categoria" no
 matching** (`domain/categories.ts`). Nova categoria entra por migration nova.
 
+**Unidade "penca"** (`HAND`, migration `20261230120000_unit_penca`, só adiciona o
+valor ao enum): para banana. Não há conversão entre unidades; como o tamanho da
+penca varia, o formulário pede o peso ou o número de bananas na descrição.
+
 **Origem animal e inspeção sanitária** (migration
 `20261223140000_meat_category_inspection`, que também cria **"Carnes e aves"** e
 **"Peixes"**): no Brasil, carnes, pescados, laticínios, ovos e mel só podem ser vendidos com registro em
