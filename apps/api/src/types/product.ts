@@ -1,7 +1,7 @@
 // Tipos de domínio de produtos e categorias. Valores decimais trafegam como
 // string ("12.50") para nunca passarem por ponto flutuante.
 
-export const UNITS = ['KG', 'G', 'UNIT', 'DOZEN', 'BUNCH', 'BOX', 'SACK', 'LITER'] as const
+export const UNITS = ['KG', 'G', 'UNIT', 'DOZEN', 'BUNCH', 'HAND', 'BOX', 'SACK', 'LITER'] as const
 export type Unit = (typeof UNITS)[number]
 
 export const PRODUCT_STATUSES = ['ACTIVE', 'INACTIVE'] as const

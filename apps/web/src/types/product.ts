@@ -1,4 +1,4 @@
-export type Unit = 'KG' | 'G' | 'UNIT' | 'DOZEN' | 'BUNCH' | 'BOX' | 'SACK' | 'LITER'
+export type Unit = 'KG' | 'G' | 'UNIT' | 'DOZEN' | 'BUNCH' | 'HAND' | 'BOX' | 'SACK' | 'LITER'
 export type ProductStatus = 'ACTIVE' | 'INACTIVE'
 export type ProductSort = 'recent' | 'price_asc' | 'price_desc'
 
@@ -99,12 +99,13 @@ export const UNIT_LABELS: Record<Unit, { one: string; many: string }> = {
   UNIT: { one: 'unidade', many: 'unidades' },
   DOZEN: { one: 'dúzia', many: 'dúzias' },
   BUNCH: { one: 'maço', many: 'maços' },
+  HAND: { one: 'penca', many: 'pencas' },
   BOX: { one: 'caixa', many: 'caixas' },
   SACK: { one: 'saca', many: 'sacas' },
   LITER: { one: 'litro', many: 'litros' },
 }
 
-export const UNITS: Unit[] = ['KG', 'G', 'UNIT', 'DOZEN', 'BUNCH', 'BOX', 'SACK', 'LITER']
+export const UNITS: Unit[] = ['KG', 'G', 'UNIT', 'DOZEN', 'BUNCH', 'HAND', 'BOX', 'SACK', 'LITER']
 
 export function isUnit(value: string): value is Unit {
   return (UNITS as string[]).includes(value)

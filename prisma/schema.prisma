@@ -36,6 +36,7 @@ enum Unit {
   UNIT // unidade
   DOZEN // dúzia
   BUNCH // maço
+  HAND // penca (banana)
   BOX // caixa
   SACK // saca
   LITER
