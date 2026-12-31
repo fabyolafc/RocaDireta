@@ -3,7 +3,7 @@
  * TERMS_VERSION precisa ser igual a CURRENT_TERMS_VERSION da API
  * (apps/api/src/domain/legal.ts): é a versão gravada no aceite do cadastro.
  */
-export const TERMS_VERSION = '2026-12-23'
+export const TERMS_VERSION = '2026-12-30'
 
 /** Responsável (controladora) pelos dados pessoais. */
 export const CONTROLLER_NAME = 'Fabyola Campos'

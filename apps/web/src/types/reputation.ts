@@ -15,7 +15,9 @@ export interface Review {
 
 /** Avaliações de um pedido do ponto de vista de quem participa dele. */
 export interface OrderReviews {
+  /** Feita por mim (comprador). */
   mine: Review | null
+  /** Recebida por mim (produtor). */
   theirs: Review | null
   canReview: boolean
 }

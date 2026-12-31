@@ -47,6 +47,20 @@ export function createInMemoryReviewRepository(users: { all(): UserWithPassword[
       return record
     },
 
+    async update(orderId, reviewerId, { rating, comment }) {
+      const review = reviews.find((r) => r.orderId === orderId && r.reviewerId === reviewerId)
+      if (!review) return false
+      Object.assign(review, { rating, comment })
+      return true
+    },
+
+    async remove(orderId, reviewerId) {
+      const i = reviews.findIndex((r) => r.orderId === orderId && r.reviewerId === reviewerId)
+      if (i === -1) return false
+      reviews.splice(i, 1)
+      return true
+    },
+
     async listForOrder(orderId) {
       return reviews.filter((r) => r.orderId === orderId)
     },

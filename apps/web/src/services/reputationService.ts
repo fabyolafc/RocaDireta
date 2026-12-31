@@ -15,6 +15,11 @@ export const reputationService = {
   review: (orderId: string, payload: ReviewPayload) =>
     httpClient.post<{ reviews: OrderReviews }>(`/orders/${enc(orderId)}/reviews`, payload),
 
+  updateReview: (orderId: string, payload: ReviewPayload) =>
+    httpClient.put<{ reviews: OrderReviews }>(`/orders/${enc(orderId)}/reviews`, payload),
+
+  removeReview: (orderId: string) => httpClient.delete<{ reviews: OrderReviews }>(`/orders/${enc(orderId)}/reviews`),
+
   favorites: (page: number) => httpClient.get<Page<Producer>>(`/favorites?page=${page}`),
 
   addFavorite: (producerId: string) => httpClient.post<null>(`/favorites/${enc(producerId)}`, {}),

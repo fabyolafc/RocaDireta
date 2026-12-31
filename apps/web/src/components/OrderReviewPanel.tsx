@@ -3,16 +3,37 @@ import { useState, type FormEvent } from 'react'
 import { useAsync } from '../hooks/useAsync'
 import { ApiError } from '../services/httpClient'
 import { reputationService } from '../services/reputationService'
-import type { OrderReviews } from '../types/reputation'
+import type { OrderReviews, Review } from '../types/reputation'
 import { ReviewItem } from './ReviewList'
 import { StarInput } from './Stars'
 import { ErrorView, LoadingView } from './StateViews'
 import { Alert, Button } from './ui'
 
-/** Avaliação depois do pedido concluído: cada parte avalia a outra uma vez. */
+/** Avaliação depois do pedido concluído: o comprador avalia o produtor e pode editar ou excluir. */
 export function OrderReviewPanel({ orderId, otherLabel }: { orderId: string; otherLabel: string }) {
   const { state, reload } = useAsync(() => reputationService.orderReviews(orderId), orderId)
   const [saved, setSaved] = useState<OrderReviews | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+
+  function save(reviews: OrderReviews) {
+    setSaved(reviews)
+    setEditing(false)
+  }
+
+  async function remove() {
+    if (!window.confirm('Excluir sua avaliação? A nota deixa de contar para o produtor.')) return
+    setRemoveError(null)
+    setRemoving(true)
+    try {
+      save((await reputationService.removeReview(orderId)).reviews)
+    } catch (err) {
+      setRemoveError(err instanceof ApiError ? err.message : 'Não foi possível excluir a avaliação.')
+    } finally {
+      setRemoving(false)
+    }
+  }
 
   const body = () => {
     if (state.status === 'loading') return <LoadingView label="Carregando avaliações…" />
@@ -20,11 +41,41 @@ export function OrderReviewPanel({ orderId, otherLabel }: { orderId: string; oth
     const reviews = saved ?? state.data.reviews
     return (
       <div className="flex flex-col gap-4">
-        {reviews.canReview && <ReviewForm orderId={orderId} otherLabel={otherLabel} onSaved={setSaved} />}
-        {reviews.mine && (
+        {reviews.canReview && <ReviewForm orderId={orderId} otherLabel={otherLabel} onSaved={save} />}
+        {reviews.mine && editing && (
+          <ReviewForm
+            orderId={orderId}
+            otherLabel={otherLabel}
+            initial={reviews.mine}
+            onSaved={save}
+            onCancel={() => setEditing(false)}
+          />
+        )}
+        {reviews.mine && !editing && (
           <div>
             <h3 className="mb-1 text-sm font-semibold text-stone-600">Sua avaliação de {otherLabel}</h3>
             <ReviewItem review={reviews.mine} author="Você" />
+            {removeError && (
+              <div className="mt-3">
+                <Alert tone="error">{removeError}</Alert>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={removing}
+                onClick={() => {
+                  setRemoveError(null)
+                  setEditing(true)
+                }}
+              >
+                Editar avaliação
+              </Button>
+              <Button type="button" variant="secondary" loading={removing} onClick={() => void remove()}>
+                Excluir avaliação
+              </Button>
+            </div>
           </div>
         )}
         {reviews.theirs && (
@@ -34,7 +85,7 @@ export function OrderReviewPanel({ orderId, otherLabel }: { orderId: string; oth
           </div>
         )}
         {!reviews.canReview && !reviews.mine && !reviews.theirs && (
-          <p className="text-sm text-stone-600">Nenhuma avaliação neste pedido.</p>
+          <p className="text-sm text-stone-600">O comprador ainda não avaliou este pedido.</p>
         )}
       </div>
     )
@@ -53,14 +104,19 @@ export function OrderReviewPanel({ orderId, otherLabel }: { orderId: string; oth
 function ReviewForm({
   orderId,
   otherLabel,
+  initial,
   onSaved,
+  onCancel,
 }: {
   orderId: string
   otherLabel: string
+  /** Avaliação que está sendo editada; sem ela, o formulário cria uma nova. */
+  initial?: Review
   onSaved: (reviews: OrderReviews) => void
+  onCancel?: () => void
 }) {
-  const [rating, setRating] = useState(0)
-  const [comment, setComment] = useState('')
+  const [rating, setRating] = useState(initial?.rating ?? 0)
+  const [comment, setComment] = useState(initial?.comment ?? '')
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [ratingError, setRatingError] = useState<string | undefined>()
@@ -75,13 +131,13 @@ function ReviewForm({
     setError(null)
     setSending(true)
     try {
-      const { reviews } = await reputationService.review(orderId, {
-        rating,
-        ...(comment.trim() ? { comment: comment.trim() } : {}),
-      })
+      const payload = { rating, ...(comment.trim() ? { comment: comment.trim() } : {}) }
+      const { reviews } = initial
+        ? await reputationService.updateReview(orderId, payload)
+        : await reputationService.review(orderId, payload)
       onSaved(reviews)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Não foi possível enviar a avaliação.')
+      setError(err instanceof ApiError ? err.message : 'Não foi possível salvar a avaliação.')
       setSending(false)
     }
   }
@@ -106,10 +162,15 @@ function ReviewForm({
         />
         <p className="mt-1 text-xs text-stone-500">{comment.length}/1000</p>
       </div>
-      <div>
+      <div className="flex flex-wrap gap-2">
         <Button type="submit" loading={sending}>
-          Enviar avaliação
+          {initial ? 'Salvar alterações' : 'Enviar avaliação'}
         </Button>
+        {onCancel && (
+          <Button type="button" variant="secondary" disabled={sending} onClick={onCancel}>
+            Cancelar
+          </Button>
+        )}
       </div>
     </form>
   )

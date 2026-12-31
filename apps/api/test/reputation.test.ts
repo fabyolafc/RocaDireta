@@ -2,7 +2,7 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 
 import { REVIEW_ALREADY_EXISTS } from '../src/repositories/reviewRepository.js'
-import { REVIEW_ONLY_COMPLETED } from '../src/services/reviewService.js'
+import { REVIEW_NOT_FOUND, REVIEW_ONLY_BUYER, REVIEW_ONLY_COMPLETED } from '../src/services/reviewService.js'
 import { buildTestApp, CATEGORIES, validBuyer, validProducer } from './helpers.js'
 
 const validProduct = {
@@ -52,11 +52,18 @@ async function setup() {
   const reviewsOf = (orderId: string, token: string) =>
     request(ctx.app).get(`/orders/${orderId}/reviews`).set(as(token))
 
-  return { ...ctx, buyer, otherBuyer, producer, as, product, orderUntil, review, reviewsOf }
+  const editReview = (orderId: string, token: string, body: object) =>
+    request(ctx.app).put(`/orders/${orderId}/reviews`).set(as(token)).send(body)
+  const removeReview = (orderId: string, token: string) =>
+    request(ctx.app).delete(`/orders/${orderId}/reviews`).set(as(token))
+  const ratingOf = async (producerId: string) =>
+    (await request(ctx.app).get(`/producers/${producerId}`)).body.producer.rating
+
+  return { ...ctx, buyer, otherBuyer, producer, as, product, orderUntil, review, reviewsOf, editReview, removeReview, ratingOf }
 }
 
 describe('avaliações de pedido', () => {
-  it('cada parte avalia a outra depois da conclusão', async () => {
+  it('o comprador avalia o produtor depois da conclusão, e o produtor vê a nota', async () => {
     const { orderUntil, review, reviewsOf, buyer, producer, reviews } = await setup()
     const id = await orderUntil('COMPLETED')
 
@@ -71,10 +78,85 @@ describe('avaliações de pedido', () => {
     // A resposta não expõe ids de usuário.
     expect(JSON.stringify(res.body)).not.toContain(producer.id)
 
-    expect((await review(id, producer.token, { rating: 4 })).status).toBe(201)
     const forProducer = (await reviewsOf(id, producer.token)).body.reviews
-    expect(forProducer.mine).toMatchObject({ rating: 4, comment: null })
-    expect(forProducer.theirs).toMatchObject({ rating: 5 })
+    expect(forProducer).toMatchObject({ mine: null, theirs: { rating: 5 }, canReview: false })
+  })
+
+  it('o produtor não avalia o comprador (403)', async () => {
+    const { orderUntil, review, reviewsOf, producer, reviews } = await setup()
+    const id = await orderUntil('COMPLETED')
+
+    expect((await reviewsOf(id, producer.token)).body.reviews.canReview).toBe(false)
+    const res = await review(id, producer.token, { rating: 4 })
+    expect(res.status).toBe(403)
+    expect(res.body.error.message).toBe(REVIEW_ONLY_BUYER)
+    expect(reviews.all()).toHaveLength(0)
+  })
+
+  it('avaliação antiga feita pelo produtor não aparece no pedido nem impede a do comprador', async () => {
+    const { orderUntil, review, reviewsOf, buyer, producer, reviews } = await setup()
+    const id = await orderUntil('COMPLETED')
+    await reviews.create({ orderId: id, reviewerId: producer.id, reviewedUserId: buyer.id, rating: 1, comment: null })
+
+    const empty = { mine: null, theirs: null }
+    expect((await reviewsOf(id, buyer.token)).body.reviews).toEqual({ ...empty, canReview: true })
+    expect((await reviewsOf(id, producer.token)).body.reviews).toEqual({ ...empty, canReview: false })
+    expect((await review(id, buyer.token, { rating: 5 })).status).toBe(201)
+  })
+
+  it('o comprador edita a nota e o comentário, e a média do produtor acompanha', async () => {
+    const { orderUntil, review, editReview, buyer, producer, reviews, ratingOf } = await setup()
+    const id = await orderUntil('COMPLETED')
+    await review(id, buyer.token, { rating: 2, comment: 'Atrasou' })
+
+    const res = await editReview(id, buyer.token, { rating: 4, comment: ' Resolveu rápido ' })
+    expect(res.status).toBe(200)
+    expect(res.body.reviews.mine).toMatchObject({ rating: 4, comment: 'Resolveu rápido' })
+    expect(await ratingOf(producer.id)).toEqual({ average: 4, count: 1 })
+
+    // Sem comentário no corpo, o anterior é apagado.
+    expect((await editReview(id, buyer.token, { rating: 4 })).body.reviews.mine.comment).toBeNull()
+    expect((await editReview(id, buyer.token, { rating: 6 })).status).toBe(400)
+    expect(reviews.all()).toHaveLength(1)
+    expect(reviews.all()[0]?.rating).toBe(4)
+  })
+
+  it('o comprador exclui a avaliação, ela sai da média e ele pode avaliar de novo', async () => {
+    const { orderUntil, review, removeReview, buyer, producer, ratingOf } = await setup()
+    const id = await orderUntil('COMPLETED')
+    await review(id, buyer.token, { rating: 1 })
+
+    const res = await removeReview(id, buyer.token)
+    expect(res.status).toBe(200)
+    expect(res.body.reviews).toEqual({ mine: null, theirs: null, canReview: true })
+    expect(await ratingOf(producer.id)).toEqual({ average: null, count: 0 })
+    expect((await review(id, buyer.token, { rating: 5 })).status).toBe(201)
+  })
+
+  it('só o autor edita ou exclui: produtor 403, outro comprador 404, sem login 401', async () => {
+    const { app, orderUntil, review, editReview, removeReview, buyer, otherBuyer, producer, reviews } = await setup()
+    const id = await orderUntil('COMPLETED')
+    await review(id, buyer.token, { rating: 2, comment: 'Original' })
+
+    expect((await editReview(id, producer.token, { rating: 5 })).status).toBe(403)
+    expect((await removeReview(id, producer.token)).status).toBe(403)
+    expect((await editReview(id, otherBuyer.token, { rating: 5 })).status).toBe(404)
+    expect((await removeReview(id, otherBuyer.token)).status).toBe(404)
+    expect((await request(app).put(`/orders/${id}/reviews`).send({ rating: 5 })).status).toBe(401)
+    expect((await request(app).delete(`/orders/${id}/reviews`)).status).toBe(401)
+    expect(reviews.all()).toHaveLength(1)
+    expect(reviews.all()[0]).toMatchObject({ rating: 2, comment: 'Original' })
+  })
+
+  it('editar ou excluir sem ter avaliado responde 404', async () => {
+    const { orderUntil, editReview, removeReview, buyer, reviews } = await setup()
+    const id = await orderUntil('COMPLETED')
+
+    const edited = await editReview(id, buyer.token, { rating: 5 })
+    expect(edited.status).toBe(404)
+    expect(edited.body.error.message).toBe(REVIEW_NOT_FOUND)
+    expect((await removeReview(id, buyer.token)).status).toBe(404)
+    expect(reviews.all()).toHaveLength(0)
   })
 
   it('recusa avaliar pedido que não foi concluído (409)', async () => {

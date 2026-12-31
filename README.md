@@ -116,7 +116,7 @@ roteirizado, não do Gemini.*
 - 📝 Demandas de compra: diga o que precisa e receba ofertas
 - 💬 "Converse com o vendedor" antes de pedir, e chat dentro de cada pedido
 - 📦 Pedidos com histórico de status, do aceite à entrega
-- ⭐ Avaliação de 1 a 5 estrelas depois do pedido concluído
+- ⭐ Avaliação de 1 a 5 estrelas depois do pedido concluído, que dá para editar ou excluir
 - ❤️ Produtores favoritos para comprar de novo
 
 **Para quem produz**

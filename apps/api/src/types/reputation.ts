@@ -12,11 +12,11 @@ export interface Review {
 
 /** Avaliações de um pedido do ponto de vista de quem participa dele. */
 export interface OrderReviews {
-  /** A avaliação que eu fiz da outra parte. */
+  /** A avaliação que eu, comprador, fiz; sempre null para o produtor. */
   mine: Review | null
-  /** A avaliação que a outra parte fez de mim. */
+  /** A avaliação que eu, produtor, recebi; sempre null para o comprador. */
   theirs: Review | null
-  /** Pedido concluído e ainda sem avaliação minha. */
+  /** Sou o comprador, o pedido foi concluído e ainda não avaliei. */
   canReview: boolean
 }
 

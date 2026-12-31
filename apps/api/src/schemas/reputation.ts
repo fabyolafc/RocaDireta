@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-export const createReviewSchema = z.object({
+/** Serve para criar e para editar: a edição envia a avaliação inteira. */
+export const reviewSchema = z.object({
   rating: z
     .number({ error: 'Escolha uma nota de 1 a 5 estrelas.' })
     .int('Escolha uma nota de 1 a 5 estrelas.')
@@ -14,7 +15,7 @@ export const createReviewSchema = z.object({
     .transform((value) => (value ? value : null)),
 })
 
-export type CreateReviewInput = z.infer<typeof createReviewSchema>
+export type ReviewInput = z.infer<typeof reviewSchema>
 
 export const producerIdParamSchema = z.object({
   producerId: z.uuid({ error: 'Identificador inválido.' }),

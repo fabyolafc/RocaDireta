@@ -1,12 +1,14 @@
 import type { OrderRepository } from '../repositories/orderRepository.js'
 import type { ReviewRecord, ReviewRepository } from '../repositories/reviewRepository.js'
-import type { CreateReviewInput } from '../schemas/reputation.js'
+import type { ReviewInput } from '../schemas/reputation.js'
 import type { AuthContext } from '../types/auth.js'
 import type { OrderRecord } from '../types/order.js'
 import type { OrderReviews, Review } from '../types/reputation.js'
-import { conflict, notFound } from '../utils/errors.js'
+import { conflict, forbidden, notFound } from '../utils/errors.js'
 
 export const REVIEW_ONLY_COMPLETED = 'Só é possível avaliar um pedido concluído.'
+export const REVIEW_ONLY_BUYER = 'Só o comprador avalia o pedido.'
+export const REVIEW_NOT_FOUND = 'Avaliação não encontrada.'
 
 /** Formato público: sem ids de usuário nem do pedido. */
 export function toReview(record: ReviewRecord): Review {
@@ -30,14 +32,24 @@ export function createReviewService(orders: OrderRepository, reviews: ReviewRepo
   }
 
   async function state(order: OrderRecord, userId: string): Promise<OrderReviews> {
+    // Só vale a avaliação do comprador. As que produtores fizeram antes desta
+    // regra continuam no banco, mas não aparecem mais no pedido.
     const list = await reviews.listForOrder(order.id)
-    const mine = list.find((r) => r.reviewerId === userId)
-    const theirs = list.find((r) => r.reviewerId !== userId)
+    const record = list.find((r) => r.reviewerId === order.buyerId)
+    const review = record ? toReview(record) : null
+    const isBuyer = order.buyerId === userId
     return {
-      mine: mine ? toReview(mine) : null,
-      theirs: theirs ? toReview(theirs) : null,
-      canReview: order.status === 'COMPLETED' && !mine,
+      mine: isBuyer ? review : null,
+      theirs: isBuyer ? null : review,
+      canReview: isBuyer && order.status === 'COMPLETED' && !review,
     }
+  }
+
+  /** Pedido em que o usuário é o comprador; o produtor do pedido recebe 403. */
+  async function findForBuyer(auth: AuthContext, orderId: string): Promise<OrderRecord> {
+    const order = await findForParty(auth, orderId)
+    if (order.buyerId !== auth.userId) throw forbidden(REVIEW_ONLY_BUYER)
+    return order
   }
 
   return {
@@ -45,13 +57,31 @@ export function createReviewService(orders: OrderRepository, reviews: ReviewRepo
       return state(await findForParty(auth, orderId), auth.userId)
     },
 
-    /** Cada parte avalia a outra, uma vez, depois que o pedido foi concluído. */
-    async create(auth: AuthContext, orderId: string, input: CreateReviewInput): Promise<OrderReviews> {
-      const order = await findForParty(auth, orderId)
+    /** O comprador avalia o produtor, uma vez, depois que o pedido foi concluído. */
+    async create(auth: AuthContext, orderId: string, input: ReviewInput): Promise<OrderReviews> {
+      const order = await findForBuyer(auth, orderId)
       if (order.status !== 'COMPLETED') throw conflict(REVIEW_ONLY_COMPLETED)
       // O avaliado sai do pedido, nunca do corpo da requisição.
-      const reviewedUserId = order.buyerId === auth.userId ? order.producerId : order.buyerId
-      await reviews.create({ orderId: order.id, reviewerId: auth.userId, reviewedUserId, ...input })
+      await reviews.create({
+        orderId: order.id,
+        reviewerId: auth.userId,
+        reviewedUserId: order.producerId,
+        ...input,
+      })
+      return state(order, auth.userId)
+    },
+
+    /** Troca a nota e o comentário (sem comentário no corpo, ele é apagado). */
+    async update(auth: AuthContext, orderId: string, input: ReviewInput): Promise<OrderReviews> {
+      const order = await findForBuyer(auth, orderId)
+      if (!(await reviews.update(order.id, auth.userId, input))) throw notFound(REVIEW_NOT_FOUND)
+      return state(order, auth.userId)
+    },
+
+    /** Apaga a avaliação; o comprador pode avaliar o pedido de novo depois. */
+    async remove(auth: AuthContext, orderId: string): Promise<OrderReviews> {
+      const order = await findForBuyer(auth, orderId)
+      if (!(await reviews.remove(order.id, auth.userId))) throw notFound(REVIEW_NOT_FOUND)
       return state(order, auth.userId)
     },
   }

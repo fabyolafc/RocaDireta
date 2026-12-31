@@ -61,7 +61,8 @@ export function TermsPage() {
 
       <h2>6. Avaliações</h2>
       <p>
-        Depois de um pedido concluído, cada parte pode avaliar a outra uma vez, com nota de 1 a 5 e comentário opcional.
+        Depois de um pedido concluído, o comprador pode avaliar o produtor uma vez, com nota de 1 a 5 e comentário
+        opcional, e pode editar ou excluir essa avaliação quando quiser.
         As avaliações devem ser honestas e sobre aquela negociação. As notas são informativas: não garantem a qualidade
         de ninguém. Avaliações recebidas por produtores aparecem no perfil público.
       </p>
