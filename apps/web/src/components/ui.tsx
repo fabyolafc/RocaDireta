@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   loading?: boolean
-  variant?: 'primary' | 'secondary'
+  variant?: 'primary' | 'secondary' | 'danger'
 }
 
 export function Button({
@@ -18,10 +18,12 @@ export function Button({
     'shadow-feira-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 ' +
     'hover:-translate-y-px hover:shadow-feira active:translate-y-0 ' +
     'disabled:cursor-not-allowed disabled:opacity-60 disabled:translate-y-0'
-  const styles =
-    variant === 'primary'
-      ? 'border-transparent bg-brand-800 text-white hover:bg-brand-900 focus-visible:outline-brand-800'
-      : 'border-stone-300 bg-white text-stone-900 hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-stone-700'
+  const styles = {
+    primary: 'border-transparent bg-brand-800 text-white hover:bg-brand-900 focus-visible:outline-brand-800',
+    secondary:
+      'border-stone-300 bg-white text-stone-900 hover:border-stone-400 hover:bg-stone-50 focus-visible:outline-stone-700',
+    danger: 'border-transparent bg-red-700 text-white hover:bg-red-800 focus-visible:outline-red-700',
+  }[variant]
   return (
     <button
       className={`${base} ${styles} ${className}`}

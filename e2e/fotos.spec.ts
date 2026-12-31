@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { API, createBuyer, createProducer, createProduct, login, PHOTO_SECRET, photoPng } from './support'
+import { answerConfirm, API, createBuyer, createProducer, createProduct, login, PHOTO_SECRET, photoPng } from './support'
 
 // Critérios em specs/fotos.md
 
@@ -54,8 +54,8 @@ test('FOTO-04: produtor remove uma foto', async ({ page, request }) => {
   await page.getByLabel('Adicionar foto').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: photoPng() })
   await expect(page.getByRole('button', { name: 'Remover foto 1' })).toBeVisible()
 
-  page.once('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: 'Remover foto 1' }).click()
+  await answerConfirm(page, 'Remover')
 
   await expect(page.getByRole('button', { name: /Remover foto/ })).toHaveCount(0)
   const res = await request.get(`${API}/products/${productId}`)
