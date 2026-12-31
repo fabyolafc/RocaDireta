@@ -517,7 +517,9 @@ O catálogo filtra por **UF e cidade**.
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
 | GET | `/orders/:id/reviews` | partes do pedido | `{ reviews: { mine, theirs, canReview } }`. |
-| POST | `/orders/:id/reviews` | partes do pedido | Avalia a outra parte: `{ rating: 1..5, comment? }`. |
+| POST | `/orders/:id/reviews` | comprador do pedido | Avalia o produtor: `{ rating: 1..5, comment? }`. |
+| PUT | `/orders/:id/reviews` | comprador do pedido | Edita a própria avaliação (mesmo corpo; sem `comment`, ele é apagado). |
+| DELETE | `/orders/:id/reviews` | comprador do pedido | Exclui a própria avaliação. |
 | GET | `/producers/:id` | público | Perfil público, nota média e `isFavorite` (comprador logado). |
 | GET | `/producers/:id/reviews` | público | Avaliações recebidas, paginadas, mais novas primeiro. |
 | GET | `/products?producerId=` | público | Produtos ativos do produtor. |
@@ -526,18 +528,21 @@ O catálogo filtra por **UF e cidade**.
 
 Regras:
 
-- Só pedido **concluído** pode ser avaliado (409 antes disso). Cada parte avalia
-  a outra **uma vez** por pedido: índice único `(orderId, reviewerId)`; um
-  segundo envio, mesmo simultâneo, responde 409.
-- O avaliado sai do pedido (a outra parte), nunca do corpo da requisição.
+- Só pedido **concluído** pode ser avaliado (409 antes disso). Só o
+  **comprador** avalia o produtor (o produtor recebe 403), **uma vez** por
+  pedido: índice único `(orderId, reviewerId)`; um segundo envio, mesmo
+  simultâneo, responde 409.
+- O comprador pode editar ou excluir a avaliação quando quiser; a média do
+  produtor acompanha. Depois de excluir, pode avaliar o pedido de novo.
+- Avaliações que produtores fizeram antes dessa regra continuam no banco e na
+  exportação de dados, mas não aparecem mais no pedido.
+- O avaliado sai do pedido (o produtor), nunca do corpo da requisição.
   Quem não participa do pedido recebe 404.
 - Nota inteira de 1 a 5 e "ninguém avalia a si mesmo" também são `CHECK` no
   banco. Comentário opcional, até 1000 caracteres, exibido como texto puro.
 - O perfil público mostra só dados mínimos: primeiro nome, propriedade, cidade/UF,
   apresentação, foto e nota. Sem e-mail, telefone ou nome completo. As
-  avaliações aparecem com o primeiro nome do autor. Só as avaliações recebidas
-  por **produtores** são públicas; a que o comprador recebe aparece só para ele,
-  no pedido.
+  avaliações aparecem com o primeiro nome do autor.
 - A média é arredondada para uma casa decimal e é só informativa: não garante
   qualidade nem disponibilidade.
 - Favoritos são uma lista pessoal do comprador (apagada junto com a conta) e só

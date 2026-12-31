@@ -20,7 +20,7 @@ import {
 import { sendMessageSchema } from '../schemas/message.js'
 import { createOrderSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
 import { createProductSchema, productSearchSchema, updateProductSchema } from '../schemas/product.js'
-import { createReviewSchema } from '../schemas/reputation.js'
+import { reviewSchema } from '../schemas/reputation.js'
 
 /**
  * Especificação OpenAPI 3.1 da API, servida em /openapi.json e no Swagger
@@ -485,12 +485,29 @@ export function buildOpenApiSpec() {
         }),
         post: op({
           tag: 'Pedidos',
-          summary: 'Avalia a outra parte de um pedido concluído',
-          description: 'Nota inteira de 1 a 5 e comentário opcional. Uma avaliação por pedido para cada parte; o avaliado sai do pedido.',
+          summary: 'Comprador avalia o produtor de um pedido concluído',
+          description: 'Nota inteira de 1 a 5 e comentário opcional. Uma avaliação por pedido; o avaliado sai do pedido. O produtor do pedido recebe 403.',
           auth: true,
           parameters: [idParam],
-          requestBody: jsonBody(createReviewSchema),
-          responses: { ...ok('`{ reviews }`', '201'), ...errors.validation, ...errors.notFound, ...errors.conflict },
+          requestBody: jsonBody(reviewSchema),
+          responses: { ...ok('`{ reviews }`', '201'), ...errors.validation, ...errors.role, ...errors.notFound, ...errors.conflict },
+        }),
+        put: op({
+          tag: 'Pedidos',
+          summary: 'Comprador edita a própria avaliação',
+          description: 'Substitui a nota e o comentário; sem `comment`, o comentário é apagado.',
+          auth: true,
+          parameters: [idParam],
+          requestBody: jsonBody(reviewSchema),
+          responses: { ...ok('`{ reviews }`'), ...errors.validation, ...errors.role, ...errors.notFound },
+        }),
+        delete: op({
+          tag: 'Pedidos',
+          summary: 'Comprador exclui a própria avaliação',
+          description: 'A nota sai da média do produtor. O pedido pode ser avaliado de novo.',
+          auth: true,
+          parameters: [idParam],
+          responses: { ...ok('`{ reviews }`'), ...errors.role, ...errors.notFound },
         }),
       },
 

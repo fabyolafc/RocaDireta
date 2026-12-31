@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { acceptOffer, createBuyer, createDemand, createOffer, createProducer, createProduct, login } from './support'
+import { API, acceptOffer, createBuyer, createDemand, createOffer, createProducer, createProduct, login } from './support'
 
 // Critérios em specs/pedidos.md
 
@@ -95,4 +95,51 @@ test('PED-06: quem não participa do pedido não o vê', async ({ page, request 
   await login(page, intruder.email)
   await page.goto(`/pedidos/${order.id}`)
   await expect(page.getByText('Pedido não encontrado.')).toBeVisible()
+})
+
+test('PED-09: comprador avalia, edita e exclui; o produtor só vê a avaliação', async ({ page, request, browser }) => {
+  const producer = await createProducer(request, 'Sítio Avaliado')
+  const productId = await createProduct(request, producer.token, `Cenoura ${Date.now()}`)
+  const buyer = await createBuyer(request, 'Restaurante Avaliador')
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` })
+  const created = await request.post(`${API}/orders`, {
+    data: { productId, quantity: '1', deliveryMethod: 'PICKUP' },
+    headers: auth(buyer.token),
+  })
+  const { order } = (await created.json()) as { order: { id: string } }
+  for (const [token, status] of [[producer.token, 'ACCEPTED'], [producer.token, 'READY'], [buyer.token, 'COMPLETED']] as const) {
+    const res = await request.patch(`${API}/orders/${order.id}/status`, { data: { status }, headers: auth(token) })
+    expect(res.status()).toBe(200)
+  }
+
+  await login(page, buyer.email)
+  await page.goto(`/pedidos/${order.id}`)
+  const panel = page.getByRole('region', { name: 'Avaliação' })
+  await panel.getByText('2 estrelas: Ruim').locator('..').click()
+  await panel.getByLabel('Comentário (opcional)').fill('Atrasou um pouco')
+  await panel.getByRole('button', { name: 'Enviar avaliação' }).click()
+  await expect(panel.getByRole('img', { name: 'Nota 2,0 de 5' })).toBeVisible()
+
+  // Editar abre o formulário com o que foi salvo.
+  await panel.getByRole('button', { name: 'Editar avaliação' }).click()
+  await expect(panel.getByLabel('Comentário (opcional)')).toHaveValue('Atrasou um pouco')
+  await panel.getByText('4 estrelas: Bom').locator('..').click()
+  await panel.getByLabel('Comentário (opcional)').fill('Resolveu rápido')
+  await panel.getByRole('button', { name: 'Salvar alterações' }).click()
+  await expect(panel.getByRole('img', { name: 'Nota 4,0 de 5' })).toBeVisible()
+  await expect(panel.getByText('Resolveu rápido')).toBeVisible()
+
+  // O produtor vê a avaliação, sem formulário nem botões.
+  const producerPage = await browser.newPage()
+  await login(producerPage, producer.email)
+  await producerPage.goto(`/pedidos/${order.id}`)
+  const received = producerPage.getByRole('region', { name: 'Avaliação' })
+  await expect(received.getByText('Resolveu rápido')).toBeVisible()
+  await expect(received.getByRole('button')).toHaveCount(0)
+  await producerPage.close()
+
+  page.once('dialog', (dialog) => void dialog.accept())
+  await panel.getByRole('button', { name: 'Excluir avaliação' }).click()
+  await expect(panel.getByRole('button', { name: 'Enviar avaliação' })).toBeVisible()
+  await expect(panel.getByText('Resolveu rápido')).toHaveCount(0)
 })

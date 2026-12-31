@@ -51,7 +51,7 @@ A plataforma não deve ser apenas um catálogo de produtos. Seu diferencial é c
 3. Comprador conversa com o produtor.
 4. As partes negociam e criam um pedido.
 5. O pedido avança pelos estados permitidos.
-6. Após a conclusão, as partes podem avaliar a experiência.
+6. Após a conclusão, o comprador pode avaliar o produtor.
 
 ### Fluxo B — Demanda publicada pelo comprador
 
@@ -154,7 +154,7 @@ Implemente os módulos abaixo gradualmente, sem tentar construir tudo de uma vez
 
 ### 4.8 Avaliações e favoritos
 - Avaliação de 1 a 5 estrelas após pedido concluído.
-- Um usuário não pode avaliar duas vezes a mesma transação no mesmo papel.
+- Só o comprador avalia o produtor, uma vez por pedido; ele pode editar ou excluir a própria avaliação.
 - Validar que avaliador e avaliado fazem parte do pedido.
 - Favoritos de produtores pelo comprador.
 - Evitar avaliações falsas ou acesso a avaliações privadas.
@@ -503,7 +503,7 @@ Segurança deve ser aplicada em todas as etapas, não deixada para o final.
 8. Pedidos devem ter comprador e produtor coerentes com a origem da negociação.
 9. Valores totais são calculados no backend usando decimal.
 10. Mudanças de status obedecem a uma máquina de estados explícita.
-11. Avaliações só são permitidas após conclusão e por participantes do pedido.
+11. Avaliações só são permitidas após conclusão e apenas do comprador para o produtor do pedido.
 12. Um usuário não pode duplicar avaliação para a mesma transação.
 13. Todas as verificações críticas devem ser aplicadas no backend e, quando possível, reforçadas pelo banco.
 14. Listagens devem ser paginadas e não retornar dados privados por padrão.

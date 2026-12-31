@@ -24,11 +24,17 @@ export interface ReviewCreateData {
   comment: string | null
 }
 
+export type ReviewChanges = Pick<ReviewCreateData, 'rating' | 'comment'>
+
 export const REVIEW_ALREADY_EXISTS = 'Você já avaliou este pedido.'
 
 export interface ReviewRepository {
   /** Grava a avaliação. Lança 409 se o autor já avaliou o pedido (índice único). */
   create(data: ReviewCreateData): Promise<ReviewRecord>
+  /** Altera a avaliação do autor naquele pedido; false se ela não existe. */
+  update(orderId: string, reviewerId: string, changes: ReviewChanges): Promise<boolean>
+  /** Apaga a avaliação do autor naquele pedido; false se ela não existe. */
+  remove(orderId: string, reviewerId: string): Promise<boolean>
   listForOrder(orderId: string): Promise<ReviewRecord[]>
   summaryFor(userId: string): Promise<RatingSummary>
   /** Avaliações recebidas, das mais novas para as mais antigas. */
@@ -63,6 +69,17 @@ export function createPrismaReviewRepository(prisma: PrismaClient): ReviewReposi
         }
         throw err
       }
+    },
+
+    // O autor faz parte do filtro: ninguém altera a avaliação de outra pessoa.
+    async update(orderId, reviewerId, { rating, comment }) {
+      const { count } = await prisma.review.updateMany({ where: { orderId, reviewerId }, data: { rating, comment } })
+      return count > 0
+    },
+
+    async remove(orderId, reviewerId) {
+      const { count } = await prisma.review.deleteMany({ where: { orderId, reviewerId } })
+      return count > 0
     },
 
     async listForOrder(orderId) {

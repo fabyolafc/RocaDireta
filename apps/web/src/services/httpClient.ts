@@ -91,6 +91,7 @@ async function request<T>(method: string, path: string, body?: RequestBody, toke
 export const httpClient = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body: unknown) => request<T>('POST', path, { json: body }),
+  put: <T>(path: string, body: unknown) => request<T>('PUT', path, { json: body }),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, { json: body }),
   /**
    * Envia um arquivo como corpo. `token` serve para um envio logo depois do

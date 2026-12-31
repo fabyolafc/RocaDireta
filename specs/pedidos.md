@@ -24,6 +24,7 @@ mudar cada status está em `apps/api/src/domain/orderRules.ts`.
 | PED-06 | Se quem não é comprador nem produtor do pedido tentar vê-lo ou alterá-lo, então o sistema deve responder 404. | `e2e/pedidos.spec.ts`; API: "só comprador e produtor do pedido o veem…" |
 | PED-07 | Se o pedido for cancelado depois do aceite, então o sistema deve devolver a quantidade ao estoque. | API: "cancelar depois do aceite devolve o estoque…" |
 | PED-08 | Se a quantidade passar do estoque, o total arredondar para R$ 0,00 ou o método de recebimento não for oferecido, então o sistema deve recusar o pedido (400). | API: "recusa quantidade acima do estoque", "recusa pedido cujo total arredonda…", "recusa entrega quando…" |
+| PED-09 | Quando o pedido é concluído, o sistema deve permitir que só o comprador avalie o produtor, uma vez, e que ele edite ou exclua a própria avaliação; o produtor apenas a vê. | `e2e/pedidos.spec.ts`; API: `reputation.test.ts` |
 
 ## Cenários (BDD)
 
