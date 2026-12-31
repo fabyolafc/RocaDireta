@@ -4,16 +4,10 @@ import { usePolling } from '../hooks/usePolling'
 import { ApiError } from '../services/httpClient'
 import { messageService } from '../services/messageService'
 import { MESSAGE_MAX_LENGTH, type ChatMessage, type Conversation } from '../types/message'
+import { ChatMessageItem } from './ChatMessageItem'
 import { Alert, Button } from './ui'
 
 const POLL_MS = 4000
-const time = new Intl.DateTimeFormat('pt-BR', {
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'America/Sao_Paulo',
-})
 
 /** De onde o painel lê e para onde envia: chat do pedido ou conversa sobre produto. */
 export interface ChatSource {
@@ -21,12 +15,16 @@ export interface ChatSource {
   key: string
   load(): Promise<Conversation>
   send(content: string): Promise<{ message: ChatMessage }>
+  edit(messageId: string, content: string): Promise<{ message: ChatMessage }>
+  remove(messageId: string): Promise<{ message: ChatMessage }>
 }
 
 export const orderChat = (orderId: string): ChatSource => ({
   key: `pedido:${orderId}`,
   load: () => messageService.list(orderId),
   send: (content) => messageService.send(orderId, content),
+  edit: (messageId, content) => messageService.edit(orderId, messageId, content),
+  remove: (messageId) => messageService.remove(orderId, messageId),
 })
 
 /** Conversa entre comprador e produtor (no pedido ou antes dele). */
@@ -71,6 +69,9 @@ export function ChatPanel({
     const list = listRef.current
     if (list) list.scrollTop = list.scrollHeight
   }, [count])
+
+  const replace = (message: ChatMessage) =>
+    setMessages((current) => current?.map((m) => (m.id === message.id ? message : m)) ?? null)
 
   async function send() {
     const content = draft.trim()
@@ -123,19 +124,13 @@ export function ChatPanel({
             <li className="m-auto text-center text-sm text-stone-500">Nenhuma mensagem ainda. Diga um oi!</li>
           )}
           {messages?.map((m) => (
-            <li key={m.id} className={`flex flex-col ${m.fromMe ? 'items-end' : 'items-start'}`}>
-              <p
-                className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-sm shadow-sm ${
-                  m.fromMe ? 'rounded-br-sm bg-brand-800 text-white' : 'rounded-bl-sm bg-white text-stone-900'
-                }`}
-              >
-                {m.content}
-              </p>
-              <span className="mt-0.5 text-[11px] text-stone-500">
-                {time.format(new Date(m.createdAt))}
-                {m.fromMe && (m.readAt ? ' · Lida' : ' · Enviada')}
-              </span>
-            </li>
+            <ChatMessageItem
+              key={m.id}
+              message={m}
+              canChange={canSend}
+              onEdit={async (content) => replace((await source.edit(m.id, content)).message)}
+              onRemove={async () => replace((await source.remove(m.id)).message)}
+            />
           ))}
         </ol>
       )}

@@ -361,6 +361,9 @@ model Message {
   senderId       String    @db.Uuid
   content        String    @db.VarChar(2000)
   readAt         DateTime?
+  // Mensagem apagada continua na conversa sem o texto (o conteúdo é trocado).
+  editedAt       DateTime?
+  deletedAt      DateTime?
   createdAt      DateTime  @default(now())
 
   order        Order?        @relation(fields: [orderId], references: [id], onDelete: Cascade)

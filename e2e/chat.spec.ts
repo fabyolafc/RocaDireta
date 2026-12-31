@@ -83,3 +83,35 @@ test('CHAT-05: quem não é parte do pedido não acessa a conversa', async ({ re
   expect(read.status()).toBe(404)
   expect(send.status()).toBe(404)
 })
+
+test('CHAT-09: autor edita e exclui a própria mensagem, e a outra parte vê a mudança', async ({ page, request, browser }) => {
+  const { producer, buyer, orderId } = await orderBetween(request)
+  await login(page, buyer.email)
+  await page.goto(`/pedidos/${orderId}`)
+  const chat = page.getByRole('region', { name: 'Conversa' })
+  await chat.getByLabel('Sua mensagem').fill('Retiro no sabado')
+  await chat.getByLabel('Sua mensagem').press('Enter')
+
+  await chat.getByRole('button', { name: 'Editar mensagem' }).click()
+  await expect(chat.getByLabel('Editar mensagem')).toHaveValue('Retiro no sabado')
+  await chat.getByLabel('Editar mensagem').fill('Retiro no domingo')
+  await chat.getByRole('button', { name: 'Salvar' }).click()
+  await expect(chat.getByText('Retiro no domingo')).toBeVisible()
+  await expect(chat.getByText(/· editada/)).toBeVisible()
+
+  // A outra parte vê a edição, sem poder mudar a mensagem.
+  const producerPage = await browser.newPage()
+  await login(producerPage, producer.email)
+  await producerPage.goto(`/pedidos/${orderId}`)
+  const received = producerPage.getByRole('region', { name: 'Conversa' })
+  await expect(received.getByText('Retiro no domingo')).toBeVisible()
+  await expect(received.getByRole('button', { name: /(Editar|Excluir) mensagem/ })).toHaveCount(0)
+
+  page.once('dialog', (dialog) => void dialog.accept())
+  await chat.getByRole('button', { name: 'Excluir mensagem' }).click()
+  await expect(chat.getByText('Mensagem apagada')).toBeVisible()
+  await expect(chat.getByRole('button', { name: /(Editar|Excluir) mensagem/ })).toHaveCount(0)
+  await expect(received.getByText('Mensagem apagada')).toBeVisible({ timeout: 10_000 })
+  await expect(received.getByText('Retiro no domingo')).toHaveCount(0)
+  await producerPage.close()
+})

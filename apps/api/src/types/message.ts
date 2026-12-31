@@ -6,6 +6,9 @@ export interface MessageRecord {
   senderId: string
   content: string
   readAt: Date | null
+  editedAt: Date | null
+  /** Apagada pelo autor: o texto original já não existe em `content`. */
+  deletedAt: Date | null
   createdAt: Date
 }
 
@@ -18,6 +21,10 @@ export interface Message {
   senderRole: 'BUYER' | 'PRODUCER'
   /** Quando o destinatário leu (só faz sentido nas mensagens enviadas por mim). */
   readAt: Date | null
+  /** Última edição pelo autor; null se nunca foi editada. */
+  editedAt: Date | null
+  /** true quando o autor apagou; `content` traz só o aviso. */
+  deleted: boolean
   createdAt: Date
 }
 

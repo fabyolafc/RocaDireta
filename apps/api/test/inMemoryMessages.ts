@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto'
 
-import { CONVERSATION_LIMIT, type MessageRepository, type Thread } from '../src/repositories/messageRepository.js'
+import {
+  CONVERSATION_LIMIT,
+  DELETED_MESSAGE,
+  type MessageRepository,
+  type Thread,
+} from '../src/repositories/messageRepository.js'
 import type { MessageRecord } from '../src/types/message.js'
 
 interface Party {
@@ -27,7 +32,7 @@ export function createInMemoryMessageRepository({
 
   const inThread = (m: MessageRecord, thread: Thread) =>
     'orderId' in thread ? m.orderId === thread.orderId : m.conversationId === thread.conversationId
-  const unread = (m: MessageRecord, userId: string) => m.readAt === null && m.senderId !== userId
+  const unread = (m: MessageRecord, userId: string) => m.readAt === null && m.deletedAt === null && m.senderId !== userId
   const mine = (parties: Party[], userId: string) =>
     new Set(parties.filter((p) => p.buyerId === userId || p.producerId === userId).map((p) => p.id))
 
@@ -40,6 +45,9 @@ export function createInMemoryMessageRepository({
     return counts
   }
 
+  const editable = (thread: Thread, id: string, senderId: string) =>
+    messages.find((m) => m.id === id && inThread(m, thread) && m.senderId === senderId && m.deletedAt === null)
+
   return {
     all: () => [...messages],
 
@@ -51,10 +59,22 @@ export function createInMemoryMessageRepository({
         senderId,
         content,
         readAt: null,
+        editedAt: null,
+        deletedAt: null,
         createdAt: now(),
       }
       messages.push(record)
       return { ...record }
+    },
+
+    async edit(thread, id, senderId, content, at) {
+      const message = editable(thread, id, senderId)
+      return message ? { ...Object.assign(message, { content, editedAt: at }) } : null
+    },
+
+    async remove(thread, id, senderId, at) {
+      const message = editable(thread, id, senderId)
+      return message ? { ...Object.assign(message, { content: DELETED_MESSAGE, deletedAt: at }) } : null
     },
 
     async list(thread) {

@@ -474,6 +474,25 @@ export function buildOpenApiSpec() {
           responses: { ...ok('`{ message }`', '201'), ...errors.validation, ...errors.notFound, ...errors.rateLimit },
         }),
       },
+      '/orders/{id}/messages/{messageId}': {
+        patch: op({
+          tag: 'Pedidos',
+          summary: 'Edita a própria mensagem',
+          description: 'A mensagem passa a trazer `editedAt`. Mensagem da outra parte ou já apagada responde 404.',
+          auth: true,
+          parameters: [idParam, pathParam('messageId')],
+          requestBody: jsonBody(sendMessageSchema),
+          responses: { ...ok('`{ message }`'), ...errors.validation, ...errors.notFound, ...errors.conflict, ...errors.rateLimit },
+        }),
+        delete: op({
+          tag: 'Pedidos',
+          summary: 'Apaga a própria mensagem para as duas partes',
+          description: 'O texto é removido do banco; no lugar fica um aviso (`deleted: true`).',
+          auth: true,
+          parameters: [idParam, pathParam('messageId')],
+          responses: { ...ok('`{ message }`'), ...errors.validation, ...errors.notFound, ...errors.conflict },
+        }),
+      },
       '/orders/{id}/reviews': {
         get: op({
           tag: 'Pedidos',
@@ -592,6 +611,25 @@ export function buildOpenApiSpec() {
           parameters: [idParam],
           requestBody: jsonBody(sendMessageSchema),
           responses: { ...ok('`{ message }`', '201'), ...errors.validation, ...errors.notFound, ...errors.rateLimit },
+        }),
+      },
+      '/conversations/{id}/messages/{messageId}': {
+        patch: op({
+          tag: 'Conversas',
+          summary: 'Edita a própria mensagem',
+          description: 'A mensagem passa a trazer `editedAt`. Mensagem da outra parte ou já apagada responde 404.',
+          auth: true,
+          parameters: [idParam, pathParam('messageId')],
+          requestBody: jsonBody(sendMessageSchema),
+          responses: { ...ok('`{ message }`'), ...errors.validation, ...errors.notFound, ...errors.rateLimit },
+        }),
+        delete: op({
+          tag: 'Conversas',
+          summary: 'Apaga a própria mensagem para as duas partes',
+          description: 'O texto é removido do banco; no lugar fica um aviso (`deleted: true`).',
+          auth: true,
+          parameters: [idParam, pathParam('messageId')],
+          responses: { ...ok('`{ message }`'), ...errors.validation, ...errors.notFound },
         }),
       },
 

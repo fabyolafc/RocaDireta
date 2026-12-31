@@ -5,6 +5,9 @@ export interface ChatMessage {
   senderRole: 'BUYER' | 'PRODUCER'
   /** Quando a outra parte leu (relevante nas mensagens que eu enviei). */
   readAt: string | null
+  editedAt: string | null
+  /** Apagada pelo autor: `content` traz só o aviso. */
+  deleted: boolean
   createdAt: string
 }
 

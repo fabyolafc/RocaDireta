@@ -18,5 +18,11 @@ export const conversationService = {
   send: (id: string, content: string) =>
     httpClient.post<{ message: ChatMessage }>(`/conversations/${enc(id)}/messages`, { content }),
 
+  edit: (id: string, messageId: string, content: string) =>
+    httpClient.patch<{ message: ChatMessage }>(`/conversations/${enc(id)}/messages/${enc(messageId)}`, { content }),
+
+  remove: (id: string, messageId: string) =>
+    httpClient.delete<{ message: ChatMessage }>(`/conversations/${enc(id)}/messages/${enc(messageId)}`),
+
   unreadTotal: () => httpClient.get<{ total: number }>('/conversations/unread'),
 }
