@@ -4,13 +4,14 @@ import {
   canTransitionOrder,
   everAllowedFor,
   multiplyMoney,
+  producerCanCompleteAt,
   type OrderActor,
 } from '../domain/orderRules.js'
 import type { DemandRepository } from '../repositories/demandRepository.js'
 import type { MessageRepository } from '../repositories/messageRepository.js'
 import type { OrderRepository, StockEffect } from '../repositories/orderRepository.js'
 import type { ProductRepository } from '../repositories/productRepository.js'
-import type { CreateOrderInput, OrderListInput, UpdateOrderStatusInput } from '../schemas/order.js'
+import type { CreateOrderInput, NotReceivedInput, OrderListInput, UpdateOrderStatusInput } from '../schemas/order.js'
 import type { AuthContext } from '../types/auth.js'
 import type { Order, OrderDetail, OrderRecord, OrderStatus } from '../types/order.js'
 import type { Page } from '../types/product.js'
@@ -30,9 +31,26 @@ function actorOf(order: OrderRecord, userId: string): OrderActor | null {
   return null
 }
 
-function toPublicOrder(order: OrderRecord, actor: OrderActor): Order {
-  const { buyerId: _b, producerId: _p, stockReserved: _s, ...rest } = order
-  return { ...rest, myRole: actor, allowedTransitions: allowedOrderTransitions(actor, order.status) }
+const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
+
+/** Por que o produtor ainda não pode concluir um pedido pronto. */
+function cannotCompleteMessage(order: OrderRecord): string {
+  if (order.notReceivedAt) {
+    return 'O comprador avisou que não recebeu o pedido. Combinem pela conversa: agora só ele pode confirmar o recebimento.'
+  }
+  const since = producerCanCompleteAt(order)
+  const wait = since ? ` Se ele não responder, você pode concluir a partir de ${dateTime.format(since)}.` : ''
+  return `O comprador precisa confirmar que recebeu.${wait}`
+}
+
+function toPublicOrder(order: OrderRecord, actor: OrderActor, now: Date): Order {
+  const { buyerId: _b, producerId: _p, stockReserved: _s, readyAt: _r, ...rest } = order
+  return {
+    ...rest,
+    myRole: actor,
+    producerCanCompleteAt: producerCanCompleteAt(order),
+    allowedTransitions: allowedOrderTransitions(actor, order, now),
+  }
 }
 
 /** Total válido para o banco: maior que zero e com até 12 dígitos inteiros. */
@@ -60,6 +78,7 @@ export function createOrderService(
   products: ProductRepository,
   demands: DemandRepository,
   messages: MessageRepository,
+  now: () => Date = () => new Date(),
 ) {
   /** Pedido de quem participa; para os demais, 404 (não revela que existe). */
   async function findForParty(auth: AuthContext, id: string): Promise<{ order: OrderRecord; actor: OrderActor }> {
@@ -72,11 +91,12 @@ export function createOrderService(
   async function detail(order: OrderRecord, actor: OrderActor): Promise<OrderDetail> {
     const events = await orders.listEvents(order.id)
     const result: OrderDetail = {
-      ...toPublicOrder(order, actor),
+      ...toPublicOrder(order, actor, now()),
       events: events.map((e) => ({
         status: e.status,
         actor: e.actorId === order.buyerId ? 'BUYER' : 'PRODUCER',
         note: e.note,
+        notReceived: e.notReceived,
         createdAt: e.createdAt,
       })),
     }
@@ -154,7 +174,7 @@ export function createOrderService(
       )
       return {
         ...page,
-        items: page.items.map((o) => ({ ...toPublicOrder(o, role), unreadMessages: unread.get(o.id) ?? 0 })),
+        items: page.items.map((o) => ({ ...toPublicOrder(o, role, now()), unreadMessages: unread.get(o.id) ?? 0 })),
       }
     },
 
@@ -172,6 +192,12 @@ export function createOrderService(
         throw conflict('Este pedido não pode mudar para esse status agora.')
       }
 
+      const at = now()
+      const producerCompletes = actor === 'PRODUCER' && input.status === 'COMPLETED'
+      if (producerCompletes && !allowedOrderTransitions(actor, order, at).includes('COMPLETED')) {
+        throw conflict(cannotCompleteMessage(order))
+      }
+
       const result = await orders.transition({
         id,
         from: order.status,
@@ -179,12 +205,29 @@ export function createOrderService(
         actorId: auth.userId,
         note: input.note || null,
         stock: stockEffect(order, input.status),
+        at,
+        // O aviso pode chegar entre a conferência acima e a gravação.
+        unlessNotReceived: producerCompletes,
       })
       if (result === 'NO_STOCK') {
         throw conflict('Estoque insuficiente para aceitar este pedido. Atualize o estoque ou recuse o pedido.')
       }
       if (result === 'STATUS_CHANGED') throw conflict('O pedido mudou de status. Recarregue a página.')
 
+      const updated = await orders.findById(id)
+      if (!updated) throw notFound(ORDER_NOT_FOUND)
+      return detail(updated, actor)
+    },
+
+    /** O pedido continua pronto, mas o produtor deixa de poder concluir sozinho. */
+    async reportNotReceived(auth: AuthContext, id: string, input: NotReceivedInput): Promise<OrderDetail> {
+      const { order, actor } = await findForParty(auth, id)
+      if (actor !== 'BUYER') throw forbidden('Só o comprador pode fazer isso.')
+      if (order.notReceivedAt) throw conflict('Você já avisou que não recebeu este pedido.')
+      if (order.status !== 'READY') throw conflict('Só é possível avisar quando o pedido está pronto.')
+      if (!(await orders.reportNotReceived({ id, actorId: auth.userId, note: input.note || null, at: now() }))) {
+        throw conflict('O pedido mudou de status. Recarregue a página.')
+      }
       const updated = await orders.findById(id)
       if (!updated) throw notFound(ORDER_NOT_FOUND)
       return detail(updated, actor)

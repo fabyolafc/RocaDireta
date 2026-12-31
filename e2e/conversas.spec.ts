@@ -27,7 +27,7 @@ test('CONV-01 e CONV-02: comprador tira dúvida antes do pedido e o produtor res
   // CONV-02: o produtor vê a conversa com aviso de não lida e responde.
   const producerPage = await browser.newPage()
   await login(producerPage, producer.email)
-  await expect(producerPage.getByRole('link', { name: /Conversas.*1 mensagens não lidas/ })).toBeVisible({ timeout: 35_000 })
+  await expect(producerPage.getByRole('link', { name: /Conversas.*1 mensagem não lida/ })).toBeVisible({ timeout: 35_000 })
   await producerPage.getByRole('link', { name: /Conversas/ }).click()
   await producerPage.getByRole('link', { name: new RegExp(name) }).click()
   await expect(producerPage.getByText('O mel é de qual florada?')).toBeVisible()

@@ -23,7 +23,7 @@ import { createAuthRouter } from './routes/auth.js'
 import { createConversationsRouter } from './routes/conversations.js'
 import { createDemandsRouter, createInterestsRouter } from './routes/demands.js'
 import { createDocsRouter } from './routes/docs.js'
-import { healthRouter } from './routes/health.js'
+import { createHealthRouter } from './routes/health.js'
 import { createLocationsRouter } from './routes/locations.js'
 import { createOrdersRouter } from './routes/orders.js'
 import { createFavoritesRouter, createProducersRouter } from './routes/producers.js'
@@ -56,6 +56,8 @@ export interface AppDeps {
   favorites: FavoriteRepository
   /** Exportação e exclusão da própria conta (LGPD). */
   accounts: AccountRepository
+  /** Consulta mínima ao banco (`GET /health/db`); rejeita se ele não responder. */
+  checkDatabase: () => Promise<void>
   tokens: TokenService
   passwords: PasswordRepository
   /** Envio de e-mail (redefinição de senha). null: recuperação indisponível (503). */
@@ -94,6 +96,7 @@ export function createApp({
   reviews,
   favorites,
   accounts,
+  checkDatabase,
   tokens: rawTokens,
   passwords,
   mailer,
@@ -113,7 +116,7 @@ export function createApp({
   const passwordService = createPasswordService({ users, passwords, mailer, webOrigin, runInBackground, now })
   const productService = createProductService(products)
   const demandService = createDemandService(demands, products, today)
-  const orderService = createOrderService(orders, products, demands, messages)
+  const orderService = createOrderService(orders, products, demands, messages, now)
   const messageService = createMessageService(orders, messages)
   const conversationService = createConversationService(conversations, products, messages)
   const reviewService = createReviewService(orders, reviews)
@@ -138,7 +141,7 @@ export function createApp({
   app.use(cors({ origin: webOrigin }))
   app.use(express.json({ limit: '100kb' }))
 
-  app.use(healthRouter)
+  app.use(createHealthRouter(checkDatabase))
   app.use(createDocsRouter(webOrigin))
   app.use('/auth', createAuthRouter(authService, passwordService, authRateLimit))
   const accountService = createAccountService({ accounts, passwords, now })

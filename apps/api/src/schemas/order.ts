@@ -45,4 +45,9 @@ export const updateOrderStatusSchema = z
   })
   .strict()
 
+/** "Não recebi": o comprador pode contar o que aconteceu. */
+export const notReceivedSchema = updateOrderStatusSchema.pick({ note: true })
+
+export type NotReceivedInput = z.infer<typeof notReceivedSchema>
+
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>

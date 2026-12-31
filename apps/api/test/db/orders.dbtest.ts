@@ -66,6 +66,25 @@ describe('pedidos no PostgreSQL', () => {
     expect(await stockOf(productId)).toBe('10')
   })
 
+  it('"não recebi" e a conclusão pelo produtor ao mesmo tempo: só uma das duas vale', async () => {
+    const [buyer, producer] = [await newBuyer(), await newProducer()]
+    const orderId = await newOrder(buyer, await newProduct(producer, '10'), '4')
+    for (const status of ['ACCEPTED', 'READY']) expect((await setStatus(producer, orderId, status)).status).toBe(200)
+    expect((await setStatus(producer, orderId, 'COMPLETED')).status).toBe(409)
+    // Passa do prazo de 7 dias.
+    await prisma.order.update({ where: { id: orderId }, data: { readyAt: new Date(Date.now() - 8 * 86_400_000) } })
+
+    const results = await Promise.all([
+      request(app).post(`/orders/${orderId}/not-received`).set(as(buyer)).send({}),
+      setStatus(producer, orderId, 'COMPLETED'),
+    ])
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409])
+    const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } })
+    expect(order.status === 'COMPLETED').toBe(order.notReceivedAt === null)
+    expect(await prisma.orderEvent.count({ where: { orderId, notReceived: true } })).toBe(order.notReceivedAt ? 1 : 0)
+  })
+
   it('outro produtor não aceita o pedido (404) e o estoque não muda', async () => {
     const productId = await newProduct(await newProducer(), '10')
     const orderId = await newOrder(await newBuyer(), productId, '4')

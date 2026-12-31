@@ -4,7 +4,7 @@ import { authenticate, getAuth, requireRole } from '../middlewares/authenticate.
 import { idParamSchema } from '../schemas/common.js'
 import { messageParamsSchema, sendMessageSchema } from '../schemas/message.js'
 import { reviewSchema } from '../schemas/reputation.js'
-import { createOrderSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
+import { createOrderSchema, notReceivedSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
 import type { MessageService } from '../services/messageService.js'
 import type { OrderService } from '../services/orderService.js'
 import type { ReviewService } from '../services/reviewService.js'
@@ -45,6 +45,13 @@ export function createOrdersRouter(
     const { id } = idParamSchema.parse(req.params)
     const input = updateOrderStatusSchema.parse(req.body)
     res.json({ order: await orders.updateStatus(getAuth(req), id, input) })
+  })
+
+  // Comprador avisa que o pedido pronto não chegou; o status não muda.
+  router.post('/:id/not-received', async (req, res) => {
+    const { id } = idParamSchema.parse(req.params)
+    const input = notReceivedSchema.parse(req.body ?? {})
+    res.json({ order: await orders.reportNotReceived(getAuth(req), id, input) })
   })
 
   // Chat do pedido: só as partes; abrir a conversa marca as recebidas como lidas.

@@ -35,7 +35,7 @@ test('CHAT-01 a CHAT-03: comprador e produtor conversam no pedido, com aviso de 
   // CHAT-03: o produtor vê o aviso de mensagem nova no menu e na lista.
   const producerPage = await browser.newPage()
   await login(producerPage, producer.email)
-  await expect(producerPage.getByRole('link', { name: /Pedidos.*1 mensagens não lidas/ })).toBeVisible({ timeout: 35_000 })
+  await expect(producerPage.getByRole('link', { name: /Pedidos.*1 mensagem não lida/ })).toBeVisible({ timeout: 35_000 })
   await producerPage.getByRole('link', { name: /Pedidos/ }).click()
   await expect(producerPage.getByText('1 mensagem nova')).toBeVisible()
 

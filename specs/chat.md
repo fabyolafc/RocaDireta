@@ -27,7 +27,7 @@ Funcionalidade: Conversa no pedido
     Dado que fiz um pedido de couve
     Quando escrevo "Bom dia! Posso retirar sábado de manhã?" e aperto Enter
     Então a mensagem aparece como "Enviada"
-    E o produtor vê "1 mensagens não lidas" no menu e "1 mensagem nova" no pedido
+    E o produtor vê "1 mensagem não lida" no menu e "1 mensagem nova" no pedido
     Quando o produtor abre o pedido e responde "Pode sim, das 8h às 12h."
     Então a resposta aparece para mim sem recarregar
     E a minha mensagem passa a "Lida"

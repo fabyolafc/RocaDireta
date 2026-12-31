@@ -44,7 +44,7 @@ function Badge({ count }: { count: number }) {
   return (
     <span className="ml-1.5 rounded-full bg-red-600 px-1.5 py-0.5 text-xs font-bold text-white">
       {count}
-      <span className="sr-only"> mensagens não lidas</span>
+      <span className="sr-only"> {count === 1 ? 'mensagem não lida' : 'mensagens não lidas'}</span>
     </span>
   )
 }

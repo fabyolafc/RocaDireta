@@ -42,15 +42,16 @@ export function createInMemoryReviewRepository(users: { all(): UserWithPassword[
         id: randomUUID(),
         reviewerFirstName: firstName(reviewer?.name ?? ''),
         createdAt: new Date(Date.UTC(2026, 0, 1) + ++tick),
+        editedAt: null,
       }
       reviews.push(record)
       return record
     },
 
-    async update(orderId, reviewerId, { rating, comment }) {
+    async update(orderId, reviewerId, { rating, comment }, at) {
       const review = reviews.find((r) => r.orderId === orderId && r.reviewerId === reviewerId)
       if (!review) return false
-      Object.assign(review, { rating, comment })
+      Object.assign(review, { rating, comment, editedAt: at })
       return true
     },
 

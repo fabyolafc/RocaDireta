@@ -366,6 +366,7 @@ export function buildTestApp(
     reviews,
     favorites,
     accounts,
+    checkDatabase: async () => undefined,
     tokens,
     passwords,
     mailer,

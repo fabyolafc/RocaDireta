@@ -78,6 +78,7 @@ const app = createApp({
   reviews: createInMemoryReviewRepository(users),
   favorites,
   accounts: createInMemoryAccountRepository({ users, products, demands, orders, favorites }),
+  checkDatabase: async () => undefined,
   tokens: createTokenService(TEST_SECRET, '1h'),
   passwords: createInMemoryPasswordRepository(users),
   mailer,

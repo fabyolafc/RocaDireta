@@ -13,8 +13,8 @@ const validProduct = {
   pickupAvailable: true,
 }
 
-async function setup() {
-  const ctx = buildTestApp()
+async function setup(options: Parameters<typeof buildTestApp>[0] = {}) {
+  const ctx = buildTestApp(options)
   const register = async (body: object) => (await request(ctx.app).post('/auth/register').send(body)).body.token as string
   const buyer = await register({ ...validBuyer, phone: '(19) 99999-0000' })
   const otherBuyer = await register({ ...validBuyer, email: 'mercado@exemplo.test' })
@@ -36,6 +36,22 @@ async function setup() {
   const stock = async () => (await request(ctx.app).get(`/products/${product.id}`)).body.product.quantity as string
 
   return { ...ctx, buyer, otherBuyer, producer, producer2, as, product, order, status, get, stock }
+}
+
+/** Relógio controlado e um atalho para deixar um pedido de 1 kg pronto. */
+async function setupReady() {
+  const clock = { now: new Date('2026-12-11T12:00:00Z') }
+  const ctx = await setup({ now: () => clock.now })
+  const ready = async (): Promise<string> => {
+    const { id } = (await ctx.order({ productId: ctx.product.id, quantity: '1', deliveryMethod: 'PICKUP' })).body.order
+    for (const status of ['ACCEPTED', 'READY']) {
+      expect((await ctx.status(id, ctx.producer, { status })).status).toBe(200)
+    }
+    return id
+  }
+  const notReceived = (id: string, token: string, body: object) =>
+    request(ctx.app).post(`/orders/${id}/not-received`).set(ctx.as(token)).send(body)
+  return { ...ctx, clock, ready, notReceived }
 }
 
 describe('POST /orders (pelo catálogo)', () => {
@@ -180,6 +196,66 @@ describe('PATCH /orders/:id/status', () => {
     ])
     expect(done.body.order.events[1]).toMatchObject({ actor: 'PRODUCER', note: 'Separo amanhã.' })
     expect(done.body.order.allowedTransitions).toEqual([])
+  })
+
+  it('produtor só conclui 7 dias depois de marcar como pronto (409 antes disso)', async () => {
+    const { ready, status, get, producer, buyer, clock } = await setupReady()
+    const id = await ready()
+
+    const early = await status(id, producer, { status: 'COMPLETED' })
+    expect(early.status).toBe(409)
+    expect(early.body.error.message).toContain('a partir de 18/12/2026')
+    const seen = (await get(id, buyer)).body.order
+    expect(seen).toMatchObject({ status: 'READY', producerCanCompleteAt: '2026-12-18T12:00:00.000Z' })
+    expect(seen).not.toHaveProperty('readyAt')
+
+    clock.now = new Date('2026-12-18T11:59:59Z')
+    expect((await status(id, producer, { status: 'COMPLETED' })).status).toBe(409)
+    clock.now = new Date('2026-12-18T12:00:00Z')
+    expect((await get(id, producer)).body.order.allowedTransitions).toEqual(['COMPLETED', 'CANCELLED'])
+    expect((await status(id, producer, { status: 'COMPLETED' })).body.order.status).toBe('COMPLETED')
+  })
+
+  it('"não recebi" fica no histórico e impede o produtor de concluir, mesmo depois do prazo', async () => {
+    const { ready, status, notReceived, get, producer, buyer, clock } = await setupReady()
+    const id = await ready()
+
+    const res = await notReceived(id, buyer, { note: 'Ninguém apareceu' })
+    expect(res.status).toBe(200)
+    expect(res.body.order).toMatchObject({ status: 'READY', notReceivedAt: '2026-12-11T12:00:00.000Z', producerCanCompleteAt: null })
+    expect((await notReceived(id, buyer, {})).status).toBe(409)
+
+    clock.now = new Date('2027-01-31T12:00:00Z')
+    const seen = (await get(id, producer)).body.order
+    expect(seen.events.at(-1)).toMatchObject({ actor: 'BUYER', notReceived: true, note: 'Ninguém apareceu' })
+    expect(seen.allowedTransitions).toEqual(['CANCELLED'])
+    const blocked = await status(id, producer, { status: 'COMPLETED' })
+    expect(blocked.status).toBe(409)
+    expect(blocked.body.error.message).toContain('não recebeu')
+
+    // Quando receber, o comprador ainda confirma.
+    expect((await status(id, buyer, { status: 'COMPLETED' })).body.order.status).toBe('COMPLETED')
+  })
+
+  it('depois do "não recebi", cancelar devolve o estoque', async () => {
+    const { ready, status, notReceived, producer, buyer, stock } = await setupReady()
+    const id = await ready()
+    await notReceived(id, buyer, {})
+    expect(await stock()).toBe('9')
+    expect((await status(id, producer, { status: 'CANCELLED' })).status).toBe(200)
+    expect(await stock()).toBe('10')
+  })
+
+  it('"não recebi" é só do comprador do pedido e só com ele pronto', async () => {
+    const { ready, notReceived, order, product, producer, buyer, otherBuyer } = await setupReady()
+    const pending = (await order({ productId: product.id, quantity: '1', deliveryMethod: 'PICKUP' })).body.order.id
+    expect((await notReceived(pending, buyer, {})).status).toBe(409)
+    const id = await ready()
+    expect((await notReceived(id, producer, {})).status).toBe(403)
+    expect((await notReceived(id, otherBuyer, {})).status).toBe(404)
+    expect((await notReceived(id, buyer, { note: 'x'.repeat(501) })).status).toBe(400)
+    // Nenhuma das tentativas recusadas registrou o aviso.
+    expect((await notReceived(id, buyer, {})).status).toBe(200)
   })
 
   it('comprador não aceita o próprio pedido (403)', async () => {

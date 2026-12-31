@@ -11,6 +11,7 @@ export interface Review {
   /** O autor aparece só pelo primeiro nome. */
   reviewerFirstName: string
   createdAt: string
+  editedAt: string | null
 }
 
 /** Avaliações de um pedido do ponto de vista de quem participa dele. */

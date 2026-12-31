@@ -300,6 +300,10 @@ model Order {
   // true enquanto a quantidade estiver descontada do estoque do produto.
   stockReserved  Boolean        @default(false)
   status         OrderStatus    @default(PENDING)
+  // Quando ficou pronto: 7 dias depois, sem resposta, o produtor pode concluir.
+  readyAt        DateTime?
+  // O comprador avisou que não recebeu: o produtor não conclui mais sozinho.
+  notReceivedAt  DateTime?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
 
@@ -317,12 +321,14 @@ model Order {
 
 // Linha do tempo do pedido: cada mudança de status, quem fez e quando.
 model OrderEvent {
-  id        String      @id @default(uuid()) @db.Uuid
-  orderId   String      @db.Uuid
-  status    OrderStatus
-  actorId   String      @db.Uuid
-  note      String?     @db.VarChar(500)
-  createdAt DateTime    @default(now())
+  id          String      @id @default(uuid()) @db.Uuid
+  orderId     String      @db.Uuid
+  status      OrderStatus
+  actorId     String      @db.Uuid
+  note        String?     @db.VarChar(500)
+  // true: aviso "não recebi" do comprador (o status não muda).
+  notReceived Boolean     @default(false)
+  createdAt   DateTime    @default(now())
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
   actor User  @relation(fields: [actorId], references: [id], onDelete: Restrict)
@@ -376,17 +382,18 @@ model Message {
   @@index([orderId, readAt])
 }
 
-// Avaliação de um pedido concluído: cada parte avalia a outra uma única vez
-// (único por pedido e autor). Nota de 1 a 5 e autor diferente do avaliado
+// Avaliação de um pedido concluído: o comprador avalia o produtor uma única
+// vez (único por pedido e autor) e pode editar ou excluir. Nota de 1 a 5 e autor diferente do avaliado
 // também são garantidos por CHECK na migration.
 model Review {
-  id             String   @id @default(uuid()) @db.Uuid
-  orderId        String   @db.Uuid
-  reviewerId     String   @db.Uuid
-  reviewedUserId String   @db.Uuid
-  rating         Int      @db.SmallInt
-  comment        String?  @db.VarChar(1000)
-  createdAt      DateTime @default(now())
+  id             String    @id @default(uuid()) @db.Uuid
+  orderId        String    @db.Uuid
+  reviewerId     String    @db.Uuid
+  reviewedUserId String    @db.Uuid
+  rating         Int       @db.SmallInt
+  comment        String?   @db.VarChar(1000)
+  createdAt      DateTime  @default(now())
+  editedAt       DateTime?
 
   order        Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
   reviewer     User  @relation("ReviewAuthor", fields: [reviewerId], references: [id], onDelete: Restrict)
