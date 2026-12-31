@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent, type KeyboardEvent } from 'react'
 
+import { useConfirm } from '../contexts/confirmContext'
 import { ApiError } from '../services/httpClient'
 import { MESSAGE_MAX_LENGTH, type ChatMessage } from '../types/message'
 
@@ -30,6 +31,7 @@ export function ChatMessageItem({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const inputId = useId()
+  const confirm = useConfirm()
 
   const mine = canChange && message.fromMe && !message.deleted
   const editing = mine && draft !== null
@@ -62,9 +64,14 @@ export function ChatMessageItem({
     setError(null)
   }
 
-  function remove() {
-    if (!window.confirm('Excluir esta mensagem para vocês dois? Essa ação não pode ser desfeita.')) return
-    void run(onRemove, 'Não foi possível excluir. Tente de novo.')
+  async function remove() {
+    const confirmed = await confirm({
+      title: 'Excluir mensagem?',
+      description: 'Ela será apagada para vocês dois. Essa ação não pode ser desfeita.',
+      confirmLabel: 'Excluir',
+    })
+    if (!confirmed) return
+    await run(onRemove, 'Não foi possível excluir. Tente de novo.')
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -130,7 +137,7 @@ export function ChatMessageItem({
             <button type="button" className={actionClass} disabled={busy} onClick={() => setDraft(message.content)}>
               Editar<span className="sr-only"> mensagem</span>
             </button>
-            <button type="button" className={actionClass} disabled={busy} onClick={remove}>
+            <button type="button" className={actionClass} disabled={busy} onClick={() => void remove()}>
               Excluir<span className="sr-only"> mensagem</span>
             </button>
           </>

@@ -142,6 +142,13 @@ export async function login(page: Page, email: string) {
 /** Botão da navbar com a foto e o nome do perfil (abre "Acessar conta" e "Sair"). */
 export const accountMenuButton = (page: Page) => page.getByRole('button', { name: /menu da conta$/ })
 
+/** Responde à janela de confirmação do site (contexts/ConfirmProvider). */
+export async function answerConfirm(page: Page, button: string) {
+  const dialog = page.getByRole('alertdialog')
+  await dialog.getByRole('button', { name: button, exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+}
+
 export async function logout(page: Page) {
   await accountMenuButton(page).click()
   await page.getByRole('button', { name: 'Sair' }).click()

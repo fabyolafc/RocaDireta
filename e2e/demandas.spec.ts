@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { createBuyer, createDemand, createOffer, createProducer, daysFromNow, login } from './support'
+import { answerConfirm, createBuyer, createDemand, createOffer, createProducer, daysFromNow, login } from './support'
 
 // Critérios em specs/demandas-ofertas.md
 
@@ -66,9 +66,9 @@ test('OFR-03, OFR-04 e OFR-05: comprador aceita uma oferta, a demanda fecha e o 
   // Antes do aceite, nenhum contato aparece.
   await expect(page.getByText(winner.email)).toHaveCount(0)
 
-  page.once('dialog', (dialog) => void dialog.accept())
   const winnerCard = page.getByRole('listitem').filter({ hasText: 'Sítio Escolhido' })
   await winnerCard.getByRole('button', { name: 'Aceitar' }).click()
+  await answerConfirm(page, 'Aceitar oferta')
 
   // OFR-04: demanda encerrada, oferta aceita e a concorrente recusada.
   await expect(winnerCard.getByText('Aceita', { exact: true })).toBeVisible()

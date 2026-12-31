@@ -7,6 +7,7 @@ import { SelectField, TextField } from '../components/FormField'
 import { EmptyView, ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
 import { useAuth } from '../contexts/authContext'
+import { useConfirm } from '../contexts/confirmContext'
 import { useAsync } from '../hooks/useAsync'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
@@ -115,17 +116,19 @@ function DemandSummary({ demand }: { demand: Demand }) {
 }
 
 function OwnerActions({ demand, accepting, onChange }: { demand: Demand; accepting: boolean; onChange: () => void }) {
+  const confirm = useConfirm()
   const [busy, setBusy] = useState<'close' | 'cancel' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   if (demand.status !== 'OPEN') return null
 
   async function run(action: 'close' | 'cancel') {
-    const question =
-      action === 'close'
-        ? 'Encerrar a demanda sem escolher uma oferta? As ofertas pendentes serão recusadas.'
-        : 'Cancelar esta demanda? As ofertas pendentes serão recusadas.'
-    if (!window.confirm(question)) return
+    const confirmed = await confirm({
+      title: action === 'close' ? 'Encerrar sem escolher uma oferta?' : 'Cancelar esta demanda?',
+      description: 'As ofertas pendentes serão recusadas.',
+      confirmLabel: action === 'close' ? 'Encerrar demanda' : 'Cancelar demanda',
+    })
+    if (!confirmed) return
     setBusy(action)
     setError(null)
     try {
@@ -166,16 +169,23 @@ function OffersList({
   accepting: boolean
   onChange: () => void
 }) {
+  const confirm = useConfirm()
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   async function decide(offer: Interest, decision: 'accept' | 'reject') {
     const name = offer.producer.farmName ?? 'este produtor'
-    const question =
+    const confirmed = await confirm(
       decision === 'accept'
-        ? `Aceitar a oferta de ${name}: ${formatQuantity(offer.quantityOffered, demand.unit)} por ${formatPricePerUnit(offer.priceOffered, demand.unit)}?\n\nA demanda será encerrada, as outras ofertas recusadas e vocês verão o contato um do outro.`
-        : `Recusar a oferta de ${name}?`
-    if (!window.confirm(question)) return
+        ? {
+            title: `Aceitar a oferta de ${name}?`,
+            description: `${formatQuantity(offer.quantityOffered, demand.unit)} por ${formatPricePerUnit(offer.priceOffered, demand.unit)}. A demanda será encerrada, as outras ofertas recusadas e vocês verão o contato um do outro.`,
+            confirmLabel: 'Aceitar oferta',
+            tone: 'primary',
+          }
+        : { title: `Recusar a oferta de ${name}?`, confirmLabel: 'Recusar oferta' },
+    )
+    if (!confirmed) return
 
     setBusyId(offer.id)
     setError(null)
@@ -264,6 +274,7 @@ function ProducerPanel({
   accepting: boolean
   onChange: () => void
 }) {
+  const confirm = useConfirm()
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -271,7 +282,13 @@ function ProducerPanel({
   const canOffer = accepting && (!myInterest || myInterest.status === 'WITHDRAWN')
 
   async function withdraw() {
-    if (!myInterest || !window.confirm('Retirar sua oferta? Você poderá enviar outra enquanto a demanda estiver aberta.')) return
+    if (!myInterest) return
+    const confirmed = await confirm({
+      title: 'Retirar sua oferta?',
+      description: 'Você poderá enviar outra enquanto a demanda estiver aberta.',
+      confirmLabel: 'Retirar oferta',
+    })
+    if (!confirmed) return
     setBusy(true)
     setError(null)
     try {

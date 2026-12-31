@@ -1,5 +1,6 @@
 import { useId, useState, type ChangeEvent } from 'react'
 
+import { useConfirm } from '../contexts/confirmContext'
 import { ApiError } from '../services/httpClient'
 import { productService } from '../services/productService'
 import { MAX_IMAGES_PER_PRODUCT, type Product } from '../types/product'
@@ -18,6 +19,7 @@ export function ProductImagesManager({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const inputId = useId()
+  const confirm = useConfirm()
   const remaining = MAX_IMAGES_PER_PRODUCT - product.images.length
 
   async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
@@ -45,7 +47,12 @@ export function ProductImagesManager({
   }
 
   async function remove(imageId: string, position: number) {
-    if (!window.confirm(`Remover a foto ${position}?`)) return
+    const confirmed = await confirm({
+      title: `Remover a foto ${position}?`,
+      description: 'Ela sai do anúncio na hora.',
+      confirmLabel: 'Remover',
+    })
+    if (!confirmed) return
     setError(null)
     setBusy('Removendo…')
     try {

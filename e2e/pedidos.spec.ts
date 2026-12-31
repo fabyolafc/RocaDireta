@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { API, acceptOffer, createBuyer, createDemand, createOffer, createProducer, createProduct, login } from './support'
+import { answerConfirm, API, acceptOffer, createBuyer, createDemand, createOffer, createProducer, createProduct, login } from './support'
 
 // Critérios em specs/pedidos.md
 
@@ -27,6 +27,7 @@ test('PED-01 a PED-04: comprador pede pelo catálogo, produtor aceita, prepara e
   const orderUrl = page.url()
   await expect(page.getByText('Aguardando o produtor').first()).toBeVisible()
   await expect(page.getByText('R$ 26,00')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Aguardando o produtor aceitar' })).toBeVisible()
   // PED-03: contato só depois do aceite.
   await expect(page.getByText(producer.email)).toHaveCount(0)
 
@@ -36,11 +37,10 @@ test('PED-01 a PED-04: comprador pede pelo catálogo, produtor aceita, prepara e
   await producerPage.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Pedidos' }).click()
   await producerPage.getByText(name).click()
   await expect(producerPage.getByText('Restaurante Pedinte').first()).toBeVisible()
-  await producerPage.getByLabel('Recado junto com a mudança (opcional)').fill('Separo amanhã cedo.')
   await producerPage.getByRole('button', { name: 'Aceitar pedido' }).click()
+  await answerConfirm(producerPage, 'Aceitar pedido')
   await expect(producerPage.getByText('Aceito').first()).toBeVisible()
   await expect(producerPage.getByText(buyer.email)).toBeVisible()
-  await expect(producerPage.getByText('“Separo amanhã cedo.”')).toBeVisible()
 
   await producerPage.goto('/meus-produtos')
   await expect(producerPage.getByRole('listitem').filter({ hasText: name }).getByText(/46 kg/)).toBeVisible()
@@ -55,8 +55,9 @@ test('PED-01 a PED-04: comprador pede pelo catálogo, produtor aceita, prepara e
   await expect(page.getByText(producer.email)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Aceitar pedido' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Confirmar conclusão' }).click()
+  await answerConfirm(page, 'Confirmar conclusão')
   await expect(page.getByText('Concluído').first()).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'O que fazer agora' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Ações do pedido' })).toHaveCount(0)
 })
 
 test('PED-05: oferta aceita vira pedido com os valores combinados, uma única vez', async ({ page, request }) => {
@@ -138,8 +139,8 @@ test('PED-09: comprador avalia, edita e exclui; o produtor só vê a avaliação
   await expect(received.getByRole('button')).toHaveCount(0)
   await producerPage.close()
 
-  page.once('dialog', (dialog) => void dialog.accept())
   await panel.getByRole('button', { name: 'Excluir avaliação' }).click()
+  await answerConfirm(page, 'Excluir')
   await expect(panel.getByRole('button', { name: 'Enviar avaliação' })).toBeVisible()
   await expect(panel.getByText('Resolveu rápido')).toHaveCount(0)
 })

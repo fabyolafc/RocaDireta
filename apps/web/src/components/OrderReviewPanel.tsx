@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
+import { useConfirm } from '../contexts/confirmContext'
 import { useAsync } from '../hooks/useAsync'
 import { ApiError } from '../services/httpClient'
 import { reputationService } from '../services/reputationService'
@@ -13,6 +14,7 @@ import { Alert, Button } from './ui'
 export function OrderReviewPanel({ orderId, otherLabel }: { orderId: string; otherLabel: string }) {
   const { state, reload } = useAsync(() => reputationService.orderReviews(orderId), orderId)
   const [saved, setSaved] = useState<OrderReviews | null>(null)
+  const confirm = useConfirm()
   const [editing, setEditing] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
@@ -23,7 +25,12 @@ export function OrderReviewPanel({ orderId, otherLabel }: { orderId: string; oth
   }
 
   async function remove() {
-    if (!window.confirm('Excluir sua avaliação? A nota deixa de contar para o produtor.')) return
+    const confirmed = await confirm({
+      title: 'Excluir sua avaliação?',
+      description: 'A nota deixa de contar para o produtor. Você pode avaliar este pedido de novo depois.',
+      confirmLabel: 'Excluir',
+    })
+    if (!confirmed) return
     setRemoveError(null)
     setRemoving(true)
     try {

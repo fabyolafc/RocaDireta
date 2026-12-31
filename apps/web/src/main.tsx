@@ -14,6 +14,7 @@ import '@fontsource/alfa-slab-one/latin-400.css'
 
 import App from './App.tsx'
 import { AuthProvider } from './contexts/AuthProvider.tsx'
+import { ConfirmProvider } from './contexts/ConfirmProvider.tsx'
 import './index.css'
 
 const root = document.getElementById('root')
@@ -23,7 +24,9 @@ createRoot(root).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <App />
+        <ConfirmProvider>
+          <App />
+        </ConfirmProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

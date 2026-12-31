@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { API, createBuyer, createProducer, createProduct, login } from './support'
+import { answerConfirm, API, createBuyer, createProducer, createProduct, login } from './support'
 
 // Critérios em specs/chat.md
 
@@ -60,11 +60,14 @@ test('CHAT-04: pedido cancelado deixa a conversa só para leitura', async ({ pag
   await page.getByRole('button', { name: 'Enviar' }).click()
   await expect(page.getByText('Preciso cancelar, desculpe.')).toBeVisible()
 
-  page.once('dialog', (dialog) => void dialog.accept())
   await page.getByRole('button', { name: 'Cancelar pedido' }).click()
+  await page.getByLabel('Motivo para o produtor (opcional)').fill('Comprei em outro lugar.')
+  await answerConfirm(page, 'Cancelar pedido')
 
   await expect(page.getByText('A conversa fica disponível só para leitura.')).toBeVisible({ timeout: 10_000 })
   await expect(page.getByLabel('Sua mensagem')).toHaveCount(0)
+  // O motivo fica no histórico do pedido.
+  await expect(page.getByText('“Comprei em outro lugar.”')).toBeVisible()
   await expect(page.getByText('Preciso cancelar, desculpe.')).toBeVisible()
 })
 
@@ -107,8 +110,17 @@ test('CHAT-09: autor edita e exclui a própria mensagem, e a outra parte vê a m
   await expect(received.getByText('Retiro no domingo')).toBeVisible()
   await expect(received.getByRole('button', { name: /(Editar|Excluir) mensagem/ })).toHaveCount(0)
 
-  page.once('dialog', (dialog) => void dialog.accept())
+  // Desistir (botão ou Esc) mantém a mensagem.
   await chat.getByRole('button', { name: 'Excluir mensagem' }).click()
+  await answerConfirm(page, 'Voltar')
+  await chat.getByRole('button', { name: 'Excluir mensagem' }).click()
+  await expect(page.getByRole('alertdialog', { name: 'Excluir mensagem?' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(chat.getByText('Retiro no domingo')).toBeVisible()
+
+  await chat.getByRole('button', { name: 'Excluir mensagem' }).click()
+  await answerConfirm(page, 'Excluir')
   await expect(chat.getByText('Mensagem apagada')).toBeVisible()
   await expect(chat.getByRole('button', { name: /(Editar|Excluir) mensagem/ })).toHaveCount(0)
   await expect(received.getByText('Mensagem apagada')).toBeVisible({ timeout: 10_000 })

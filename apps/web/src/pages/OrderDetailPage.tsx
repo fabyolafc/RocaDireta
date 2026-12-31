@@ -3,11 +3,11 @@ import { Link, useParams } from 'react-router'
 
 import { ChatPanel, orderChat } from '../components/ChatPanel'
 import { ContactCard } from '../components/ContactCard'
-import { TextField } from '../components/FormField'
 import { OrderReviewPanel } from '../components/OrderReviewPanel'
 import { OrderStatusBadge } from '../components/OrderStatusBadge'
 import { ErrorView, LoadingView } from '../components/StateViews'
 import { Alert, Button, Card } from '../components/ui'
+import { useConfirm } from '../contexts/confirmContext'
 import { useAsync } from '../hooks/useAsync'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { ApiError } from '../services/httpClient'
@@ -27,10 +27,57 @@ const dateTime = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'America/Sao_Paulo',
 })
 
-/** Ações que encerram o pedido pedem confirmação. */
-const CONFIRM: Partial<Record<OrderStatus, string>> = {
-  REJECTED: 'Recusar este pedido? Essa ação não pode ser desfeita.',
-  CANCELLED: 'Cancelar este pedido? Essa ação não pode ser desfeita.',
+/** Mudanças que pedem confirmação; marcar como pronto é direto. */
+const ACTION_CONFIRM: Partial<Record<OrderStatus, { title: string; description: string }>> = {
+  ACCEPTED: { title: 'Aceitar este pedido?', description: 'Vocês passam a ver o contato um do outro.' },
+  REJECTED: { title: 'Recusar este pedido?', description: 'Essa ação não pode ser desfeita.' },
+  COMPLETED: { title: 'Confirmar a conclusão?', description: 'Confirme só depois que os produtos forem recebidos.' },
+  CANCELLED: { title: 'Cancelar este pedido?', description: 'Essa ação não pode ser desfeita.' },
+}
+
+/** Em que ponto o pedido está e o que se espera de quem está vendo. */
+function nextStep(order: OrderDetail): { title: string; text: string } | null {
+  const pickup = order.deliveryMethod === 'PICKUP'
+  if (order.myRole === 'BUYER') {
+    switch (order.status) {
+      case 'PENDING':
+        return {
+          title: 'Aguardando o produtor aceitar',
+          text: 'Você não precisa fazer nada agora. Se tiver dúvidas, escreva na conversa abaixo. Se mudou de ideia, pode cancelar.',
+        }
+      case 'ACCEPTED':
+        return {
+          title: 'O produtor está preparando seu pedido',
+          text: `Combine ${pickup ? 'a retirada' : 'a entrega'} na conversa abaixo. Quando estiver tudo separado, o pedido passa para “Pronto”.`,
+        }
+      case 'READY':
+        return {
+          title: pickup ? 'Seu pedido está pronto para retirada' : 'Seu pedido está pronto para entrega',
+          text: 'Depois de receber os produtos, confirme a conclusão. Em seguida você já pode avaliar o produtor.',
+        }
+      default:
+        return null
+    }
+  }
+  switch (order.status) {
+    case 'PENDING':
+      return {
+        title: 'Você recebeu este pedido',
+        text: 'Ao aceitar, a quantidade sai do seu estoque e vocês veem o contato um do outro. Se não puder atender, recuse.',
+      }
+    case 'ACCEPTED':
+      return {
+        title: 'Prepare o pedido',
+        text: 'Quando estiver tudo separado, marque como pronto para o comprador saber.',
+      }
+    case 'READY':
+      return {
+        title: pickup ? 'Aguardando a retirada' : 'Faça a entrega',
+        text: 'Depois que o comprador receber os produtos, confirme a conclusão.',
+      }
+    default:
+      return null
+  }
 }
 
 export function OrderDetailPage() {
@@ -146,21 +193,37 @@ function OrderView({ order, onChange }: { order: OrderDetail; onChange: () => vo
   )
 }
 
+const isDestructive = (status: OrderStatus) => status === 'CANCELLED' || status === 'REJECTED'
+
 function OrderActions({ order, onChange }: { order: OrderDetail; onChange: () => void }) {
-  const [note, setNote] = useState('')
+  const confirm = useConfirm()
   const [busy, setBusy] = useState<OrderStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (order.allowedTransitions.length === 0) return null
+  const step = nextStep(order)
+  if (!step || order.allowedTransitions.length === 0) return null
+  const otherParty = order.myRole === 'BUYER' ? 'produtor' : 'comprador'
 
   async function change(status: OrderStatus) {
-    const question = CONFIRM[status]
-    if (question && !window.confirm(question)) return
+    const texts = ACTION_CONFIRM[status]
+    let reason = ''
+    if (texts) {
+      const destructive = isDestructive(status)
+      const answer = await confirm({
+        ...texts,
+        confirmLabel: ORDER_ACTION_LABELS[status],
+        tone: destructive ? 'danger' : 'primary',
+        // Recusar ou cancelar fecha o chat: é a última chance de explicar.
+        // Nas outras mudanças, a conversa do pedido já serve para avisar.
+        noteLabel: destructive ? `Motivo para o ${otherParty} (opcional)` : undefined,
+      })
+      if (!answer) return
+      reason = answer.note
+    }
     setBusy(status)
     setError(null)
     try {
-      await orderService.changeStatus(order.id, status, note.trim() || undefined)
-      setNote('')
+      await orderService.changeStatus(order.id, status, reason || undefined)
       onChange()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Não foi possível atualizar o pedido.')
@@ -170,29 +233,23 @@ function OrderActions({ order, onChange }: { order: OrderDetail; onChange: () =>
 
   return (
     <section aria-label="Ações do pedido" className="flex flex-col gap-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
-      <h2 className="font-bold text-stone-900">O que fazer agora</h2>
+      <div>
+        <h2 className="font-bold text-stone-900">{step.title}</h2>
+        <p className="mt-1 text-sm text-stone-700">{step.text}</p>
+      </div>
       {error && <Alert tone="error">{error}</Alert>}
-      <TextField
-        label="Recado junto com a mudança (opcional)"
-        value={note}
-        maxLength={500}
-        onChange={(e) => setNote(e.target.value)}
-      />
       <div className="flex flex-wrap gap-2">
-        {order.allowedTransitions.map((status) => {
-          const destructive = status === 'CANCELLED' || status === 'REJECTED'
-          return (
-            <Button
-              key={status}
-              variant={destructive ? 'secondary' : 'primary'}
-              loading={busy === status}
-              disabled={busy !== null}
-              onClick={() => void change(status)}
-            >
-              {ORDER_ACTION_LABELS[status]}
-            </Button>
-          )
-        })}
+        {order.allowedTransitions.map((status) => (
+          <Button
+            key={status}
+            variant={isDestructive(status) ? 'secondary' : 'primary'}
+            loading={busy === status}
+            disabled={busy !== null}
+            onClick={() => void change(status)}
+          >
+            {ORDER_ACTION_LABELS[status]}
+          </Button>
+        ))}
       </div>
     </section>
   )
