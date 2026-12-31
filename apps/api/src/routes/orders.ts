@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from 'express'
 
 import { authenticate, getAuth, requireRole } from '../middlewares/authenticate.js'
 import { idParamSchema } from '../schemas/common.js'
-import { sendMessageSchema } from '../schemas/message.js'
+import { messageParamsSchema, sendMessageSchema } from '../schemas/message.js'
 import { reviewSchema } from '../schemas/reputation.js'
 import { createOrderSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
 import type { MessageService } from '../services/messageService.js'
@@ -57,6 +57,18 @@ export function createOrdersRouter(
     const { id } = idParamSchema.parse(req.params)
     const { content } = sendMessageSchema.parse(req.body)
     res.status(201).json({ message: await messages.send(getAuth(req), id, content) })
+  })
+
+  // Só o autor muda a própria mensagem; editar conta no limite de envio.
+  router.patch('/:id/messages/:messageId', sendLimit, async (req, res) => {
+    const { id, messageId } = messageParamsSchema.parse(req.params)
+    const { content } = sendMessageSchema.parse(req.body)
+    res.json({ message: await messages.edit(getAuth(req), id, messageId, content) })
+  })
+
+  router.delete('/:id/messages/:messageId', async (req, res) => {
+    const { id, messageId } = messageParamsSchema.parse(req.params)
+    res.json({ message: await messages.remove(getAuth(req), id, messageId) })
   })
 
   // Avaliação do pedido: as duas partes veem; só o comprador cria, edita e exclui.

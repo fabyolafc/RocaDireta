@@ -41,7 +41,13 @@ async function setup() {
   const read = (token: string, orderId = order.id) => request(ctx.app).get(`/orders/${orderId}/messages`).set(as(token))
   const unread = async (token: string) => (await request(ctx.app).get('/orders/unread').set(as(token))).body.total as number
 
-  return { ...ctx, buyer, otherBuyer, producer, producer2, as, order, send, read, unread }
+  const edit = (token: string, messageId: string, content: unknown, orderId = order.id) =>
+    request(ctx.app).patch(`/orders/${orderId}/messages/${messageId}`).set(as(token)).send({ content })
+  const remove = (token: string, messageId: string, orderId = order.id) =>
+    request(ctx.app).delete(`/orders/${orderId}/messages/${messageId}`).set(as(token))
+  const sendId = async (token: string, content: string) => (await send(token, content)).body.message.id as string
+
+  return { ...ctx, buyer, otherBuyer, producer, producer2, as, order, send, read, unread, edit, remove, sendId }
 }
 
 describe('chat do pedido', () => {
@@ -153,5 +159,82 @@ describe('chat do pedido', () => {
     const blocked = await send(buyer, 'mais uma')
     expect(blocked.status).toBe(429)
     expect(blocked.body.error.code).toBe('RATE_LIMITED')
+  })
+})
+
+describe('editar e excluir mensagem do pedido', () => {
+  it('o autor edita; a outra parte vê o texto novo marcado como editado', async () => {
+    const { buyer, producer, sendId, edit, read } = await setup()
+    const id = await sendId(buyer, 'Retiro no sabado')
+
+    const res = await edit(buyer, id, '  Retiro no domingo  ')
+    expect(res.status).toBe(200)
+    expect(res.body.message).toMatchObject({ id, content: 'Retiro no domingo', fromMe: true, deleted: false })
+    expect(res.body.message.editedAt).not.toBeNull()
+
+    const [seen] = (await read(producer)).body.items
+    expect(seen).toMatchObject({ content: 'Retiro no domingo', fromMe: false })
+    expect(seen.editedAt).not.toBeNull()
+  })
+
+  it('o autor exclui: o texto some do banco, fica o aviso e ela não conta como não lida', async () => {
+    const { buyer, producer, sendId, remove, edit, read, unread, messages } = await setup()
+    const id = await sendId(buyer, 'Texto secreto')
+    expect(await unread(producer)).toBe(1)
+
+    const res = await remove(buyer, id)
+    expect(res.status).toBe(200)
+    expect(res.body.message).toMatchObject({ id, content: 'Mensagem apagada', deleted: true })
+    expect(await unread(producer)).toBe(0)
+    expect(JSON.stringify(messages.all())).not.toContain('Texto secreto')
+    expect((await read(producer)).body.items).toEqual([expect.objectContaining({ id, deleted: true })])
+
+    // Depois de apagada, não volta nem é apagada de novo.
+    expect((await edit(buyer, id, 'Voltei')).status).toBe(404)
+    expect((await remove(buyer, id)).status).toBe(404)
+    expect(messages.all()[0]?.content).toBe('Mensagem apagada')
+  })
+
+  it('ninguém muda a mensagem de outra pessoa: outra parte ou estranho, 404; sem login, 401', async () => {
+    const { app, order, buyer, producer, otherBuyer, sendId, edit, remove, messages } = await setup()
+    const id = await sendId(buyer, 'Original')
+
+    for (const token of [producer, otherBuyer]) {
+      expect((await edit(token, id, 'Forjada')).status).toBe(404)
+      expect((await remove(token, id)).status).toBe(404)
+    }
+    expect((await request(app).delete(`/orders/${order.id}/messages/${id}`)).status).toBe(401)
+    expect(messages.all()[0]).toMatchObject({ content: 'Original', editedAt: null, deletedAt: null })
+  })
+
+  it('a mensagem precisa ser daquele pedido (404 por outro pedido do mesmo comprador)', async () => {
+    const { app, as, buyer, products, sendId, edit, remove, messages } = await setup()
+    const id = await sendId(buyer, 'Original')
+    const productId = products.all()[0]?.id
+    const other = await request(app).post('/orders').set(as(buyer)).send({ productId, quantity: '1', deliveryMethod: 'PICKUP' })
+    expect(other.status).toBe(201)
+
+    expect((await edit(buyer, id, 'Trocada', other.body.order.id)).status).toBe(404)
+    expect((await remove(buyer, id, other.body.order.id)).status).toBe(404)
+    expect(messages.all()[0]?.content).toBe('Original')
+  })
+
+  it('pedido encerrado não deixa editar nem excluir (409)', async () => {
+    const { app, as, buyer, order, sendId, edit, remove, messages } = await setup()
+    const id = await sendId(buyer, 'Combinado')
+    await request(app).patch(`/orders/${order.id}/status`).set(as(buyer)).send({ status: 'CANCELLED' })
+
+    expect((await edit(buyer, id, 'Outra coisa')).status).toBe(409)
+    expect((await remove(buyer, id)).status).toBe(409)
+    expect(messages.all()[0]?.content).toBe('Combinado')
+  })
+
+  it('valida o texto e os ids (400)', async () => {
+    const { buyer, sendId, edit, remove } = await setup()
+    const id = await sendId(buyer, 'Oi')
+
+    expect((await edit(buyer, id, '   ')).status).toBe(400)
+    expect((await edit(buyer, id, 'a'.repeat(2001))).status).toBe(400)
+    expect((await remove(buyer, 'nao-e-uuid')).status).toBe(400)
   })
 })

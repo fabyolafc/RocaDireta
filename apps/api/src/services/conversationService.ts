@@ -6,7 +6,7 @@ import type { Conversation, ConversationRecord, ConversationSummary } from '../t
 import type { Conversation as Thread, Message } from '../types/message.js'
 import type { Page } from '../types/product.js'
 import { notFound } from '../utils/errors.js'
-import { toPublicMessage } from './messageService.js'
+import { MESSAGE_NOT_FOUND, toPublicMessage } from './messageService.js'
 
 const PREVIEW_LENGTH = 80
 
@@ -91,6 +91,21 @@ export function createConversationService(
       const record = await findForParty(auth, id)
       const message = await messages.create({ conversationId: id }, auth.userId, content)
       await conversations.touch(id)
+      return toPublicMessage(message, record.buyerId, auth.userId)
+    },
+
+    /** Só o autor edita ou apaga; a conversa não sobe na lista por isso. */
+    async editMessage(auth: AuthContext, id: string, messageId: string, content: string): Promise<Message> {
+      const record = await findForParty(auth, id)
+      const message = await messages.edit({ conversationId: id }, messageId, auth.userId, content, now())
+      if (!message) throw notFound(MESSAGE_NOT_FOUND)
+      return toPublicMessage(message, record.buyerId, auth.userId)
+    },
+
+    async removeMessage(auth: AuthContext, id: string, messageId: string): Promise<Message> {
+      const record = await findForParty(auth, id)
+      const message = await messages.remove({ conversationId: id }, messageId, auth.userId, now())
+      if (!message) throw notFound(MESSAGE_NOT_FOUND)
       return toPublicMessage(message, record.buyerId, auth.userId)
     },
 

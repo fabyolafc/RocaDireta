@@ -171,3 +171,28 @@ describe('conversa sobre produto antes do pedido', () => {
     expect((await send(buyer, id, 'mais uma')).status).toBe(429)
   })
 })
+
+describe('editar e excluir mensagem da conversa', () => {
+  it('só o autor muda; a prévia da lista e o contador acompanham', async () => {
+    const { app, as, buyer, otherBuyer, producer, open, send, read, list, unread } = await setup()
+    const id = (await open(buyer)).body.conversation.id as string
+    const messageId = (await send(buyer, id, 'Tem mel escuro?')).body.message.id as string
+    const url = `/conversations/${id}/messages/${messageId}`
+    const edit = (token: string, content: string) => request(app).patch(url).set(as(token)).send({ content })
+    const remove = (token: string) => request(app).delete(url).set(as(token))
+
+    for (const token of [producer, otherBuyer]) {
+      expect((await edit(token, 'Forjada')).status).toBe(404)
+      expect((await remove(token)).status).toBe(404)
+    }
+
+    expect((await edit(buyer, 'Tem mel claro?')).status).toBe(200)
+    expect((await list(producer))[0]).toMatchObject({ lastMessage: { preview: 'Tem mel claro?' }, unreadMessages: 1 })
+
+    expect((await remove(buyer)).body.message).toMatchObject({ deleted: true, content: 'Mensagem apagada' })
+    expect((await list(producer))[0]).toMatchObject({ lastMessage: { preview: 'Mensagem apagada' }, unreadMessages: 0 })
+    expect(await unread(producer)).toBe(0)
+    expect((await read(producer, id)).body.items).toHaveLength(1)
+    expect((await edit(buyer, 'Voltei')).status).toBe(404)
+  })
+})

@@ -16,6 +16,7 @@ fica para quando houver necessidade comprovada.
 | CHAT-06 | Se a mensagem estiver vazia, passar de 2.000 caracteres ou trouxer campos extras (como o autor), então o sistema deve recusá-la (400); o autor vem sempre do token. | API: "recusa mensagem…", "recusa campos extras como senderId" |
 | CHAT-07 | O sistema deve tratar a mensagem como texto puro (nunca HTML) e remover caracteres de controle. | API: "guarda HTML como texto puro…" |
 | CHAT-08 | Se um usuário enviar mais de 30 mensagens em um minuto, então o sistema deve recusar as seguintes (429). | API: "limita o envio a 30 mensagens por minuto…" |
+| CHAT-09 | O sistema deve permitir que só o autor edite ou exclua a própria mensagem, no pedido e na conversa sobre produto, enquanto a conversa aceitar mensagens; a editada fica marcada e a excluída vira "Mensagem apagada" para os dois, sem guardar o texto. | `e2e/chat.spec.ts`; API: `messages.test.ts`, `conversations.test.ts` |
 
 ## Cenários (BDD)
 

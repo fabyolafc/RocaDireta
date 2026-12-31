@@ -13,11 +13,15 @@ export function toPublicMessage(record: MessageRecord, buyerId: string, userId: 
     fromMe: record.senderId === userId,
     senderRole: record.senderId === buyerId ? 'BUYER' : 'PRODUCER',
     readAt: record.readAt,
+    editedAt: record.editedAt,
+    deleted: record.deletedAt !== null,
     createdAt: record.createdAt,
   }
 }
 
 const toPublic = toPublicMessage
+
+export const MESSAGE_NOT_FOUND = 'Mensagem não encontrada.'
 
 /** Pedido recusado ou cancelado: a conversa fica só para leitura. */
 const CLOSED_FOR_CHAT: readonly OrderStatus[] = ['REJECTED', 'CANCELLED']
@@ -36,6 +40,13 @@ export function createMessageService(
     return order
   }
 
+  /** Pedido recusado ou cancelado não aceita enviar, editar nem apagar. */
+  async function findOpenOrder(auth: AuthContext, orderId: string, message: string): Promise<OrderRecord> {
+    const order = await findOrderForParty(auth, orderId)
+    if (CLOSED_FOR_CHAT.includes(order.status)) throw conflict(message)
+    return order
+  }
+
   return {
     /** Abre a conversa: marca como lidas as mensagens recebidas e devolve o histórico. */
     async list(auth: AuthContext, orderId: string): Promise<Conversation> {
@@ -49,11 +60,23 @@ export function createMessageService(
     },
 
     async send(auth: AuthContext, orderId: string, content: string): Promise<Message> {
-      const order = await findOrderForParty(auth, orderId)
-      if (CLOSED_FOR_CHAT.includes(order.status)) {
-        throw conflict('Este pedido foi encerrado. Não é possível enviar mensagens.')
-      }
+      const order = await findOpenOrder(auth, orderId, 'Este pedido foi encerrado. Não é possível enviar mensagens.')
       const record = await messages.create({ orderId }, auth.userId, content)
+      return toPublic(record, order.buyerId, auth.userId)
+    },
+
+    /** Só o autor edita; mensagem da outra parte responde 404. */
+    async edit(auth: AuthContext, orderId: string, messageId: string, content: string): Promise<Message> {
+      const order = await findOpenOrder(auth, orderId, 'Este pedido foi encerrado. Não é possível editar mensagens.')
+      const record = await messages.edit({ orderId }, messageId, auth.userId, content, now())
+      if (!record) throw notFound(MESSAGE_NOT_FOUND)
+      return toPublic(record, order.buyerId, auth.userId)
+    },
+
+    async remove(auth: AuthContext, orderId: string, messageId: string): Promise<Message> {
+      const order = await findOpenOrder(auth, orderId, 'Este pedido foi encerrado. Não é possível excluir mensagens.')
+      const record = await messages.remove({ orderId }, messageId, auth.userId, now())
+      if (!record) throw notFound(MESSAGE_NOT_FOUND)
       return toPublic(record, order.buyerId, auth.userId)
     },
 

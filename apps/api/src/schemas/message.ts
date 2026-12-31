@@ -20,4 +20,9 @@ export const sendMessageSchema = z
   })
   .strict()
 
+export const messageParamsSchema = z.object({
+  id: z.uuid({ error: 'Identificador inválido.' }),
+  messageId: z.uuid({ error: 'Identificador inválido.' }),
+})
+
 export type SendMessageInput = z.infer<typeof sendMessageSchema>

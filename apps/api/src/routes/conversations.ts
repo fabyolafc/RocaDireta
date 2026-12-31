@@ -3,7 +3,7 @@ import { z } from 'zod'
 
 import { authenticate, getAuth, requireRole } from '../middlewares/authenticate.js'
 import { idParamSchema, paginationSchema } from '../schemas/common.js'
-import { sendMessageSchema } from '../schemas/message.js'
+import { messageParamsSchema, sendMessageSchema } from '../schemas/message.js'
 import type { ConversationService } from '../services/conversationService.js'
 import type { TokenService } from '../utils/token.js'
 
@@ -48,6 +48,18 @@ export function createConversationsRouter(
     const { id } = idParamSchema.parse(req.params)
     const { content } = sendMessageSchema.parse(req.body)
     res.status(201).json({ message: await conversations.send(getAuth(req), id, content) })
+  })
+
+  // Só o autor muda a própria mensagem; editar conta no limite de envio.
+  router.patch('/:id/messages/:messageId', sendLimit, async (req, res) => {
+    const { id, messageId } = messageParamsSchema.parse(req.params)
+    const { content } = sendMessageSchema.parse(req.body)
+    res.json({ message: await conversations.editMessage(getAuth(req), id, messageId, content) })
+  })
+
+  router.delete('/:id/messages/:messageId', async (req, res) => {
+    const { id, messageId } = messageParamsSchema.parse(req.params)
+    res.json({ message: await conversations.removeMessage(getAuth(req), id, messageId) })
   })
 
   return router

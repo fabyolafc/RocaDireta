@@ -12,6 +12,8 @@ const conversationChat = (id: string): ChatSource => ({
   key: `conversa:${id}`,
   load: () => conversationService.messages(id),
   send: (content) => conversationService.send(id, content),
+  edit: (messageId, content) => conversationService.edit(id, messageId, content),
+  remove: (messageId) => conversationService.remove(id, messageId),
 })
 
 export function ConversationPage() {

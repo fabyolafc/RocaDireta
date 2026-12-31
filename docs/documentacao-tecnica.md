@@ -472,16 +472,24 @@ Cada pedido tem uma conversa entre comprador e produtor, na página do pedido.
   total de não lidas.
 - **Atualização:** polling a cada 4 s na conversa e a cada 30 s no menu, só com
   a aba visível. WebSocket, anexos e notificações por e-mail ficam para depois.
-- **Pedido recusado ou cancelado:** conversa só para leitura (409 ao enviar).
+- **Editar e excluir** (também nas conversas sobre produto): só o autor, sem
+  prazo; mensagem da outra parte responde 404. A editada mostra "editada"
+  (`editedAt`). A excluída some para os dois: o texto é trocado no banco por
+  "Mensagem apagada" (`deletedAt`), sem guardar o original, e deixa de contar
+  como não lida. Editar conta no limite de envio.
+- **Pedido recusado ou cancelado:** conversa só para leitura (409 ao enviar,
+  editar ou excluir).
 - **Limite:** 30 mensagens por minuto por usuário (429).
 
 | Método | Rota | Quem |
 |---|---|---|
 | GET | `/orders/:id/messages` | partes do pedido (marca as recebidas como lidas) |
 | POST | `/orders/:id/messages` | partes do pedido |
+| PATCH/DELETE | `/orders/:id/messages/:messageId` | autor da mensagem |
 | GET | `/orders/unread` | qualquer usuário logado (total das próprias não lidas) |
 
-Migration: `prisma/migrations/20261211150000_chat` (só adiciona a tabela `Message`).
+Migration: `prisma/migrations/20261211150000_chat` (só adiciona a tabela `Message`) e
+`20261230220000_message_edit_delete` (só adiciona `editedAt` e `deletedAt`).
 
 ### Dúvida com o produtor antes do pedido
 
@@ -505,6 +513,7 @@ e abre uma conversa sobre aquele produto, sem criar pedido. As conversas ficam e
 | GET | `/conversations/unread` | logado |
 | GET | `/conversations/:id` | partes |
 | GET/POST | `/conversations/:id/messages` | partes |
+| PATCH/DELETE | `/conversations/:id/messages/:messageId` | autor da mensagem |
 
 Migration: `prisma/migrations/20261211190000_product_conversations` (só adiciona).
 
