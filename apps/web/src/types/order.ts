@@ -31,6 +31,10 @@ export interface Order {
   myRole: OrderRole
   /** Próximos status que quem está vendo pode escolher (definidos pela API). */
   allowedTransitions: OrderStatus[]
+  /** Quando o comprador avisou que não recebeu. */
+  notReceivedAt: string | null
+  /** Pedido pronto sem resposta: a partir daqui o produtor também pode concluir. */
+  producerCanCompleteAt: string | null
   createdAt: string
   updatedAt: string
 }
@@ -39,6 +43,8 @@ export interface OrderEvent {
   status: OrderStatus
   actor: OrderRole
   note: string | null
+  /** Aviso "não recebi" do comprador; o status não mudou. */
+  notReceived: boolean
   createdAt: string
 }
 
@@ -66,7 +72,7 @@ export const ORDER_ACTION_LABELS: Record<OrderStatus, string> = {
   ACCEPTED: 'Aceitar pedido',
   REJECTED: 'Recusar pedido',
   READY: 'Marcar como pronto',
-  COMPLETED: 'Confirmar conclusão',
+  COMPLETED: 'Recebi o pedido',
   CANCELLED: 'Cancelar pedido',
 }
 

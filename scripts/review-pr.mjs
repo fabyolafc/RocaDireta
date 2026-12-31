@@ -120,8 +120,22 @@ function buildPrompt(changes) {
   return { system, user }
 }
 
+/** Limite de requisições ou indisponibilidade passageira: vale tentar de novo. */
+const TRANSIENT_STATUS = new Set([429, 500, 503])
+const RETRY_DELAYS_MS = [15_000, 30_000, 60_000]
+
+async function fetchWithRetry(url, options) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) })
+    const wait = RETRY_DELAYS_MS[attempt]
+    if (!TRANSIENT_STATUS.has(response.status) || wait === undefined) return response
+    console.log(`Gemini respondeu HTTP ${response.status}; nova tentativa em ${wait / 1000} s.`)
+    await new Promise((resolve) => setTimeout(resolve, wait))
+  }
+}
+
 async function callGemini({ system, user }, apiKey) {
-  const response = await fetch(`${GEMINI_URL}/${encodeURIComponent(MODEL)}:generateContent`, {
+  const response = await fetchWithRetry(`${GEMINI_URL}/${encodeURIComponent(MODEL)}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify({
@@ -129,7 +143,6 @@ async function callGemini({ system, user }, apiKey) {
       contents: [{ role: 'user', parts: [{ text: user }] }],
       generationConfig: { temperature: 0.2, maxOutputTokens: 8192 },
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
   })
   if (!response.ok) throw new Error(`Gemini respondeu HTTP ${response.status}`)
   const data = await response.json()

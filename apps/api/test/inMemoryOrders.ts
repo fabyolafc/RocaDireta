@@ -74,9 +74,9 @@ export function createInMemoryOrderRepository({ users, products, demands }: Deps
         throw conflict('Esta oferta já virou um pedido.')
       }
       const at = now()
-      const order: StoredOrder = { ...data, id: randomUUID(), stockReserved: false, createdAt: at, updatedAt: at }
+      const order: StoredOrder = { ...data, id: randomUUID(), stockReserved: false, readyAt: null, notReceivedAt: null, createdAt: at, updatedAt: at }
       orders.set(order.id, order)
-      addEvent(order.id, { status: data.status, actorId: data.buyerId, note: null, createdAt: at })
+      addEvent(order.id, { status: data.status, actorId: data.buyerId, note: null, notReceived: false, createdAt: at })
       return out(order)
     },
 
@@ -105,9 +105,9 @@ export function createInMemoryOrderRepository({ users, products, demands }: Deps
       return (events.get(orderId) ?? []).map(({ seq: _s, ...e }) => e)
     },
 
-    async transition({ id, from, to, actorId, note, stock }) {
+    async transition({ id, from, to, actorId, note, stock, at: changedAt, unlessNotReceived }) {
       const o = orders.get(id)
-      if (!o || o.status !== from) return 'STATUS_CHANGED'
+      if (!o || o.status !== from || (unlessNotReceived && o.notReceivedAt)) return 'STATUS_CHANGED'
       const product = o.productId ? await products.findById(o.productId) : null
 
       let stockReserved = o.stockReserved
@@ -124,9 +124,23 @@ export function createInMemoryOrderRepository({ users, products, demands }: Deps
       }
 
       const at = now()
-      orders.set(id, { ...o, status: to, stockReserved, updatedAt: at })
-      addEvent(id, { status: to, actorId, note, createdAt: at })
+      orders.set(id, {
+        ...o,
+        status: to,
+        stockReserved,
+        readyAt: to === 'READY' ? changedAt : o.readyAt,
+        updatedAt: at,
+      })
+      addEvent(id, { status: to, actorId, note, notReceived: false, createdAt: at })
       return 'OK'
+    },
+
+    async reportNotReceived({ id, actorId, note, at }) {
+      const o = orders.get(id)
+      if (!o || o.status !== 'READY' || o.notReceivedAt) return false
+      orders.set(id, { ...o, notReceivedAt: at, updatedAt: now() })
+      addEvent(id, { status: 'READY', actorId, note, notReceived: true, createdAt: now() })
+      return true
     },
   }
 }

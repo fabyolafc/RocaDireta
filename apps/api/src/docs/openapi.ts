@@ -18,7 +18,7 @@ import {
   updateInterestSchema,
 } from '../schemas/demand.js'
 import { sendMessageSchema } from '../schemas/message.js'
-import { createOrderSchema, orderListSchema, updateOrderStatusSchema } from '../schemas/order.js'
+import { createOrderSchema, orderListSchema, notReceivedSchema, updateOrderStatusSchema } from '../schemas/order.js'
 import { createProductSchema, productSearchSchema, updateProductSchema } from '../schemas/product.js'
 import { reviewSchema } from '../schemas/reputation.js'
 
@@ -175,6 +175,13 @@ export function buildOpenApiSpec() {
     paths: {
       '/health': {
         get: op({ tag: 'Sistema', summary: 'Verifica se a API está no ar', responses: ok('`{ status, uptime, timestamp }`') }),
+      },
+      '/health/db': {
+        get: op({
+          tag: 'Sistema',
+          summary: 'Verifica se o banco de dados responde',
+          responses: { ...ok('`{ status, database }`'), '503': { description: 'O banco não respondeu.' } },
+        }),
       },
 
       '/auth/register': {
@@ -446,11 +453,22 @@ export function buildOpenApiSpec() {
       '/orders/{id}': {
         get: op({ tag: 'Pedidos', summary: 'Detalhe de um pedido (só as partes)', auth: true, parameters: [idParam], responses: { ...ok('`{ order }`'), ...errors.notFound } }),
       },
+      '/orders/{id}/not-received': {
+        post: op({
+          tag: 'Pedidos',
+          summary: 'Comprador avisa que não recebeu o pedido pronto',
+          description: 'O status não muda, mas o produtor deixa de poder concluir o pedido sozinho.',
+          auth: true,
+          parameters: [idParam],
+          requestBody: jsonBody(notReceivedSchema),
+          responses: { ...ok('`{ order }`'), ...errors.validation, ...errors.role, ...errors.notFound, ...errors.conflict },
+        }),
+      },
       '/orders/{id}/status': {
         patch: op({
           tag: 'Pedidos',
           summary: 'Avança o status do pedido',
-          description: 'Quem pode cada transição é decidido pela máquina de estados do pedido.',
+          description: 'Quem pode cada transição é decidido pela máquina de estados do pedido. O produtor só conclui 7 dias depois de marcar como pronto, se o comprador não responder.',
           auth: true,
           parameters: [idParam],
           requestBody: jsonBody(updateOrderStatusSchema),

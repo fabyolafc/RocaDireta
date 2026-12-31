@@ -5,6 +5,8 @@ import {
   canTransitionOrder,
   everAllowedFor,
   multiplyMoney,
+  producerCanCompleteAt,
+  RECEIPT_DEADLINE_MS,
 } from '../src/domain/orderRules.js'
 
 describe('multiplyMoney', () => {
@@ -28,13 +30,30 @@ describe('multiplyMoney', () => {
 })
 
 describe('máquina de estados do pedido', () => {
-  it('produtor aceita, recusa, prepara e conclui; comprador cancela e conclui', () => {
+  it('produtor aceita, recusa e prepara; comprador cancela e conclui', () => {
     expect(canTransitionOrder('PRODUCER', 'PENDING', 'ACCEPTED')).toBe(true)
     expect(canTransitionOrder('PRODUCER', 'PENDING', 'REJECTED')).toBe(true)
     expect(canTransitionOrder('PRODUCER', 'ACCEPTED', 'READY')).toBe(true)
     expect(canTransitionOrder('BUYER', 'PENDING', 'CANCELLED')).toBe(true)
     expect(canTransitionOrder('BUYER', 'READY', 'COMPLETED')).toBe(true)
-    expect(canTransitionOrder('PRODUCER', 'READY', 'COMPLETED')).toBe(true)
+  })
+
+  it('pedido pronto: comprador conclui na hora; produtor, só 7 dias depois e sem aviso de não recebido', () => {
+    const readyAt = new Date('2026-12-11T12:00:00Z')
+    const deadline = new Date(readyAt.getTime() + RECEIPT_DEADLINE_MS)
+    const order = { status: 'READY' as const, readyAt, notReceivedAt: null }
+    expect(deadline.toISOString()).toBe('2026-12-18T12:00:00.000Z')
+    expect(producerCanCompleteAt(order)).toEqual(deadline)
+
+    expect(allowedOrderTransitions('BUYER', order, readyAt)).toEqual(['COMPLETED', 'CANCELLED'])
+    expect(allowedOrderTransitions('PRODUCER', order, new Date(deadline.getTime() - 1))).toEqual(['CANCELLED'])
+    expect(allowedOrderTransitions('PRODUCER', order, deadline)).toEqual(['COMPLETED', 'CANCELLED'])
+
+    const reported = { ...order, notReceivedAt: readyAt }
+    expect(allowedOrderTransitions('PRODUCER', reported, new Date('2027-12-11T12:00:00Z'))).toEqual(['CANCELLED'])
+    expect(allowedOrderTransitions('BUYER', reported, deadline)).toEqual(['COMPLETED', 'CANCELLED'])
+    // Sem a data em que ficou pronto não dá para contar o prazo: não libera.
+    expect(allowedOrderTransitions('PRODUCER', { ...order, readyAt: null }, deadline)).toEqual(['CANCELLED'])
   })
 
   it('comprador não aceita nem prepara o próprio pedido', () => {
@@ -55,7 +74,8 @@ describe('máquina de estados do pedido', () => {
   })
 
   it.each(['REJECTED', 'COMPLETED', 'CANCELLED'] as const)('%s é final para os dois', (status) => {
-    expect(allowedOrderTransitions('BUYER', status)).toEqual([])
-    expect(allowedOrderTransitions('PRODUCER', status)).toEqual([])
+    const order = { status, readyAt: new Date(0), notReceivedAt: null }
+    expect(allowedOrderTransitions('BUYER', order, new Date())).toEqual([])
+    expect(allowedOrderTransitions('PRODUCER', order, new Date())).toEqual([])
   })
 })

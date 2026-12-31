@@ -21,6 +21,8 @@ export interface OrderEvent {
   /** Quem fez a mudança: comprador ou produtor do pedido. */
   actor: 'BUYER' | 'PRODUCER'
   note: string | null
+  /** Aviso "não recebi" do comprador; o status do pedido não mudou. */
+  notReceived: boolean
   createdAt: Date
 }
 
@@ -42,6 +44,10 @@ export interface OrderRecord {
   notes: string | null
   stockReserved: boolean
   status: OrderStatus
+  /** Quando o produtor marcou como pronto. */
+  readyAt: Date | null
+  /** Quando o comprador avisou que não recebeu. */
+  notReceivedAt: Date | null
   buyer: OrderParty
   producer: OrderParty
   createdAt: Date
@@ -49,7 +55,9 @@ export interface OrderRecord {
 }
 
 /** Pedido como a API devolve a um participante. */
-export type Order = Omit<OrderRecord, 'buyerId' | 'producerId' | 'stockReserved'> & {
+export type Order = Omit<OrderRecord, 'buyerId' | 'producerId' | 'stockReserved' | 'readyAt'> & {
+  /** Pedido pronto sem resposta: a partir daqui o produtor também pode concluir. */
+  producerCanCompleteAt: Date | null
   /** Papel de quem está vendo. */
   myRole: 'BUYER' | 'PRODUCER'
   /** Status para os quais quem está vendo pode levar o pedido agora. */

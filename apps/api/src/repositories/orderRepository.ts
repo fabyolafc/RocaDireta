@@ -26,6 +26,7 @@ export interface OrderEventRecord {
   status: OrderStatus
   actorId: string
   note: string | null
+  notReceived: boolean
   createdAt: Date
 }
 
@@ -53,7 +54,13 @@ export interface OrderRepository {
     actorId: string
     note: string | null
     stock: StockEffect
+    /** Instante da mudança; ao ficar pronto, começa o prazo do comprador. */
+    at: Date
+    /** Só muda se o comprador não tiver avisado que não recebeu. */
+    unlessNotReceived?: boolean
   }): Promise<TransitionResult>
+  /** Registra "não recebi" num pedido pronto; false se mudou de status ou já havia aviso. */
+  reportNotReceived(params: { id: string; actorId: string; note: string | null; at: Date }): Promise<boolean>
 }
 
 // ---------------------------------------------------------------------------
@@ -104,6 +111,8 @@ function toOrder(row: OrderRow): OrderRecord {
     notes: row.notes,
     stockReserved: row.stockReserved,
     status: row.status,
+    readyAt: row.readyAt,
+    notReceivedAt: row.notReceivedAt,
     buyer: toParty(row.buyer),
     producer: toParty(row.producer),
     createdAt: row.createdAt,
@@ -168,12 +177,12 @@ export function createPrismaOrderRepository(prisma: PrismaClient): OrderReposito
     async listEvents(orderId) {
       return prisma.orderEvent.findMany({
         where: { orderId },
-        select: { status: true, actorId: true, note: true, createdAt: true },
+        select: { status: true, actorId: true, note: true, notReceived: true, createdAt: true },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       })
     },
 
-    async transition({ id, from, to, actorId, note, stock }) {
+    async transition({ id, from, to, actorId, note, stock, at, unlessNotReceived }) {
       try {
         await prisma.$transaction(async (tx) => {
           const order = await tx.order.findUnique({
@@ -187,9 +196,10 @@ export function createPrismaOrderRepository(prisma: PrismaClient): OrderReposito
 
           // Update condicional: só uma de duas mudanças concorrentes passa.
           const changed = await tx.order.updateMany({
-            where: { id, status: from },
+            where: { id, status: from, ...(unlessNotReceived ? { notReceivedAt: null } : {}) },
             data: {
               status: to,
+              ...(to === 'READY' ? { readyAt: at } : {}),
               ...(reserve ? { stockReserved: true } : {}),
               ...(release ? { stockReserved: false } : {}),
             },
@@ -218,6 +228,18 @@ export function createPrismaOrderRepository(prisma: PrismaClient): OrderReposito
         if (err instanceof TransitionAbort) return err.result
         throw err
       }
+    },
+
+    async reportNotReceived({ id, actorId, note, at }) {
+      return prisma.$transaction(async (tx) => {
+        const { count } = await tx.order.updateMany({
+          where: { id, status: 'READY', notReceivedAt: null },
+          data: { notReceivedAt: at },
+        })
+        if (count !== 1) return false
+        await tx.orderEvent.create({ data: { orderId: id, status: 'READY', actorId, note, notReceived: true } })
+        return true
+      })
     },
   }
 }

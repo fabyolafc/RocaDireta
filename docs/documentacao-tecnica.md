@@ -69,7 +69,8 @@ npm run dev:api   # inicia a API em http://localhost:3333
 npm run dev:web   # inicia o frontend em http://localhost:5173
 ```
 
-Health check da API: `GET http://localhost:3333/health`.
+Health check da API: `GET http://localhost:3333/health` (só o processo) e
+`GET http://localhost:3333/health/db` (consulta o banco; 503 se ele não responder).
 
 ## Build
 
@@ -256,7 +257,8 @@ migration corretiva.
 
 - **API:** Render (Web Service, Node 22), Root Directory vazio (monorepo).
   Build: `npm ci --include=dev && npx prisma generate && npx prisma migrate deploy && npm run build:api`;
-  start: `npm run start -w api`; health check em `/health`. Em produção use
+  start: `npm run start -w api`; health check em `/health` (não use `/health/db`:
+  ele acordaria o banco o tempo todo). Em produção use
   `TRUST_PROXY=1` e `WEB_ORIGIN` com a URL exata do site. Para a recuperação
   de senha, defina `BREVO_API_KEY` e `MAIL_FROM` (remetente verificado no
   Brevo) e deixe `SMTP_HOST` vazio.
@@ -411,17 +413,30 @@ inteira, arredondamento meio para cima); o cliente não envia valores.
 | PENDING | CANCELLED | comprador | — |
 | ACCEPTED | READY | produtor | — |
 | ACCEPTED / READY | CANCELLED | os dois | devolve a quantidade |
-| READY | COMPLETED | os dois | — |
+| READY | COMPLETED | comprador; produtor só após 7 dias sem resposta | — |
 
 - A baixa de estoque é um update condicional (`quantity >= pedido`) na mesma
   transação da mudança de status: dois aceites simultâneos nunca vendem além do
   disponível. `Product.quantity` continua sendo o estoque **atual**.
 - Pedidos de oferta não mexem no estoque do catálogo (a oferta é uma negociação
   à parte).
+- **Recebimento:** o comprador conclui com "Recebi o pedido". Se ele não
+  responder, o produtor pode concluir 7 dias depois de marcar como pronto
+  (`Order.readyAt`; 409 antes disso). Nada é concluído sozinho.
+- **"Não recebi":** o comprador avisa num pedido pronto (`Order.notReceivedAt`,
+  com motivo opcional no histórico). O status não muda, mas o produtor não
+  conclui mais sozinho, nem depois do prazo. O comprador ainda pode confirmar, e
+  os dois podem cancelar. A gravação é condicional: aviso e conclusão ao mesmo
+  tempo nunca valem os dois. Migration `20261231040000_order_receipt`; nos
+  pedidos que já estavam prontos, os 7 dias contam a partir dela.
 - Cada mudança fica no histórico (`OrderEvent`), com quem fez, quando e um
   recado opcional.
 - Só comprador e produtor do pedido o veem (404 para os demais). O contato da
   outra parte aparece depois que o pedido é aceito.
+- **Comprar de novo:** no pedido concluído, o comprador abre o produto com
+  quantidade e forma de receber preenchidas. Nada é criado até ele enviar, e
+  preço e estoque são os de hoje. Produto esgotado ou fora do ar: o cartão avisa
+  e leva aos produtos do produtor. Fica só no site; usa o `POST /orders` normal.
 
 | Método | Rota | Quem |
 |---|---|---|
@@ -429,6 +444,7 @@ inteira, arredondamento meio para cima); o cliente não envia valores.
 | GET | `/orders` | comprador vê os que fez; produtor, os que recebeu |
 | GET | `/orders/:id` | partes do pedido |
 | PATCH | `/orders/:id/status` | partes do pedido, conforme a tabela |
+| POST | `/orders/:id/not-received` | comprador, com o pedido pronto (`{ note? }`) |
 
 Migration: `prisma/migrations/20261211130000_orders` (só adiciona tabelas e
 tipos). Para aplicar num banco existente: `npx prisma migrate deploy`.
@@ -542,7 +558,8 @@ Regras:
   pedido: índice único `(orderId, reviewerId)`; um segundo envio, mesmo
   simultâneo, responde 409.
 - O comprador pode editar ou excluir a avaliação quando quiser; a média do
-  produtor acompanha. Depois de excluir, pode avaliar o pedido de novo.
+  produtor acompanha e a avaliação aparece como "editada" (`editedAt`, migration
+  `20261231030000_review_edited_at`). Depois de excluir, pode avaliar o pedido de novo.
 - Avaliações que produtores fizeram antes dessa regra continuam no banco e na
   exportação de dados, mas não aparecem mais no pedido.
 - O avaliado sai do pedido (o produtor), nunca do corpo da requisição.
@@ -782,8 +799,8 @@ use em conta real e não rode o seed num ambiente aberto ao público sem trocá-
   `revisor` e da skill `revisao-regras-negocio`, manda ao Gemini o diff e o
   conteúdo atual dos arquivos tocados e posta o resultado como comentário. O
   modelo não tem ferramentas nem escrita; o diff vai marcado como dado. Sem
-  `AI_API_KEY` ou com o provedor fora do ar, a revisão é pulada com aviso, sem
-  travar a PR. Teste local sem postar:
+  `AI_API_KEY`, a revisão é pulada com aviso. Se o Gemini responder 429, 500 ou
+  503, o script tenta mais 3 vezes (15, 30 e 60 s) e só então pula, sem travar a PR. Teste local sem postar:
   `PR_NUMBER=1 REVIEW_DRY_RUN=1 node --env-file=.env scripts/review-pr.mjs`.
 - **Scan de segredos:** o job `segredos` do CI roda o gitleaks nos commits.
 - **Dependências:** o job `dependencias` falha com alerta alto ou crítico
@@ -807,8 +824,6 @@ npm run typecheck:api   # tsc --noEmit no backend
   e ainda não foi validado com usuários reais.
 - Notificações por e-mail (nova oferta, mudança de status) e administração
   ainda não foram implementadas.
-- O endpoint `/health` é uma verificação simples de disponibilidade do
-  processo (ainda não verifica a conexão com o banco).
 
 ## Roadmap
 

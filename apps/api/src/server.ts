@@ -58,6 +58,9 @@ const app = createApp({
   reviews: createPrismaReviewRepository(prisma),
   favorites: createPrismaFavoriteRepository(prisma),
   accounts: createPrismaAccountRepository(prisma),
+  checkDatabase: async () => {
+    await prisma.$queryRaw`SELECT 1`
+  },
   tokens: createTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN),
   passwords: createPrismaPasswordRepository(prisma),
   mailer,

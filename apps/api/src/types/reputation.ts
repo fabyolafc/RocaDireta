@@ -8,6 +8,8 @@ export interface Review {
   comment: string | null
   reviewerFirstName: string
   createdAt: Date
+  /** Última edição pelo autor; null se nunca foi editada. */
+  editedAt: Date | null
 }
 
 /** Avaliações de um pedido do ponto de vista de quem participa dele. */

@@ -41,6 +41,9 @@ export function buildPrismaApp() {
     reviews: createPrismaReviewRepository(prisma),
     favorites: createPrismaFavoriteRepository(prisma),
     accounts: createPrismaAccountRepository(prisma),
+    checkDatabase: async () => {
+      await prisma.$queryRaw`SELECT 1`
+    },
     tokens: createTokenService(TEST_SECRET, '15m'),
     passwords: createPrismaPasswordRepository(prisma),
     mailer: null,

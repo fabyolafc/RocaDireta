@@ -153,7 +153,7 @@ test('NAV-11: produtor com avisos de mensagem não tem rolagem lateral em nenhum
   await login(page, producer.email)
   await page.goto('/')
   await expect(page.getByRole('link', { name: /Ver demandas/ })).toBeVisible()
-  await expect(page.getByRole('navigation', { name: 'Principal' }).getByText('mensagens não lidas')).toHaveCount(2)
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByText('mensagem não lida')).toHaveCount(2)
   for (const width of [320, 360, 768, 1024, 1279, 1280, 1440]) {
     await page.setViewportSize({ width, height: 800 })
     await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible({ visible: width < 1280 })

@@ -5,6 +5,7 @@ import { ApiError } from '../services/httpClient'
 import { orderService } from '../services/orderService'
 import { DELIVERY_LABELS, type DeliveryMethod } from '../types/order'
 import { UNIT_LABELS, type Product } from '../types/product'
+import type { OrderPrefill } from '../utils/buyAgain'
 import { formatPrice } from '../utils/format'
 import { SelectField, TextField } from './FormField'
 import { Alert, Button } from './ui'
@@ -16,14 +17,17 @@ function estimate(quantity: string, price: string): string | null {
 }
 
 /** Formulário "Fazer pedido" na página do produto (só para compradores). */
-export function OrderForm({ product }: { product: Product }) {
+export function OrderForm({ product, prefill }: { product: Product; prefill?: OrderPrefill }) {
   const navigate = useNavigate()
   const methods: DeliveryMethod[] = [
     ...(product.pickupAvailable ? (['PICKUP'] as const) : []),
     ...(product.deliveryAvailable ? (['DELIVERY'] as const) : []),
   ]
-  const [quantity, setQuantity] = useState('')
-  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>(methods[0] ?? 'PICKUP')
+  const [quantity, setQuantity] = useState(prefill?.quantity ?? '')
+  const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>(
+    // O produtor pode ter deixado de oferecer a forma usada no pedido anterior.
+    methods.find((m) => m === prefill?.deliveryMethod) ?? methods[0] ?? 'PICKUP',
+  )
   const [notes, setNotes] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
@@ -62,11 +66,16 @@ export function OrderForm({ product }: { product: Product }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <h2 className="text-lg font-bold text-stone-900">Fazer pedido</h2>
+      {prefill && (
+        <Alert tone="info">Preenchemos com os dados do pedido anterior. Confira a quantidade e o preço de hoje.</Alert>
+      )}
       {error && <Alert tone="error">{error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label={`Quantidade (em ${UNIT_LABELS[product.unit].many})`}
           inputMode="decimal"
+          // Ao comprar de novo, leva direto ao formulário (no celular ele fica bem abaixo).
+          autoFocus={prefill !== undefined}
           value={quantity}
           onChange={(e) => setQuantity(e.target.value)}
           error={fieldErrors.quantity}

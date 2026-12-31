@@ -16,4 +16,8 @@ export const orderService = {
 
   changeStatus: (id: string, status: OrderStatus, note?: string) =>
     httpClient.patch<{ order: OrderDetail }>(`/orders/${enc(id)}/status`, { status, ...(note ? { note } : {}) }),
+
+  /** Comprador avisa que o pedido pronto não chegou. */
+  reportNotReceived: (id: string, note?: string) =>
+    httpClient.post<{ order: OrderDetail }>(`/orders/${enc(id)}/not-received`, note ? { note } : {}),
 }

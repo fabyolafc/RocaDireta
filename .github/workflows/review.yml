@@ -15,7 +15,7 @@ jobs:
   revisor:
     name: Agente revisor (comenta na PR)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     # Só PRs do próprio repositório e fora do rascunho: em fork o segredo não existe.
     if: github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft
     permissions:

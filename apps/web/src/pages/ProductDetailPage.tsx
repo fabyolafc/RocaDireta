@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 
 import { OrderForm } from '../components/OrderForm'
 import { ProducerCard } from '../components/ProducerCard'
@@ -9,10 +9,12 @@ import { useAuth } from '../contexts/authContext'
 import { useAsync } from '../hooks/useAsync'
 import { usePageTitle } from '../hooks/usePageTitle'
 import { productService } from '../services/productService'
+import { readOrderPrefill } from '../utils/buyAgain'
 import { formatDate, formatPricePerUnit, formatQuantity } from '../utils/format'
 
 export function ProductDetailPage() {
   const { id = '' } = useParams()
+  const [params] = useSearchParams()
   const { user } = useAuth()
   const { state, reload } = useAsync(() => productService.get(id), id)
   usePageTitle(state.status === 'success' ? state.data.product.name : undefined)
@@ -116,7 +118,7 @@ export function ProductDetailPage() {
 
       {user?.role === 'BUYER' && product.status === 'ACTIVE' && !soldOut && (
         <Card>
-          <OrderForm product={product} />
+          <OrderForm key={product.id} product={product} prefill={readOrderPrefill(params)} />
         </Card>
       )}
       {!user && !soldOut && (

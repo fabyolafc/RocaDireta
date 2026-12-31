@@ -49,13 +49,15 @@ test('PED-01 a PED-04: comprador pede pelo catálogo, produtor aceita, prepara e
   await producerPage.goBack()
   await producerPage.getByRole('button', { name: 'Marcar como pronto' }).click()
   await expect(producerPage.getByText('Pronto').first()).toBeVisible()
+  await expect(producerPage.getByRole('heading', { name: 'Aguardando o comprador confirmar que recebeu' })).toBeVisible()
+  await expect(producerPage.getByRole('button', { name: 'Concluir pedido' })).toHaveCount(0)
   await producerPage.close()
 
   await page.goto(orderUrl)
   await expect(page.getByText(producer.email)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Aceitar pedido' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Confirmar conclusão' }).click()
-  await answerConfirm(page, 'Confirmar conclusão')
+  await page.getByRole('button', { name: 'Recebi o pedido' }).click()
+  await answerConfirm(page, 'Recebi o pedido')
   await expect(page.getByText('Concluído').first()).toBeVisible()
   await expect(page.getByRole('region', { name: 'Ações do pedido' })).toHaveCount(0)
 })
@@ -129,6 +131,7 @@ test('PED-09: comprador avalia, edita e exclui; o produtor só vê a avaliação
   await panel.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(panel.getByRole('img', { name: 'Nota 4,0 de 5' })).toBeVisible()
   await expect(panel.getByText('Resolveu rápido')).toBeVisible()
+  await expect(panel.getByText(/· editada/)).toBeVisible()
 
   // O produtor vê a avaliação, sem formulário nem botões.
   const producerPage = await browser.newPage()
@@ -143,4 +146,103 @@ test('PED-09: comprador avalia, edita e exclui; o produtor só vê a avaliação
   await answerConfirm(page, 'Excluir')
   await expect(panel.getByRole('button', { name: 'Enviar avaliação' })).toBeVisible()
   await expect(panel.getByText('Resolveu rápido')).toHaveCount(0)
+})
+
+test('PED-10: comprar de novo preenche o pedido com preço e estoque de hoje, sem enviar sozinho', async ({ page, request, browser }) => {
+  const producer = await createProducer(request, 'Sítio Recompra')
+  const productId = await createProduct(request, producer.token, `Repolho ${Date.now()}`) // 50 kg a R$ 6,50
+  const buyer = await createBuyer(request, 'Restaurante Fiel')
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` })
+  const created = await request.post(`${API}/orders`, {
+    data: { productId, quantity: '30', deliveryMethod: 'DELIVERY' },
+    headers: auth(buyer.token),
+  })
+  const { order } = (await created.json()) as { order: { id: string } }
+  const card = page.getByRole('region', { name: 'Comprar de novo' })
+
+  await login(page, buyer.email)
+  await page.goto(`/pedidos/${order.id}`)
+  await expect(page.getByRole('heading', { name: 'Aguardando o produtor aceitar' })).toBeVisible()
+  await expect(card).toHaveCount(0)
+
+  for (const [token, status] of [[producer.token, 'ACCEPTED'], [producer.token, 'READY'], [buyer.token, 'COMPLETED']] as const) {
+    const res = await request.patch(`${API}/orders/${order.id}/status`, { data: { status }, headers: auth(token) })
+    expect(res.status()).toBe(200)
+  }
+  const patchProduct = async (data: object) => {
+    const res = await request.patch(`${API}/products/${productId}`, { data, headers: auth(producer.token) })
+    expect(res.status(), await res.text()).toBe(200)
+  }
+  // Restam 20 kg depois do aceite, e o preço mudou.
+  await patchProduct({ price: '7.00' })
+
+  await page.reload()
+  await expect(card.getByText(/R\$\s7,00 \/ kg \(neste pedido foi R\$\s6,50 \/ kg\)\. Disponível agora: 20 kg/)).toBeVisible()
+  await card.getByRole('link', { name: 'Comprar de novo' }).click()
+
+  const quantity = page.getByLabel(/^Quantidade \(em/)
+  await expect(quantity).toHaveValue('20')
+  await expect(quantity).toBeFocused()
+  await expect(quantity).toBeInViewport()
+  await expect(page.getByLabel('Como receber')).toHaveValue('DELIVERY')
+  const list = await request.get(`${API}/orders`, { headers: auth(buyer.token) })
+  expect(((await list.json()) as { items: unknown[] }).items).toHaveLength(1)
+
+  await quantity.fill('2,5')
+  await page.getByRole('button', { name: 'Enviar pedido' }).click()
+  await expect(page.getByRole('heading', { name: 'Aguardando o produtor aceitar' })).toBeVisible()
+  await expect(page.getByText(/R\$\s17,50/)).toBeVisible()
+
+  // Fora do catálogo, leva ao produtor em vez de abrir uma página de erro.
+  await patchProduct({ status: 'INACTIVE' })
+  await page.goto(`/pedidos/${order.id}`)
+  await expect(card.getByText('Este produto não está mais à venda.')).toBeVisible()
+  await card.getByRole('link', { name: 'Ver produtos do produtor' }).click()
+  await expect(page.getByRole('heading', { name: 'Sítio Recompra' })).toBeVisible()
+
+  // O produtor não vê o cartão.
+  const producerPage = await browser.newPage()
+  await login(producerPage, producer.email)
+  await producerPage.goto(`/pedidos/${order.id}`)
+  await expect(producerPage.getByText('Concluído').first()).toBeVisible()
+  await expect(producerPage.getByRole('region', { name: 'Comprar de novo' })).toHaveCount(0)
+  await producerPage.close()
+})
+
+test('PED-12: "Não recebi" avisa o produtor, que não conclui; o comprador confirma quando chega', async ({ page, request, browser }) => {
+  const producer = await createProducer(request, 'Sítio Atrasado')
+  const productId = await createProduct(request, producer.token, `Abóbora ${Date.now()}`)
+  const buyer = await createBuyer(request, 'Restaurante Esperando')
+  const auth = (token: string) => ({ Authorization: `Bearer ${token}` })
+  const created = await request.post(`${API}/orders`, {
+    data: { productId, quantity: '2', deliveryMethod: 'DELIVERY' },
+    headers: auth(buyer.token),
+  })
+  const { order } = (await created.json()) as { order: { id: string } }
+  for (const status of ['ACCEPTED', 'READY']) {
+    const res = await request.patch(`${API}/orders/${order.id}/status`, { data: { status }, headers: auth(producer.token) })
+    expect(res.status()).toBe(200)
+  }
+
+  await login(page, buyer.email)
+  await page.goto(`/pedidos/${order.id}`)
+  await expect(page.getByText(/o produtor pode concluir a partir de/)).toBeVisible()
+  await page.getByRole('button', { name: 'Não recebi' }).click()
+  await page.getByRole('alertdialog').getByLabel('O que aconteceu? (opcional)').fill('Ninguém apareceu')
+  await answerConfirm(page, 'Não recebi')
+  await expect(page.getByRole('heading', { name: 'Você avisou que não recebeu' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Não recebi' })).toHaveCount(0)
+
+  const producerPage = await browser.newPage()
+  await login(producerPage, producer.email)
+  await producerPage.goto('/pedidos')
+  await producerPage.getByRole('listitem').filter({ hasText: 'Não recebido' }).getByRole('link').click()
+  await expect(producerPage.getByRole('heading', { name: 'O comprador avisou que não recebeu' })).toBeVisible()
+  await expect(producerPage.getByRole('region', { name: 'Histórico do pedido' }).getByText('“Ninguém apareceu”')).toBeVisible()
+  await expect(producerPage.getByRole('button', { name: 'Concluir pedido' })).toHaveCount(0)
+  await producerPage.close()
+
+  await page.getByRole('button', { name: 'Recebi o pedido' }).click()
+  await answerConfirm(page, 'Recebi o pedido')
+  await expect(page.getByText('Concluído').first()).toBeVisible()
 })

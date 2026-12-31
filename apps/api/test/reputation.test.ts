@@ -105,14 +105,22 @@ describe('avaliações de pedido', () => {
   })
 
   it('o comprador edita a nota e o comentário, e a média do produtor acompanha', async () => {
-    const { orderUntil, review, editReview, buyer, producer, reviews, ratingOf } = await setup()
+    const { app, orderUntil, review, editReview, buyer, producer, reviews, ratingOf } = await setup()
     const id = await orderUntil('COMPLETED')
     await review(id, buyer.token, { rating: 2, comment: 'Atrasou' })
+
+    // Salvar sem mudar nada não conta como edição.
+    const same = await editReview(id, buyer.token, { rating: 2, comment: 'Atrasou' })
+    expect(same.body.reviews.mine).toMatchObject({ rating: 2, editedAt: null })
 
     const res = await editReview(id, buyer.token, { rating: 4, comment: ' Resolveu rápido ' })
     expect(res.status).toBe(200)
     expect(res.body.reviews.mine).toMatchObject({ rating: 4, comment: 'Resolveu rápido' })
     expect(await ratingOf(producer.id)).toEqual({ average: 4, count: 1 })
+    // Quem lê o perfil público também vê que foi editada.
+    expect(res.body.reviews.mine.editedAt).not.toBeNull()
+    const publicList = await request(app).get(`/producers/${producer.id}/reviews`)
+    expect(publicList.body.items[0].editedAt).toBe(res.body.reviews.mine.editedAt)
 
     // Sem comentário no corpo, o anterior é apagado.
     expect((await editReview(id, buyer.token, { rating: 4 })).body.reviews.mine.comment).toBeNull()

@@ -23,7 +23,7 @@ export function OrdersPage() {
         <h1 className="text-3xl font-extrabold tracking-tight text-stone-900">{title}</h1>
         <p className="text-sm text-stone-600">
           {isProducer
-            ? 'Aceite, prepare e conclua os pedidos dos seus compradores.'
+            ? 'Aceite e prepare os pedidos dos seus compradores.'
             : 'Acompanhe seus pedidos e combine a entrega com o produtor.'}
         </p>
       </div>
@@ -64,6 +64,11 @@ export function OrdersPage() {
                         {order.unreadMessages > 0 && (
                           <span className="whitespace-nowrap rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white">
                             {order.unreadMessages} {order.unreadMessages === 1 ? 'mensagem nova' : 'mensagens novas'}
+                          </span>
+                        )}
+                        {order.status === 'READY' && order.notReceivedAt && (
+                          <span className="whitespace-nowrap rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-800">
+                            Não recebido
                           </span>
                         )}
                         <OrderStatusBadge status={order.status} />

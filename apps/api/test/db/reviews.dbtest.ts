@@ -18,7 +18,7 @@ describe('avaliações no PostgreSQL', () => {
         .send({ productId, quantity: '1', deliveryMethod: 'PICKUP' })
       const id = created.body.order.id as string
       for (const status of ['ACCEPTED', 'READY', 'COMPLETED']) {
-        expect((await request(app).patch(`/orders/${id}/status`).set(as(producer)).send({ status })).status).toBe(200)
+        expect((await request(app).patch(`/orders/${id}/status`).set(as(status === 'COMPLETED' ? buyer : producer)).send({ status })).status).toBe(200)
       }
       const res = await request(app).post(`/orders/${id}/reviews`).set(as(buyer)).send({ rating, comment: 'Ok' })
       expect(res.status).toBe(201)
@@ -28,8 +28,16 @@ describe('avaliações no PostgreSQL', () => {
     const second = await reviewedOrder(3)
 
     expect((await request(app).put(`/orders/${first}/reviews`).set(as(buyer)).send({ rating: 5 })).status).toBe(200)
-    expect(await prisma.review.findFirst({ where: { orderId: first } })).toMatchObject({ rating: 5, comment: null })
-    expect(await prisma.review.findFirst({ where: { orderId: second } })).toMatchObject({ rating: 3, comment: 'Ok' })
+    expect(await prisma.review.findFirst({ where: { orderId: first } })).toMatchObject({
+      rating: 5,
+      comment: null,
+      editedAt: expect.any(Date),
+    })
+    expect(await prisma.review.findFirst({ where: { orderId: second } })).toMatchObject({
+      rating: 3,
+      comment: 'Ok',
+      editedAt: null,
+    })
 
     expect((await request(app).delete(`/orders/${first}/reviews`).set(as(producer))).status).toBe(403)
     expect((await request(app).delete(`/orders/${first}/reviews`).set(as(buyer))).status).toBe(200)

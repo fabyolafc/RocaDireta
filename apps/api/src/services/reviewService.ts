@@ -18,10 +18,15 @@ export function toReview(record: ReviewRecord): Review {
     comment: record.comment,
     reviewerFirstName: record.reviewerFirstName,
     createdAt: record.createdAt,
+    editedAt: record.editedAt,
   }
 }
 
-export function createReviewService(orders: OrderRepository, reviews: ReviewRepository) {
+export function createReviewService(
+  orders: OrderRepository,
+  reviews: ReviewRepository,
+  now: () => Date = () => new Date(),
+) {
   /** Pedido de quem participa; para os demais, 404 (não revela que existe). */
   async function findForParty(auth: AuthContext, orderId: string): Promise<OrderRecord> {
     const order = await orders.findById(orderId)
@@ -74,7 +79,11 @@ export function createReviewService(orders: OrderRepository, reviews: ReviewRepo
     /** Troca a nota e o comentário (sem comentário no corpo, ele é apagado). */
     async update(auth: AuthContext, orderId: string, input: ReviewInput): Promise<OrderReviews> {
       const order = await findForBuyer(auth, orderId)
-      if (!(await reviews.update(order.id, auth.userId, input))) throw notFound(REVIEW_NOT_FOUND)
+      const current = (await state(order, auth.userId)).mine
+      if (!current) throw notFound(REVIEW_NOT_FOUND)
+      // Salvar sem mudar nada não marca a avaliação como editada.
+      if (current.rating === input.rating && current.comment === input.comment) return state(order, auth.userId)
+      if (!(await reviews.update(order.id, auth.userId, input, now()))) throw notFound(REVIEW_NOT_FOUND)
       return state(order, auth.userId)
     },
 
