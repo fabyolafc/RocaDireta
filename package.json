@@ -32,12 +32,12 @@
     "typecheck:e2e": "npm exec -w api -- tsc -p ../../e2e/tsconfig.json"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "husky": "^9.1.7",
     "prisma": "^7.10.0"
   },
   "dependencies": {
-    "@prisma/client": "^7.10.0"
+    "@prisma/client": "^7.10.1"
   },
   "overrides": {
     "effect": "^3.22.1",
